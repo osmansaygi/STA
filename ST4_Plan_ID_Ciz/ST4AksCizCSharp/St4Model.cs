@@ -139,6 +139,8 @@ namespace ST4AksCizCSharp
         public double BottomLevelM { get; set; }
         /// <summary>7. sütun (örn. 50) / 10 = hareketli yük kN/m².</summary>
         public double LiveLoadKNm2 { get; set; }
+        /// <summary>STA4CAD V15+: 7. sütun / 10 = dolgu yükü kN/m² (hareketli yük V15'te 8. sütun). V14 dosyalarında yok (0).</summary>
+        public double FillLoadKNm2 { get; set; }
         /// <summary>İki X ekseni (1001..1999).</summary>
         public int AxisX1 { get; set; }
         public int AxisX2 { get; set; }

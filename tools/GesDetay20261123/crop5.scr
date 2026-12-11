@@ -1,0 +1,46 @@
+﻿SECURELOAD
+0
+FILEDIA
+0
+_.NETLOAD
+"C:/Users/BEYKENT/Documents/CURSOR/Osman_donusum/tools/GesDetay20261123/Native/bin/Debug/net10.0-windows/Native.dll"
+-PLOT
+Y
+Model
+PublishToWeb PNG.pc3
+Sun Hi-Res (1600.00 x 1280.00 Pixels)
+Landscape
+N
+Window
+2650,3680
+3420,4230
+Fit
+Center
+Y
+monochrome.ctb
+Y
+A
+"C:/Users/BEYKENT/Documents/CURSOR/Osman_donusum/tools/GesDetay20261123/i_p1.png"
+N
+Y
+-PLOT
+Y
+Model
+PublishToWeb PNG.pc3
+Sun Hi-Res (1600.00 x 1280.00 Pixels)
+Landscape
+N
+Window
+150,1600
+3420,2800
+Fit
+Center
+Y
+monochrome.ctb
+Y
+A
+"C:/Users/BEYKENT/Documents/CURSOR/Osman_donusum/tools/GesDetay20261123/z_p3.png"
+N
+Y
+_.QUIT
+_Y

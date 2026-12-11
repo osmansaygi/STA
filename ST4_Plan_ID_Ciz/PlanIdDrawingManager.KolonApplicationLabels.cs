@@ -102,9 +102,29 @@ namespace ST4PlanIdCiz
                     }
                 }
             }
+            // Bir üst katta yok ama daha yukarıda devam eden (kat atlayan) kolonda not yazılmaz.
+            if (!continues && upFloor != null && ColumnContinuesAboveSkipping(col, fi))
+                return (rebar, null);
             var up = continues ? GetColumnPolygonForTable(upFloor, upCol, 0, 0, _ntsDrawFactory) : null;
             string note = ApplicationContinuationNote(continues, ApplicationSectionChanged(g, up));
             return (rebar, note);
+        }
+
+        private bool ColumnContinuesAboveSkipping(ColumnAxisInfo col, int fi)
+        {
+            Dictionary<int, int> map = null;
+            for (int k = fi + 2; k < _model.Floors.Count; k++)
+            {
+                var fl = _model.Floors[k];
+                if (HasColumnOnFloor(fl, col)) return true;
+                if (map == null) map = BuildKolonDuseyFloorColMap(col);
+                if (map.TryGetValue(k, out int no) && no != col.ColumnNo)
+                {
+                    var other = FindKolonByNo(no);
+                    if (other != null && HasColumnOnFloor(fl, other)) return true;
+                }
+            }
+            return false;
         }
 
         private (string rebar, string note) ResolveApplicationWallInfo(FloorInfo floor, BeamInfo beam)
@@ -134,6 +154,14 @@ namespace ST4PlanIdCiz
                 NormalizeBeamDirection(upBeam.FixedAxisId, ref ua, ref ub);
                 changed = ApplicationSectionChanged(BuildBeamSegmentPolygon(a, b, beam, _ntsDrawFactory),
                     BuildBeamSegmentPolygon(ua, ub, upBeam, _ntsDrawFactory));
+            }
+            if (upBeam == null && upFloor != null)
+            {
+                // Kat atlayarak üstte devam eden perdede not yazılmaz.
+                for (int k = fi + 2; k < _model.Floors.Count; k++)
+                    if (MergeSameIdBeamsOnFloor(_model.Floors[k].FloorNo)
+                        .Any(x => x.IsWallFlag == 1 && GetBeamNumero(x.BeamId) == wallNo))
+                        return (rebar, null);
             }
             string note = ApplicationContinuationNote(upBeam != null, changed);
             return (rebar, note);

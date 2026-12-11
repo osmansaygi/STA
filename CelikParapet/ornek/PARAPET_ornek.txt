@@ -1,0 +1,114 @@
+OKUNDU: Parapet hattı: iki yüz çizgisi (30 cm arayla), eksen boyu 55.31 m, 7 parça (2 yay), açık
+OKUNDU: Babalar: 21 adet, 30×30 cm; aralıklar 1.01–3.93 m
+OKUNDU: Kaplama tarafı: "KAPLAMA TARAFI" yazısına göre hattın sol yanı (ilerleme yönüne göre; hat içine bakan yüz kaplama)
+OKUNDU: Kesit: döşeme üstü +15.00, baba 30×40 cm (üst +15.40), dikme boyu 240 cm, kaplama 10–245 cm
+OKUNDU: Kuşak eksen kotları (baba üstünden): 27.4, 67.4, 107.4, 147.4, 187.4, 227.4 cm
+Geometri: baba 0.30x0.30x0.40, döşeme 15.00, dikme 2.40, kaplama 0.10–2.45, Hp 2.85, üst kot 17.85, ze 17.85 | hat 55.31 m, çıkma 0.15/0.15, köşeler 21.32 33.98
+Kuşaklar z: 0.274 0.674 1.074 1.474 1.874 2.274 | şerit: 0.374 0.400 0.400 0.400 0.400 0.376
+Rüzgâr: qp 1.030 (ce 2.10), cp A 3.40 B 2.10 C 1.70 D 1.20 | kaplama D 1.00 e 0.245, İ 0.30 e -0.156 | deprem c 0.480
+   D1: s 0.15 L1 0.00 L2 3.00 gen 1.65 cp 3.40 A | NG 7.30 MG 0.769 | Vw 8.13 Mw 10.36 | Mq 1.57 | Fe 3.50 Me 4.53 | sehim 5.1
+   D2: s 3.15 L1 3.00 L2 3.00 gen 3.00 cp 2.41 A | NG 12.71 MG 1.397 | Vw 19.27 Mw 24.56 | Mq 4.27 | Fe 6.10 Me 7.92 | sehim 11.7
+   D3: s 6.15 L1 3.00 L2 2.12 gen 2.56 cp 2.04 B | NG 10.96 MG 1.193 | Vw 9.33 Mw 11.89 | Mq 2.44 | Fe 5.26 Me 6.82 | sehim 6.1
+   D4: s 8.27 L1 2.12 L2 3.93 gen 3.03 cp 1.70 C | NG 12.82 MG 1.410 | Vw 13.32 Mw 16.99 | Mq 4.00 | Fe 6.15 Me 7.98 | sehim 8.5
+   D5: s 12.20 L1 3.93 L2 2.44 gen 3.19 cp 1.64 C | NG 13.46 MG 1.484 | Vw 12.90 Mw 16.44 | Mq 4.12 | Fe 6.46 Me 8.39 | sehim 8.3
+   D6: s 14.65 L1 2.44 L2 3.00 gen 2.72 cp 1.67 B | NG 11.60 MG 1.268 | Vw 8.52 Mw 10.86 | Mq 2.81 | Fe 5.57 Me 7.22 | sehim 5.7
+   D7: s 17.65 L1 3.00 L2 3.00 gen 3.00 cp 1.82 A | NG 12.71 MG 1.397 | Vw 13.91 Mw 17.73 | Mq 3.93 | Fe 6.10 Me 7.92 | sehim 8.8
+   D8: s 20.65 L1 3.00 L2 1.01 gen 2.00 cp 2.10 A | NG 8.71 MG 0.933 | Vw 8.43 Mw 10.74 | Mq 2.20 | Fe 4.18 Me 5.42 | sehim 5.4
+   D9: s 21.65 L1 1.01 L2 3.00 gen 2.00 cp 2.10 A | NG 8.71 MG 0.933 | Vw 9.06 Mw 11.55 | Mq 2.31 | Fe 4.18 Me 5.42 | sehim 5.7
+   D10: s 24.65 L1 3.00 L2 3.00 gen 3.00 cp 1.85 A | NG 12.71 MG 1.397 | Vw 13.57 Mw 17.30 | Mq 3.77 | Fe 6.10 Me 7.92 | sehim 8.6
+   D11: s 27.65 L1 3.00 L2 3.00 gen 3.00 cp 1.72 B | NG 12.71 MG 1.397 | Vw 12.03 Mw 15.33 | Mq 3.52 | Fe 6.10 Me 7.92 | sehim 7.8
+   D12: s 30.65 L1 3.00 L2 3.00 gen 3.00 cp 1.85 A | NG 12.71 MG 1.397 | Vw 13.57 Mw 17.31 | Mq 3.77 | Fe 6.10 Me 7.92 | sehim 8.6
+   D13: s 33.65 L1 3.00 L2 1.01 gen 2.00 cp 2.10 A | NG 8.71 MG 0.933 | Vw 9.06 Mw 11.55 | Mq 2.31 | Fe 4.18 Me 5.42 | sehim 5.7
+   D14: s 34.66 L1 1.01 L2 3.00 gen 2.00 cp 2.10 A | NG 8.71 MG 0.933 | Vw 8.43 Mw 10.74 | Mq 2.20 | Fe 4.18 Me 5.42 | sehim 5.4
+   D15: s 37.66 L1 3.00 L2 3.00 gen 3.00 cp 1.82 A | NG 12.71 MG 1.397 | Vw 13.91 Mw 17.73 | Mq 3.93 | Fe 6.10 Me 7.92 | sehim 8.8
+   D16: s 40.66 L1 3.00 L2 2.44 gen 2.72 cp 1.67 B | NG 11.60 MG 1.268 | Vw 8.52 Mw 10.86 | Mq 2.81 | Fe 5.57 Me 7.22 | sehim 5.7
+   D17: s 43.10 L1 2.44 L2 3.93 gen 3.19 cp 1.64 C | NG 13.46 MG 1.484 | Vw 12.90 Mw 16.44 | Mq 4.12 | Fe 6.46 Me 8.39 | sehim 8.3
+   D18: s 47.03 L1 3.93 L2 2.12 gen 3.03 cp 1.70 C | NG 12.82 MG 1.410 | Vw 13.33 Mw 16.99 | Mq 4.00 | Fe 6.15 Me 7.98 | sehim 8.5
+   D19: s 49.16 L1 2.12 L2 3.00 gen 2.56 cp 2.04 B | NG 10.96 MG 1.193 | Vw 9.33 Mw 11.89 | Mq 2.44 | Fe 5.26 Me 6.82 | sehim 6.1
+   D20: s 52.16 L1 3.00 L2 3.00 gen 3.00 cp 2.41 A | NG 12.71 MG 1.397 | Vw 19.27 Mw 24.56 | Mq 4.27 | Fe 6.10 Me 7.92 | sehim 11.7
+   D21: s 55.16 L1 3.00 L2 0.00 gen 1.65 cp 3.40 A | NG 7.30 MG 0.768 | Vw 8.13 Mw 10.36 | Mq 1.57 | Fe 3.50 Me 4.53 | sehim 5.1
+Ankraj düzeni: PL260×260×15, 4 M20 hef 360
+[Kuşaklar — kaplama yüzü] ▭ 100x50x3 oran=0,785 YETERLİ
+    Eğilme Mx/φMnx + My/φMny ≤ 1 (ÇYTHYE 11.1): 0,584 / 1  (1,2G + 1,6W + 0,5Q) → 0,584
+    Kesme V/φVn (düşey / yatay en elverişsiz): 0,101 / 1  (1,2G + 1,6W + 0,5Q) → 0,101
+    Burulma T/φTn (kaplama dışmerkezliği): 0,023 / 1  (1,2G + 1,6W + 0,5Q) → 0,023
+    Birleşik (Mr/Mc) + (Vr/Vc + Tr/Tc)² ≤ 1 (AISC H3.2): 0,6 / 1  (1,2G + 1,6W + 0,5Q) → 0,600
+    Yatay sehim (rüzgâr, servis) ≤ L/300 — 2. sıra, 17. açıklık L = 3.93 m: 10,283 / 13,099 mm (W) → 0,785
+    Düşey sehim (zati, servis) ≤ L/300 — 2. sıra, 17. açıklık L = 3.93 m: 2,376 / 13,099 mm (G) → 0,181
+    Mx=0,552 My=1,691 T=0,081 V=3,165 L=3 wW=0,931 wG=0,447 t=0,045 Mnx=6,265 Mny=3,863 Tn=3,842 ek=0,12
+    not: Belirleyici yer: 6. sıra (z = 2.27 m, şerit 0.38 m), 1. açıklık L = 3.00 m, cp = 2.41 (A).
+    not: Kuşaklar dikmelerde mesnetli sürekli kiriş olarak çözülmüştür (açıklık başına rüzgâr bölgesi, uçlarda konsol). Burulma her dikmede tutulu kabul edilmiştir. Her yüzün kuşakları rüzgârın net basıncının tamamını alacak şekilde boyutlandırılmıştır (güvenli taraf).
+    not: Yaylı bölgede kuşaklar silindirle bükülür; açıklık yay boyu alınmıştır (eğrilikten doğan burulma ihmal).
+[Kuşaklar — arka yüz] ▭ 100x50x3 oran=0,785 YETERLİ
+    Eğilme Mx/φMnx + My/φMny ≤ 1 (ÇYTHYE 11.1): 0,527 / 1  (1,2G + 1,6W + 0,5Q) → 0,527
+    Kesme V/φVn (düşey / yatay en elverişsiz): 0,101 / 1  (1,2G + 1,6W + 0,5Q) → 0,101
+    Burulma T/φTn (kaplama dışmerkezliği): 0,002 / 1  (1,2G + 1,6W + 0,5Q) → 0,002
+    Birleşik (Mr/Mc) + (Vr/Vc + Tr/Tc)² ≤ 1 (AISC H3.2): 0,537 / 1  (1,2G + 1,6W + 0,5Q) → 0,537
+    Yatay sehim (rüzgâr, servis) ≤ L/300 — 2. sıra, 17. açıklık L = 3.93 m: 10,283 / 13,099 mm (W) → 0,785
+    Düşey sehim (zati, servis) ≤ L/300 — 3. sıra, 17. açıklık L = 3.93 m: 0,964 / 13,099 mm (G) → 0,074
+    Mx=0,227 My=1,691 T=0,006 V=3,165 L=3 wW=0,931 wG=0,184 t=0,003 Mnx=6,265 Mny=3,863 Tn=3,842 ek=0,031
+    not: Belirleyici yer: 6. sıra (z = 2.27 m, şerit 0.38 m), 1. açıklık L = 3.00 m, cp = 2.41 (A).
+    not: Kuşaklar dikmelerde mesnetli sürekli kiriş olarak çözülmüştür (açıklık başına rüzgâr bölgesi, uçlarda konsol). Burulma her dikmede tutulu kabul edilmiştir. Her yüzün kuşakları rüzgârın net basıncının tamamını alacak şekilde boyutlandırılmıştır (güvenli taraf).
+    not: Yaylı bölgede kuşaklar silindirle bükülür; açıklık yay boyu alınmıştır (eğrilikten doğan burulma ihmal).
+[Dikmeler] ▭ 200x100x6 (200 parapete dik) oran=1,000 YETERLİ
+    Eğilme + eksenel H1 (ÇYTHYE 11.1) — D2: 0,977 / 1  (Y3+) → 0,977
+    Kesme V/φVn: 0,114 / 1  (Y3+) → 0,114
+    Üst uç sehimi (servis) ≤ H/150 — D2: 11,708 / 16 mm (G + W / G + Q) → 0,732
+    Narinlik KL/r ≤ 200 (K = 2, konsol): 115,896 / 200  (—) → 0,579
+    Dikme + 2 kuşak ≤ baba genişliği: 300 / 300 mm (—) → 1,000
+    N=15,255 Mn=43,112 Mt=0 Vn=31,717 phiMnx=45,106 phiMny=27,812 phiPn=364,251 phiVn=277,15 KLr=115,896
+    not: Belirleyici dikme D2: yük genişliği 3.00 m, cp,net = 2.41 (A bölgesi); φMnx = 45.11 kN·m, φMny = 27.81 kN·m, φPn = 364.3 kN.
+[Kuşak – dikme köşe kaynağı] 2 × a3 × 100 mm (kuşak üst ve alt kenarı) oran=0,082 YETERLİ
+    Kaynak bileşke gerilmesi (çekme + burulma çifti + düşey) ≤ φ·0,6·FEXX·a: 46,259 / 567 N/mm (1,2G + 1,6W) → 0,082
+    not: Belirleyici: D2, 2. sıra, kaplama yüzü. Kuşak dikmenin yan yüzünden sürekli geçer; dikme genişliği boyunca üst ve alt kenarından köşe kaynağıyla bağlanır.
+[Dikme – taban levhası kaynağı] tam nüfuziyetli küt kaynak (dikme ucu pahlı) oran=0,977 YETERLİ
+    Tam nüfuziyetli küt kaynak: dayanım dikme kesitine eşit (ÇYTHYE 13.2.1) — dikme eğilme oranı: 0,977 / 1  (Y3+) → 0,977
+    not: Köşe kaynağı için a = 7.0 mm gerekiyor (et 6 mm): dikme ucu 45° pah açılarak levhaya tam nüfuziyetli küt kaynakla bağlanır, kök tarafına takviye köşe kaynağı a5.
+[Taban levhası] PL260×260×15 oran=0,853 YETERLİ
+    Levha eğilmesi — beton basıncı (konsol m) Mu ≤ φ·Fy·t²/4: 10152,187 / 11896,875 N·mm/mm (Y3+) → 0,853
+    Levha eğilmesi — ankraj çekmesi: 0 / 11896,875 N·mm/mm (—) → 0,000
+    Basınç bloğu levha yarısına sığar a ≤ B/2 (beton ezilmesi φ·0,85·fc): 0,411 / 1  (Y3+) → 0,411
+    Levha babaya sığar (kenar payı ≥ 15 mm): 15 / 20 mm (—) → 0,750
+    Ankraj ekseni – dikme yüzü aralığı ≥ somun / 2 + 5 mm (sıkma): 20 / 40 mm (—) → 0,500
+    m=35 treq=13,857
+[Gömülü ankraj (filiz)] PL260×260×15, 4 M20 hef 360 oran=1,000 YETERLİ
+    Ankraj çeliği – çekme Nua ≤ φ·Ase·futa (ACI 17.6.1, φ = 0,75): 107,436 / 147,027 kN (Y3+) → 0,731
+    Ankraj çeliği – kesme Vua ≤ φ·0,6·Ase·futa (ACI 17.7.1, φ = 0,65): 7,929 / 76,454 kN (Y3+) → 0,104
+    Ankraj çeliği – çekme + kesme (N/φNsa)^5/3 + (V/φVsa)^5/3 ≤ 1: 0,616 / 1  (Y3+) → 0,616
+    Kenar kesmesi: baba üstündeki kapalı etriye (en az Φ10, ankrajları saran) Vu ≤ φ·2·As·fy: 31,717 / 49,455 kN (Y3+) → 0,641
+    Baba kenarına uzaklık ca ≥ max(3d; 50 mm) (döküm öncesi, beton örtüsü): 60 / 60 mm (—) → 1,000
+    Ankraj aralığı ≥ 6d: 120 / 180 mm (—) → 0,667
+    Gömme boyu hef ≥ 15d (uç somunlu / bükülü) ve ≤ baba yüksekliği − 40: 300 / 360 mm (—) → 0,833
+    AsGer=682,135 Ncbg=22,02 Nag=64,461 Nb=389,161 ANc=90000 ANco=1166400 psiEd=0,733 cNa=191,943 ca=60 Vcb=14,128 Vcp=88,082 T=107,436 V=7,929 hef=360 tau=7
+    not: Ankraj donatısı (ACI 17.5.2.1): çekme sırasındaki iki ankrajın kuvveti babanın o yüzündeki boyuna donatıya bindirmeyle aktarılır; bunun için en az As = 682 mm² (φ = 0,75, fy = 420 MPa) gerekir. Babada gerekli donatı Bölüm 7'dedir.
+    not: Deprem kombinasyonlarında beton çekme dayanımları 0,75 ile azaltılmıştır (ACI 17.10.5.4). Çatlamış beton, ψc = 1. Ase ≈ 0,78·Ab, futa ≤ min(Fub; 860 MPa).
+    not: Gömülü ankraj: saplamalar baba betonu dökülmeden önce taban levhası şablonuyla yerleştirilir, uçları baba boyuna donatısına bindirilir (ankraj donatısı, ACI 17.5.2.1). Koni kopması tutucu olarak yine kontrol edilmiştir.
+   baba D1: Mu 23.63 kNm As 282 mm²
+   baba D2: Mu 55.80 kNm As 666 mm²
+   baba D3: Mu 27.85 kNm As 332 mm²
+   baba D4: Mu 39.73 kNm As 474 mm²
+   baba D5: Mu 38.75 kNm As 462 mm²
+   baba D6: Mu 25.98 kNm As 310 mm²
+   baba D7: Mu 41.24 kNm As 492 mm²
+   baba D8: Mu 24.99 kNm As 298 mm²
+   baba D9: Mu 26.75 kNm As 319 mm²
+   baba D10: Mu 40.24 kNm As 480 mm²
+   baba D11: Mu 35.95 kNm As 429 mm²
+   baba D12: Mu 40.25 kNm As 480 mm²
+   baba D13: Mu 26.74 kNm As 319 mm²
+   baba D14: Mu 24.99 kNm As 298 mm²
+   baba D15: Mu 41.24 kNm As 492 mm²
+   baba D16: Mu 25.98 kNm As 310 mm²
+   baba D17: Mu 38.75 kNm As 462 mm²
+   baba D18: Mu 39.73 kNm As 474 mm²
+   baba D19: Mu 27.85 kNm As 332 mm²
+   baba D20: Mu 55.79 kNm As 666 mm²
+   baba D21: Mu 23.62 kNm As 282 mm²
+Süre 41 ms
+DWG: C:/Users/BEYKENT/AppData/Local/Temp/claude/30d0a8439e88abba/93487975-3eaa-4994-b627-9fd2573fe067/scratchpad/t3/P.dwg
+Metraj: çelik 5890 kg
+   D: Dikme ▭ 200x100x6 × 21, boy 2385 mm, 1322,3 kg
+   K: Kuşak ▭ 100x50x3 (6 sıra × 2 yüz, hat boyunca, yaylarda bükülmüş) × 12, boy 55306 mm, 4380,6 kg
+   TL: Taban levhası PL260×260×15 × 21, boy 0 mm, 167,2 kg
+   UK: Dikme üst kapak levhası PL200×100×6 × 21, boy 0 mm, 19,8 kg
+PDF: C:/Users/BEYKENT/AppData/Local/Temp/claude/30d0a8439e88abba/93487975-3eaa-4994-b627-9fd2573fe067/scratchpad/t3/P.pdf

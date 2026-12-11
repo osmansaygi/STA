@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>KaziRaporu</RootNamespace>
+    <AssemblyName>KaziRaporu</AssemblyName>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Version>1.0.0</Version>
+    <ApplicationIcon>Varliklar\kazi.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Varliklar\kazi.ico" LogicalName="KaziRaporu.Simge" />
+  </ItemGroup>
+
+  <!-- Kapak/yazı okuma GES raporu ile ortak (salt bağlantı, kaynak GesRaporu'da). -->
+  <ItemGroup>
+    <Compile Include="..\GesRaporu\DwgBilgi.cs" Link="Ortak\DwgBilgi.cs" />
+    <Compile Include="..\GesRaporu\DwgKapak.cs" Link="Ortak\DwgKapak.cs" />
+    <Compile Include="..\GesRaporu\Tablolar.cs" Link="Ortak\Tablolar.cs" />
+    <Compile Include="..\Ortak\ProjeKarti\*.cs" Link="Ortak\ProjeKarti\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PDFsharp" Version="6.2.0" />
+    <PackageReference Include="ACadSharp" Version="3.1.12" />
+  </ItemGroup>
+
+  <!-- Kısayol bin\Uygulama\KaziRaporu.exe'yi açar: her Release derlemesi oraya da kopyalanır. -->
+  <Target Name="UygulamaKlasorunuGuncelle" AfterTargets="Build"
+          Condition="'$(Configuration)' == 'Release' And '$([System.IO.Path]::GetFullPath($(OutDir)))' != '$([System.IO.Path]::GetFullPath($(MSBuildProjectDirectory)\bin\Uygulama\))'">
+    <ItemGroup>
+      <UygulamaDosyasi Include="$(OutDir)**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(UygulamaDosyasi)" DestinationFiles="@(UygulamaDosyasi->'$(MSBuildProjectDirectory)\bin\Uygulama\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" ContinueOnError="WarnAndContinue" Retries="0" />
+  </Target>
+
+</Project>

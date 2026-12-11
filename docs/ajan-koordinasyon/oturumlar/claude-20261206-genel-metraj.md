@@ -1,0 +1,10 @@
+# Claude — Yardımcı: GENEL METRAJ (kat kat demir + beton/kalıp + iş iskelesi özeti, Excel) — 06.12.2026
+
+- Ajan: Claude Code. Durum: tamamlandı. Güncelleme: 06.12.2026 23:15 Europe/Istanbul.
+- Görev: Yardımcı'ya Monolit simgeli `GENELMETRAJ`. Demir: çizimdeki paftalardan (antet adına göre kat ve eleman) çap çap kg; beton/kalıp ve iş iskelesi: seçilen ST4'ten mevcut `BetonKalipProjesi` / `KalipIskeleMetraj` çekirdekleriyle (yeniden hesap yok). Form önizleme, CAD'e özet tablo, Excel (.xlsx) dışa aktarım.
+- Kontrol: protokol + son 2 gün kayıtları okundu (hepsi tamamlandı, ayırma yok). GUNCEL_2027 = Plan 20261206_220244 + Yardımcı 20261206_224123.
+- Değişen dosyalar (ayırma kaldırıldı): yeni `ST4_Yardimci/GenelMetrajDemir.cs`, `ST4_Yardimci/GenelMetrajExcel.cs`, `ST4_Yardimci/GenelMetrajRunner.cs`, `ST4_Yardimci/Icons/ba_genelmetraj.png`; `ST4_Yardimci/CommandEntry.cs`, `ST4_Yardimci/BaHomeRibbonCatalog.cs`, `ST4_Yardimci/BaCommandIcons.cs`, `ST4_Yardimci/ST4_Yardimci.csproj` (net48 System.IO.Compression başvurusu); `ST4_Plan_ID_Ciz/BeykentRibbonCatalog.cs`, `ST4_Plan_ID_Ciz/StaMonolitIcons.cs`, `ST4_Plan_ID_Ciz/Icons/genel_metraj_monolit.png`; yeni `tools/GenelMetraj20261206/**`; `docs/modul-durum/ST4_Yardimci.md`, `docs/modul-durum/ST4_Plan_ID_Ciz.Ribbon.md`, `tools/PlanRibbonCheck/Probe/Program.cs`.
+- Ortak çıktı: izole `tools/GenelMetraj20261206/binYardimci2027`, `objYardimci2027`, `binPlan2027`, `objPlan2027`; yayında `NETLOAD/GUNCEL_2027/` + arşiv.
+- Ek değişen: `ST4_Yardimci/DonatiMetrajForm.cs` ("Toplamı kat kat" → DONATIMETRAJTOPLAMKAT), yeni `ST4_Yardimci/GenelMetrajTablo.cs`, `ST4_Yardimci/GenelMetrajForm.cs`.
+- Doğrulama: ACadSharp ayrıştırıcı testi PASS (3 gerçek projede çizilen TOPLAM DEMIR METRAJI ile birebir); Core Console 2027 GENELMETRAJ + DONATIMETRAJTOPLAMKAT çizimi ve Excel, PNG kontrol; FormProbe PASS; PlanRibbonCheck 28 komut PASS. İzole Release net10 2027: Yardımcı 20261206_230657, Plan 20261206_230603, 0 hata.
+- Yayın: GUNCEL_2027 = Plan 230603 + Yardımcı 230657, arşiv `NETLOAD/arsiv/GUNCEL_2027_20261206_230734_267`. Canlı AutoCAD ve net48 yapılmadı.

@@ -14,6 +14,13 @@ namespace ST4AksCizCSharp
             var allSlopes = new List<double>();
             var storyLines = new List<string>();
             var rawLines = WindowsAnsiEncodings.ReadAllLines(filePath);
+            // STA4CAD V15+: radye satırında 7. sütun dolgu, 8. sütun hareketli yük (V14: tek sütun = hareketli yük).
+            bool st4V15Plus = false;
+            if (rawLines.Length > 0)
+            {
+                var vm = System.Text.RegularExpressions.Regex.Match(rawLines[0] ?? "", @"VER\.(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                st4V15Plus = vm.Success && int.TryParse(vm.Groups[1].Value, out int st4Major) && st4Major >= 15;
+            }
 
             bool inAxis = false;
             bool inStory = false;
@@ -237,11 +244,16 @@ namespace ST4AksCizCSharp
                                 || guseLa > 3000.0 || guseLb > 3000.0 || (guseLa <= 0.0 && guseLb <= 0.0))
                                 guseHg = guseLa = guseLb = 0.0;
                         }
+                        // Yatayda yaylı kiriş/perde: p[15] yay oku (mm, işaretli).
+                        double arcSagCm = 0.0;
+                        if (p.Count >= 16 && St4Text.TryParseDouble(p[15], out double arcMm) && Math.Abs(arcMm) >= 50.0 && Math.Abs(arcMm) <= 100000.0)
+                            arcSagCm = arcMm / 10.0;
                         if (width <= 0) width = 40.0;
                         if (beamId >= 100)
                         {
                             model.Beams.Add(new BeamInfo
                             {
+                                ArcSagittaCm = arcSagCm,
                                 GuseHgCm = guseHg,
                                 GuseLaCm = guseLa,
                                 GuseLbCm = guseLb,
@@ -768,15 +780,21 @@ namespace ST4AksCizCSharp
                         {
                             double bottomLevelM = 0.0;
                             if (p.Count > 5) St4Text.TryParseDouble(p[5], out bottomLevelM);
-                            double liveLoadKNm2 = 0;
-                            if (p.Count >= 7 && St4Text.TryParseDouble(p[6], out double col7))
-                                liveLoadKNm2 = col7 / 10.0;
+                            double col7 = 0, col8 = 0;
+                            if (p.Count >= 7) St4Text.TryParseDouble(p[6], out col7);
+                            if (p.Count >= 8) St4Text.TryParseDouble(p[7], out col8);
+                            // V14: 7. sütun hareketli yük. V15+: 7. sütun dolgu, 8. sütun hareketli yük (ARD_C_02: 0,50 → Q=5).
+                            double liveLoadKNm2 = (st4V15Plus ? col8 : col7) / 10.0;
+                            double fillLoadKNm2 = st4V15Plus ? col7 / 10.0 : 0.0;
+                            if (liveLoadKNm2 < 0) liveLoadKNm2 = 0;
+                            if (fillLoadKNm2 < 0) fillLoadKNm2 = 0;
                             model.SlabFoundations.Add(new SlabFoundationInfo
                             {
                                 Name = pendingSlabName ?? "",
                                 ThicknessCm = thickness,
                                 BottomLevelM = bottomLevelM,
                                 LiveLoadKNm2 = liveLoadKNm2,
+                                FillLoadKNm2 = fillLoadKNm2,
                                 AxisX1 = x1,
                                 AxisX2 = x2,
                                 AxisY1 = y1,

@@ -172,6 +172,8 @@ namespace ST4PlanIdCiz
             public double DikKalinlik;
             /// <summary>Kiriş dilimi: gerçek kiriş yüksekliği (cm). Eğimli (veya eğime uyarlanan) kirişte ölçü bu değeri yazar.</summary>
             public double GercekYukseklik;
+            /// <summary>Merdiven kolu döşemesi (eğimli gibi çizilir; eğim yüzdesi ve mahya kotu yazılmaz).</summary>
+            public bool Merdiven;
         }
 
         private List<Geometry> BuildStairAvoidZonesForFloor(FloorInfo floor)
@@ -3418,6 +3420,8 @@ namespace ST4PlanIdCiz
             Vector2d perp = new Vector2d(-dir.Y, dir.X).GetNormal();
             double hw = beam.WidthCm / 2.0;
             ComputeBeamEdgeOffsets(beam.OffsetRaw, hw, out double ue, out double le);
+            if (beam.IsArc)
+                return factory.CreatePolygon(factory.CreateLinearRing(BeamBandRing(beam, a, b, ue, le)));
             var coords = new[]
             {
                 C1(a.X + perp.X * ue, a.Y + perp.Y * ue),
@@ -3787,13 +3791,18 @@ namespace ST4PlanIdCiz
                     double th = slab.ThicknessCm > 0 ? slab.ThicknessCm : 15.0;
                     double zb = zt - th;
                     // Eğimli döşeme: kesim hattındaki kotlarla eğik; kalınlık döşemeye dik (düşeyde th/cos α).
-                    var egimZ = TryGetEgimliDosemeKot(slab, out var dosemeKot, out double cosD)
+                    // Merdiven kolu da aynı biçimde eğik çizilir (eskiden alçak kenar kotunda düz kalıyordu).
+                    bool merdiven = slab.StairKind == 1 || _model.StairSlabIds.Contains(slab.SlabId);
+                    var egimZ = TryGetEgimliDosemeKot(slab, out var dosemeKot, out double cosD, merdivenDahil: true)
                         ? EgimliKesitZ(dosemeKot, floorLevelCm, th / cosD, alongOrigin, dirN)
                         : null;
                     int n0 = list.Count;
                     TryAddSliceCutLine(cutLine, poly, alongOrigin, dirN, zb, zt, LayerDoseme, 5, list, egimZ: egimZ);
-                    if (egimZ != null)
-                        for (int i = n0; i < list.Count; i++) list[i].DikKalinlik = th;
+                    for (int i = n0; i < list.Count; i++)
+                    {
+                        if (egimZ != null) list[i].DikKalinlik = th;
+                        list[i].Merdiven = merdiven;
+                    }
                 }
                 foreach (var beam in MergeSameIdBeamsOnFloor(floorNo))
                 {

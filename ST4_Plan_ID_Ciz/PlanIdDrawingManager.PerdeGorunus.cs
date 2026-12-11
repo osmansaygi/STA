@@ -126,6 +126,7 @@ namespace ST4PlanIdCiz
         private const string LayerDonatiYazisiPerde = "DONATI YAZISI (BEYKENT)";
         private const string LayerEtiketCizgisi = "ETIKET CIZGISI (BEYKENT)";
         private const string LayerCirozBeykent = "CIROZ (BEYKENT)";
+        private const string LayerCirozIz = "CIROZ IZ (BEYKENT)";
         private string _perdeGorunusAntetPrefix = "S-";
         /// <summary>KAPAMADETAY: true = görünüşte temel hatılı çizilir; false = çizilmez (bağ kirişi/temel hatılı yokmuş gibi).</summary>
         private bool _kapamaTemelHatili = true;
@@ -2247,6 +2248,9 @@ namespace ST4PlanIdCiz
                     if (col == null || !HasColumnOnFloor(p.Floor, col)) continue;
                     var colGeom = GetColumnPolygonForTable(p.Floor, col, p.PlanOffsetX, p.PlanOffsetY, gf);
                     if (colGeom == null || colGeom.IsEmpty) continue;
+                    // Yaylı perde açılımı: kolon da perdeyle aynı düzleme açılır.
+                    var arcWall = p.PlanGroup?.Select(i => i.beam).FirstOrDefault(bm => bm != null && bm.IsArc);
+                    if (arcWall != null) colGeom = StraightenForArcWall(arcWall, colGeom, p.PlanOffsetX, p.PlanOffsetY);
                     Geometry cg;
                     try
                     {
@@ -3228,6 +3232,9 @@ namespace ST4PlanIdCiz
             return false;
         }
 
+        /// <summary>0'dan büyükse AppendDonatiPline çizgi tipi ölçeğini ayarlar (kesikli çiroz izi).</summary>
+        private double _donatiPlineIzLtScale;
+
         private void AppendDonatiPline(Transaction tr, BlockTableRecord btr, Point2d[] pts, double[] bulgeAt, string layer = null)
         {
             if (pts == null || pts.Length < 2) return;
@@ -3237,6 +3244,10 @@ namespace ST4PlanIdCiz
                 layer = _kolonKesitLayerOverride;
             pl.Layer = string.IsNullOrEmpty(layer) ? LayerDonatiGovde : layer;
             pl.Closed = false;
+            if (_donatiPlineIzLtScale > 0.0)
+            {
+                try { pl.LinetypeScale = _donatiPlineIzLtScale; pl.Plinegen = true; } catch { }
+            }
             for (int i = 0; i < pts.Length; i++)
             {
                 double bul = bulgeAt != null && i < bulgeAt.Length ? bulgeAt[i] : 0.0;
@@ -3337,6 +3348,9 @@ namespace ST4PlanIdCiz
                 xLab = x0 + inset;
             DrawBeamLabel(tr, btr, btr.Database, new Point3d(xLab, Y(zBot) + inset, 0),
                 wallText, 12.0, 0.0, LayerPerdeYazisi, bottomLeftAligned: true);
+            // Yatayda yaylı perde: görünüş açılmış boydadır; yay işareti (ok, kord, yarıçap).
+            if (beam.IsArc && x1 - x0 > 160.0)
+                DrawArcIsareti(tr, btr, beam, xLab + 80.0, Y(zBot) + 180.0, LayerPerdeYazisi, LayerYazi, maxWidthCm: 150.0, maxHeightCm: 56.0, textHeightCm: 10.0);
         }
 
         /// <summary>

@@ -255,7 +255,9 @@ namespace ST4Yardimci
                 AddManualBarsAlongRay(
                     bars, origin, along, up, s0, s1, gap,
                     OtoDonatiSettings.UstGonyeSol, OtoDonatiSettings.UstGonyeSag,
-                    gonye, OtoDonatiSettings.UstDonatiCapMm, OtoDonatiSettings.UstAralikCm, isUst: true);
+                    gonye, OtoDonatiSettings.UstDonatiCapMm, OtoDonatiSettings.UstAralikCm, isUst: true,
+                    OtoDonatiSettings.AltDonatiCiz ? OtoDonatiSettings.AltDonatiCapMm : 0,
+                    OtoDonatiSettings.AltGonyeSol, OtoDonatiSettings.AltGonyeSag);
             }
 
             if (bars.Count == 0) return 0;
@@ -293,7 +295,8 @@ namespace ST4Yardimci
             double a, double b, double basePerp,
             bool gonyeStart, bool gonyeEnd,
             double gonyeLen,
-            int capMm, double aralikCm, bool isUst)
+            int capMm, double aralikCm, bool isUst,
+            int refCapMm = 0, bool refGonyeStart = false, bool refGonyeEnd = false)
         {
             if (b - a < MinBarCm) return;
             double realGonye = OtoDonatiSettings.RealGonyeBoyuCm;
@@ -302,8 +305,8 @@ namespace ST4Yardimci
             if (lap < MinBarCm) lap = MinBarCm;
             if (lap > StockLenCm * 0.45) lap = StockLenCm * 0.45;
 
-            List<(double from, double to)> segs = SplitSpanWithStockAndLap(
-                a, b, capMm, gonyeStart, gonyeEnd);
+            List<(double from, double to)> segs = SplitSpanStaggered(
+                a, b, capMm, gonyeStart, gonyeEnd, refCapMm, refGonyeStart, refGonyeEnd);
             for (int si = 0; si < segs.Count; si++)
             {
                 double s0 = segs[si].from;
@@ -626,7 +629,9 @@ namespace ST4Yardimci
                         OtoDonatiSettings.UstCap(true),
                         OtoDonatiSettings.UstAralik(true),
                         isUst: true,
-                        z.AdetUst);
+                        z.AdetUst,
+                        hasAlt ? OtoDonatiSettings.AltCap(true) : 0,
+                        OtoDonatiSettings.AltGonyeSol, OtoDonatiSettings.AltGonyeSag);
                 }
 
                 if (OtoDonatiSettings.Tip == OtoDonatiTip.RadyeTemel)
@@ -690,7 +695,9 @@ namespace ST4Yardimci
                         OtoDonatiSettings.UstCap(false),
                         OtoDonatiSettings.UstAralik(false),
                         isUst: true,
-                        z.AdetUst);
+                        z.AdetUst,
+                        hasAlt ? OtoDonatiSettings.AltCap(false) : 0,
+                        OtoDonatiSettings.AltGonyeSol, OtoDonatiSettings.AltGonyeSag);
                 }
 
                 if (OtoDonatiSettings.Tip == OtoDonatiTip.RadyeTemel)
@@ -1131,7 +1138,10 @@ namespace ST4Yardimci
             int capMm,
             double aralikCm,
             bool isUst,
-            int adet)
+            int adet,
+            int refCapMm = 0,
+            bool refGonyeStart = false,
+            bool refGonyeEnd = false)
         {
             if (adet <= 0 || chords == null) return;
             double realGonye = OtoDonatiSettings.RealGonyeBoyuCm;
@@ -1148,8 +1158,8 @@ namespace ST4Yardimci
                 double b = ch.b - pas;
                 if (b - a < MinBarCm) continue;
 
-                List<(double from, double to)> segs = SplitSpanWithStockAndLap(
-                    a, b, capMm, gonyeStart, gonyeEnd);
+                List<(double from, double to)> segs = SplitSpanStaggered(
+                    a, b, capMm, gonyeStart, gonyeEnd, refCapMm, refGonyeStart, refGonyeEnd);
                 for (int si = 0; si < segs.Count; si++)
                 {
                     double s0 = segs[si].from;
@@ -1695,6 +1705,101 @@ namespace ST4Yardimci
         }
 
         /// <summary>
+        /// Üst donatı parçaları: alt donatı bindirmeleriyle aynı yere gelmesin (şaşırtmalı).
+        /// Sıra: alt soldan, üst sağdan başlar; yine çakışırsa soldan, sonra ilk parça 600 (soldan / sağdan).
+        /// Bindirme bölgeleri arası net mesafe ≥ 0,5 × büyük bindirme boyu istenir; olmazsa en açık olan.
+        /// </summary>
+        private static List<(double from, double to)> SplitSpanStaggered(
+            double a, double b, int capMm, bool gonyeStart, bool gonyeEnd,
+            int refCapMm, bool refGonyeStart, bool refGonyeEnd)
+        {
+            List<(double from, double to)> normal = SplitSpanWithStockAndLap(a, b, capMm, gonyeStart, gonyeEnd);
+            if (normal.Count < 2 || refCapMm <= 0) return normal;
+            List<(double from, double to)> reference = SplitSpanWithStockAndLap(a, b, refCapMm, refGonyeStart, refGonyeEnd);
+            if (reference.Count < 2) return normal;
+
+            var refZones = LapZones(reference);
+            // TS500: bindirme merkezleri arası ≥ 1,5·l0 → aynı kesitte sayılmaz (net ≥ 0,5·l0).
+            double need = 0.5 * Math.Max(LapLen(capMm), LapLen(refCapMm));
+
+            var candidates = new List<List<(double from, double to)>>
+            {
+                MirrorSegs(a, b, SplitSpanWithStockAndLap(a, b, capMm, gonyeEnd, gonyeStart)),
+                normal,
+                SplitSpanFirstFixed(a, b, capMm, gonyeStart, gonyeEnd),
+                MirrorSegs(a, b, SplitSpanFirstFixed(a, b, capMm, gonyeEnd, gonyeStart))
+            };
+
+            List<(double from, double to)> best = normal;
+            double bestScore = double.NegativeInfinity;
+            foreach (var c in candidates)
+            {
+                if (c == null || c.Count < 2) continue;
+                double clear = MinZoneClear(LapZones(c), refZones);
+                bool shortPiece = false;
+                foreach (var s in c)
+                    if (s.to - s.from < MinRemnantCm - 1e-6) shortPiece = true;
+                if (clear >= need - 1e-6 && !shortPiece) return c;
+                double score = clear - (shortPiece ? 10000.0 : 0.0);
+                if (score > bestScore + 1e-6) { bestScore = score; best = c; }
+            }
+            return best;
+        }
+
+        private static double LapLen(int capMm)
+        {
+            double lap = LapDiameters * Math.Max(0.6, capMm / 10.0);
+            if (lap < MinBarCm) lap = MinBarCm;
+            if (lap > StockLenCm * 0.45) lap = StockLenCm * 0.45;
+            return lap;
+        }
+
+        /// <summary>Ardışık parçaların örtüştüğü aralıklar.</summary>
+        private static List<(double from, double to)> LapZones(List<(double from, double to)> segs)
+        {
+            var z = new List<(double from, double to)>();
+            for (int i = 1; i < segs.Count; i++)
+                z.Add((segs[i].from, Math.Max(segs[i].from, segs[i - 1].to)));
+            return z;
+        }
+
+        /// <summary>İki bindirme kümesi arası en küçük net mesafe (örtüşürse negatif).</summary>
+        private static double MinZoneClear(List<(double from, double to)> z1, List<(double from, double to)> z2)
+        {
+            double min = double.PositiveInfinity;
+            foreach (var p in z1)
+                foreach (var q in z2)
+                    min = Math.Min(min, Math.Max(p.from - q.to, q.from - p.to));
+            return min;
+        }
+
+        private static List<(double from, double to)> MirrorSegs(double a, double b, List<(double from, double to)> segs)
+        {
+            var m = new List<(double from, double to)>(segs.Count);
+            for (int i = segs.Count - 1; i >= 0; i--)
+                m.Add((a + b - segs[i].to, a + b - segs[i].from));
+            return m;
+        }
+
+        /// <summary>İlk parça çeliği 600 cm sabit; kalanı stok + bindirme.</summary>
+        private static List<(double from, double to)> SplitSpanFirstFixed(
+            double a, double b, int capMm, bool gonyeStart, bool gonyeEnd)
+        {
+            double S = b - a;
+            double h0 = gonyeStart ? OtoDonatiSettings.RealGonyeBoyuCm : 0.0;
+            double h1 = gonyeEnd ? OtoDonatiSettings.RealGonyeBoyuCm : 0.0;
+            double lap = LapLen(capMm);
+            double maxBodyFirst = Math.Max(MinBarCm, StockLenCm - h0);
+            double maxBodyLast = Math.Max(MinBarCm, StockLenCm - h1);
+            double firstBody = Math.Min(maxBodyFirst, Math.Max(MinBarCm, Math.Min(FirstPieceAltCm, StockLenCm) - h0));
+            if (S <= firstBody + MinBarCm) return null;
+            double advM = Math.Max(MinBarCm, StockLenCm - lap);
+            List<double> bodies = BodiesWithFirst(S, lap, firstBody, maxBodyFirst, StockLenCm, maxBodyLast, advM);
+            if (bodies == null || bodies.Count < 2) return null;
+            return PlacePiecesWithLap(a, b, bodies, lap);
+        }
+
+        /// <summary>
         /// Gövde boyları: her parçada gövde+gönye ≤ 1200; örtü bindirmeli S.
         /// h0/h1 = uçlardaki gerçek gönye (yalnız ilk/son parçada).
         /// </summary>
@@ -1740,6 +1845,14 @@ namespace ST4Yardimci
             if (firstBody < MinBarCm) firstBody = MinBarCm;
             if (firstBody > maxBodyFirst) firstBody = maxBodyFirst;
 
+            return BodiesWithFirst(S, lap, firstBody, maxBodyFirst, maxBodyMid, maxBodyLast, advM);
+        }
+
+        /// <summary>İlk gövde sabit; kalan örtü tam stok + son parça.</summary>
+        private static List<double> BodiesWithFirst(
+            double S, double lap, double firstBody,
+            double maxBodyFirst, double maxBodyMid, double maxBodyLast, double advM)
+        {
             double remCover = S - (firstBody - lap);
             if (remCover < MinBarCm)
                 return new List<double> { ClampBody(S, Math.Min(maxBodyFirst, maxBodyLast)) };

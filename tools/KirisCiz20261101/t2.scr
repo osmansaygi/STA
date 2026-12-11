@@ -1,0 +1,13 @@
+SECURELOAD
+0
+_.NETLOAD
+C:/Users/BEYKENT/Documents/CURSOR/Osman_donusum/tools/KirisCiz20261101/buildPlan/ST4_Plan_ID_Ciz_2027_20261101_181833.dll
+-KIRISCIZ
+C:\Users\BEYKENT\Documents\CURSOR\Osman_donusum\tools\KirisCiz20261101\t2.kiris
+0,0
+(progn (setq f (open "C:/Users/BEYKENT/Documents/CURSOR/Osman_donusum/tools/KirisCiz20261101/out/t2.txt" "w")) (setq ss (ssget "X")) (write-line (strcat "TOPLAM " (itoa (if ss (sslength ss) 0))) f) (setq i 0) (while (and ss (< i (sslength ss))) (setq e (entget (ssname ss i))) (write-line (strcat (cdr (assoc 0 e)) "|" (cdr (assoc 8 e)) "|" (if (assoc 1 e) (cdr (assoc 1 e)) "")) f) (setq i (1+ i))) (close f) (princ))
+_.SAVEAS
+2018
+C:\Users\BEYKENT\Documents\CURSOR\Osman_donusum\tools\KirisCiz20261101\out\t2.dwg
+_.QUIT
+_Y

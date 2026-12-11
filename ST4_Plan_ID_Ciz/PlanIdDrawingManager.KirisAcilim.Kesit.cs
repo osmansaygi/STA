@@ -986,6 +986,9 @@ namespace ST4PlanIdCiz
                         textHeightCm: 5.0, labelPrefix: KirisKesitEtriyeCarpan(boxes.Count));
                 }
                 finally { _kolonDuseyGrupColNos = oldCols; _kolonDuseyBenzerKatSayisi = oldKat; _kolonDuseyOlcek25 = old25; }
+                if (k.TemelKesit == null)
+                    acilimAlt = KirisKesitCirozCiz(tr, ms, db, x, y, w, h, labelRows.FirstOrDefault(r => r.Tur == "gov"),
+                        k.Etriye, _kirisPaspayiCm + 1, acilimAlt);
             }
             if (k.TemelKesit != null && k.AmpCap > 0 && ampHi - ampLo > w + 0.1)
             {

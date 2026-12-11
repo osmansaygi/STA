@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using PdfSharp.Drawing;
@@ -54,12 +58,14 @@ namespace GesRaporu
     public static class Logo
     {
         private static byte[] _png;
+        /// <summary>Logo dosyası (boşsa uygulama klasöründeki Varliklar/beykent.png).</summary>
+        public static string Yol;
 
         public static XImage Al()
         {
             if (_png == null)
             {
-                string yol = Path.Combine(AppContext.BaseDirectory, "Varliklar", "beykent.png");
+                string yol = !string.IsNullOrEmpty(Yol) ? Yol : Path.Combine(AppContext.BaseDirectory, "Varliklar", "beykent.png");
                 if (!File.Exists(yol)) return null;
                 using var kaynak = new System.Drawing.Bitmap(yol);
                 using var bmp = new System.Drawing.Bitmap(kaynak.Width, kaynak.Height, PixelFormat.Format32bppArgb);
@@ -110,8 +116,21 @@ namespace GesRaporu
                 Marshal.Copy(px, 0, hd.Scan0, px.Length);
                 kaynak.UnlockBits(kd);
                 bmp.UnlockBits(hd);
+                // En büyük kullanım 15 mm yükseklik: 200 piksel (~340 dpi) yeterli; büyük logo her sayfada PDF görüntüleyiciyi yavaşlatır.
+                System.Drawing.Bitmap son = bmp;
+                if (bmp.Height > 200)
+                {
+                    int nh = 200, nw = Math.Max(1, bmp.Width * nh / bmp.Height);
+                    son = new System.Drawing.Bitmap(nw, nh, PixelFormat.Format32bppArgb);
+                    using var gg = System.Drawing.Graphics.FromImage(son);
+                    gg.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;
+                    gg.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    gg.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                    gg.DrawImage(bmp, new System.Drawing.Rectangle(0, 0, nw, nh));
+                }
                 using var ms = new MemoryStream();
-                bmp.Save(ms, ImageFormat.Png);
+                son.Save(ms, ImageFormat.Png);
+                if (!ReferenceEquals(son, bmp)) son.Dispose();
                 _png = ms.ToArray();
             }
             return XImage.FromStream(new MemoryStream(_png));
@@ -494,8 +513,13 @@ namespace GesRaporu
                     string ns = no.ToString();
                     double nw = g.MeasureString(ns, f).Width;
                     double sagX = Sol + Genislik;
-                    for (double px = x + tw + 6; px < sagX - nw - 6; px += 4)
-                        g.DrawEllipse(Renk.F(Renk.Ince), px, y + f.Size - 1.2, 1, 1);
+                    // Nokta dizisi tek yol olarak (yuvarlak uçlu kesik çizgi): her nokta ayrı daire olunca sayfa yavaş açılıyordu.
+                    double x1 = x + tw + 6.5, x2 = sagX - nw - 6;
+                    if (x2 > x1)
+                    {
+                        var nk = new XPen(Renk.Ince, 1.0) { LineCap = XLineCap.Round, DashStyle = XDashStyle.Custom, DashPattern = new[] { 0.05, 3.95 } };
+                        g.DrawLine(nk, x1, y + f.Size - 0.7, x2, y + f.Size - 0.7);
+                    }
                     g.DrawString(ns, f, Renk.F(c), sagX - nw, y + f.Size);
                     y += sev == 0 ? 15 : 12.5;
                     if (y > ic.Y + ic.H) break;

@@ -77,3 +77,7 @@
 - Pencere içinde başka plan başlığı varsa daraltılır: üstteki başlığın altına kadar; yandaki ölçekli başlıkla ortadan bölünür (bir paftada çatı kat planı + çatı planı).
 - Sonuç: 43704-1 A blok 59×1,5 m (kesit şeridi) → 81×33 m kırma çatı planı; selman kon 20,7×28,3 → 20,7×17,6 m (üstteki çizim artık girmiyor); aslım 51×30 → 48×27 m (çerçeve kenarı daraldı, plan tam). Diğer 8 çizimde plan/yükseklik değişmedi.
 - Doğrulama görseli: `--test` ile `GES_SVG=<yol.png>` ortam değişkeni çıkarılan çizgileri PNG çizer.
+- 1.6.1 (24.11.2026): kapak okuma Yardımcı KAPAK ile aynı düzeltmeler — Fit/Aligned yazı genişliği, sağ değer 60 h'ye kadar (arada yazı yoksa), sahip altta 22 h, etiketler çapadan 250 h içinde. ORUÇREİS_KYK_47309_2 A BLOK: CİNSİ/KAT/KULLANIM/SAHİP okunuyor; 8 eski projede `--kapak` çıktısı aynı. Release 0 hata, bin/Uygulama güncel.
+
+## 25.11.2026 — rakım: tek yazıdaki mutlak/bağıl kot çiftleri (Çelik Çatı oturumundan)
+- `DwgBilgi.MutlakBagilCifti`: "1053.85 (±0.00)", "SBK : 1054.45 (+0.60)", "±0.00(1073.05)", "+0.45 (1073.50)" biçimleri ±0.00 adayına eklenir (yazılar + öznitelikler). Piri Reis E 1054 m, Adem Taflı 1073 m bulunur (önce yoktu). GES Release yeniden derlendi, `bin/Uygulama` güncel; --test Piri Reis Rakım 1.054.

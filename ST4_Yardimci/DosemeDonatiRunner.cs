@@ -27,6 +27,20 @@ namespace ST4Yardimci
         private const double SiniriKonsolMaxCm = 150.0;
         /// <summary>Konsola uzayan pilye: min uzatma (cm). ≤50 konsolda serbest kenara paspayı; ilave firkete.</summary>
         private const double KonsolPilyeMinUzCm = 50.0;
+        /// <summary>Komşu açıklığa pilye/mesnet ilavesi uzatması en az (cm), Plan DENEME2 (otomatik).</summary>
+        private const double MesnetUzMinCm = 50.0;
+        /// <summary>Otomatik: konsol ile öte mesnet ilavesinin tek çubukta birleştiği dar döşeme net açıklığı (cm).</summary>
+        private const double DarDosemeBirlesCm = 100.0;
+
+        /// <summary>
+        /// Komşu açıklığa uzatma: L/4. Otomatik (Plan DENEME2) en az 50 cm, ama komşu net açıklığın yarısını aşmaz
+        /// (iki yandan gelen uzatmalar ortada buluşur; dar açıklıkta yer yoksa L/2). Elle DOSEMEDONATI L/4 aynen.
+        /// </summary>
+        private static double Uz4(double L)
+        {
+            if (L <= 0) return 0;
+            return _autoSlabs != null ? Math.Min(Math.Max(L * 0.25, MesnetUzMinCm), L * 0.5) : L * 0.25;
+        }
         /// <summary>Konsol üst ilave gönye boyu (cm) — serbest kenar.</summary>
         private const double KonsolIlaveGonyeCm = 10.0;
         /// <summary>Kot farkı / arkası boş: kiriş içindeki üst uç gönye (cm).</summary>
@@ -344,11 +358,13 @@ namespace ST4Yardimci
             IReadOnlyDictionary<string, AutoSlabSteel> steelBySlabName = null,
             IReadOnlyList<AutoSlabArea> slabAreas = null,
             Func<string, Point3d, Point3d, bool> skipSpan = null,
-            List<(string Name, Point3d LeftInner, Point3d RightInner)> drawnSpans = null)
+            List<(string Name, Point3d LeftInner, Point3d RightInner)> drawnSpans = null,
+            ICollection<string> drawnNames = null)
         {
             _autoSlabs = slabAreas;
             _autoSkipSpan = skipSpan;
             _autoDrawnSpans = drawnSpans;
+            _autoCizilenAd = drawnNames;
             if (doc == null) return 0;
             DonatiYonu oldYon = Yon;
             bool oldCizgisel = CizgiselMod;
@@ -373,7 +389,9 @@ namespace ST4Yardimci
                 _autoSlabs = null;
                 _autoSkipSpan = null;
                 _autoDrawnSpans = null;
+                _autoCizilenAd = null;
                 _autoGenislikFn = null;
+                _autoBantFn = null;
             }
         }
 
@@ -392,6 +410,8 @@ namespace ST4Yardimci
             public double? UstKotM;
             public double MinX, MinY, MaxX, MaxY;
             public double Area;
+            /// <summary>Merdivene bağlı ara sahanlık (donatı çizilmez).</summary>
+            public bool DonatiYok;
         }
 #pragma warning restore CS0649
 
@@ -409,6 +429,22 @@ namespace ST4Yardimci
             slab.ThicknessCm = best.ThicknessCm > 0 ? best.ThicknessCm : (double?)null;
             slab.KotM = best.UstKotM;
             return true;
+        }
+
+        /// <summary>Döşeme halkasında doğrultuya (±2°) paralel, 50 cm'den uzun kenar var mı: o döşemeden bu doğrultuda şerit geçer.</summary>
+        private static bool AutoKenarParalel(AutoSlabArea a, Vector3d u)
+        {
+            Point2d[] r = a?.Ring;
+            if (r == null || r.Length < 3) return false;
+            double sinTol = Math.Sin(2.0 * Math.PI / 180.0);
+            for (int i = 0; i < r.Length; i++)
+            {
+                Point2d p = r[i], q = r[(i + 1) % r.Length];
+                double dx = q.X - p.X, dy = q.Y - p.Y, l = Math.Sqrt(dx * dx + dy * dy);
+                if (l < 50.0) continue;
+                if (Math.Abs(dx * u.Y - dy * u.X) <= l * sinTol) return true;
+            }
+            return false;
         }
 
         private static AutoSlabArea AutoSlabAreaAt(Point3d p)
@@ -617,6 +653,14 @@ namespace ST4Yardimci
                         || leftD.Kind != DividerKind.Mesnet
                         || rightD.Kind != DividerKind.Mesnet;
                     double minL = duzOnly ? 20.0 : MinSpanCm;
+                    // Otomatik: iki kiriş arası dar ST4 döşemesi (net < 40 cm, ör. 50 cm aks aralığı) de kısa doğrultuda alt donatı alır.
+                    if (L < minL && L >= 20.0 && _autoSlabs != null)
+                    {
+                        Point3d mDar = Mid(leftInner, rightInner);
+                        AutoSlabArea dar = AutoSlabAreaAt(mDar);
+                        // Döşemenin aks kesiti de dar olmalı (eğik kiriş arası kırıntı değil).
+                        if (dar != null && !dar.DonatiYok && RingKesitBoyu(dar.Ring, mDar, u) <= L + 60.0) minL = 20.0;
+                    }
                     if (L < minL)
                     {
                         skippedBos++;
@@ -649,6 +693,13 @@ namespace ST4Yardimci
                     double overlap = Math.Min(tR, tPick1) - Math.Max(tL, tPick0);
                     bool reachLeft = tPick0 <= tL + 20.0;
                     bool reachRight = tPick1 >= tR - 20.0;
+                    // Otomatik (Plan DENEME2): şerit önceden çizilmiş kirişsiz komşunun yüzünde kesildiyse (açıklık o komşudan geçerek
+                    // mesnede varıyor) o uca ulaşılmış sayılır; yoksa açıklık hiç çizilmez (18171_3 DZ-09/DZ-10).
+                    if (_autoSlabs != null && _autoCizilenAd != null && overlap >= 20.0)
+                    {
+                        if (!reachLeft && AutoCizilmisDosemede(a + u * (tPick0 - 10.0))) reachLeft = true;
+                        if (!reachRight && AutoCizilmisDosemede(a + u * (tPick1 + 10.0))) reachRight = true;
+                    }
                     // Mesnet açıklığı: iki yüze kadar gitmeli. Sınır/boşluk (alt düz): sanal hat
                     // aralığa ≥20 cm giriyorsa yeter (uçlar pick dışında kalabilir).
                     bool inPick = duzOnly
@@ -767,6 +818,7 @@ namespace ST4Yardimci
                     });
                 }
 
+                if (autoSt4) AutoSerbestAciklikBol(allSpans, a, u, n, tPick0, tPick1);
                 PromoteLabeledFacePicks(allSpans, altDuzAlan, slabTexts, a, u, tPick0, tPick1);
                 int addedCells = AddSpansForLabeledFaces(
                     allSpans, altDuzAlan, slabTexts, gprNotes, boundaries, closedAreas,
@@ -793,6 +845,8 @@ namespace ST4Yardimci
                 double maxTopAlongNCm = 0;
                 var placedKonsolAlt = new List<KonsolPlacedBar>();
                 var spanSlabs = new List<(int supportLeft, SlabInfo slab, int adet, int cap, int aralik)>();
+                // Otomatik: çizilen açıklığın düz / üst (pilye üstü ya da düz) n konumu ve net bandı — mesnet ilavesi bunlarla konur.
+                var spanUst = new Dictionary<int, AciklikUst>();
                 var drawnSupportLeft = new HashSet<int>();
                 ApplyNormalSlabKotFromArea(allSpans, altDuzAlan, slabTexts);
                 DropDuplicateSlabSpans(allSpans, slabTexts);
@@ -817,10 +871,21 @@ namespace ST4Yardimci
                         var key = (Math.Round(m.X, 1), Math.Round(m.Y, 1), Math.Round(Math.Atan2(nG.Y, nG.X), 6));
                         if (_autoGenislikCache.TryGetValue(key, out double w)) return w;
                         long tG = System.Diagnostics.Stopwatch.GetTimestamp();
-                        w = AutoGenislikCm(tr, btr, m, nG, structG, slabTextsG, closedG);
+                        w = AutoBantCm(tr, btr, m, nG, structG, slabTextsG, closedG, out double dmG, out double dpG);
                         AutoTime(10, ref tG);
                         _autoGenislikCache[key] = w;
+                        _autoBantCache[key] = (dmG, dpG);
                         return w;
+                    };
+                    _autoBantFn = m =>
+                    {
+                        var key = (Math.Round(m.X, 1), Math.Round(m.Y, 1), Math.Round(Math.Atan2(nG.Y, nG.X), 6));
+                        if (!_autoBantCache.TryGetValue(key, out var b))
+                        {
+                            _autoGenislikFn(m);
+                            _autoBantCache.TryGetValue(key, out b);
+                        }
+                        return b;
                     };
                 }
                 Polyline[] spanBounds = CollectSpanBoundaries(allSpans, altDuzAlan, a, u, n);
@@ -1049,8 +1114,61 @@ namespace ST4Yardimci
                         pilPath = null;
                     }
 
-                    double topCm = (span.SupportLeft % 2) * StaggerCm + (okPil ? PilyeKirimRiseCm : 0);
+                    // B1 (otomatik): alt düz ve pilye döşemenin net bandına sığar (paralel kiriş yüzünden KirisYuzPayCm içeride);
+                    // önce birlikte kaydırılır, sığmazsa düz alt sınıra, pilye üst sınıra yaklaşır.
+                    double bantDm = 0, bantDp = 0;
+                    if (autoSt4 && _autoBantFn != null && span.GenislikIste)
+                    {
+                        (bantDm, bantDp) = _autoBantFn(span.Mid);
+                        if (bantDm > 0 && bantDp > 0)
+                        {
+                            double bLo = -bantDm + KirisYuzPayCm, bHi = bantDp - KirisYuzPayCm;
+                            double d0 = duzOff.DotProduct(n), p0 = pilyeLow.DotProduct(n);
+                            double ust0 = okPil ? p0 + PilyeKirimRiseCm : d0;
+                            double kay = 0;
+                            if (d0 < bLo) kay = bLo - d0;
+                            if (ust0 + kay > bHi) kay = bHi - ust0;
+                            double dN = d0 + kay, pN = p0 + kay;
+                            if (dN < bLo - 1e-6)
+                            {
+                                if (okPil)
+                                {
+                                    dN = bLo;
+                                    pN = Math.Max(bLo + 3.0, bHi - PilyeKirimRiseCm);
+                                }
+                                else
+                                    dN = bLo <= bHi ? bLo : (bLo + bHi) * 0.5;
+                            }
+                            if (Math.Abs(dN - d0) > 0.1)
+                                duzOff = n * dN;
+                            if (okPil && Math.Abs(pN - p0) > 0.1)
+                            {
+                                pilyeLow = n * pN;
+                                okPil = TryBuildPilyeSpan(
+                                    span.LeftInner, span.RightInner, span.LeftOuter, span.RightOuter,
+                                    span.BarL, span.BarR,
+                                    u, n, span.L, Lprev, Lnext, hasPrev, hasNext, pilyeLow,
+                                    out _, out pilPath);
+                                if (!okPil) pilPath = null;
+                            }
+                        }
+                        else
+                            bantDm = bantDp = 0;
+                    }
+
+                    double topCm = autoSt4
+                        ? pilyeLow.DotProduct(n) + (okPil ? PilyeKirimRiseCm : 0)
+                        : (span.SupportLeft % 2) * StaggerCm + (okPil ? PilyeKirimRiseCm : 0);
                     if (topCm > maxTopAlongNCm) maxTopAlongNCm = topCm;
+                    if (autoSt4 && !span.DuzOnly)
+                        spanUst[span.SupportLeft] = new AciklikUst
+                        {
+                            DuzN = duzOff.DotProduct(n),
+                            UstN = okPil ? pilyeLow.DotProduct(n) + PilyeKirimRiseCm : duzOff.DotProduct(n),
+                            Pilyeli = okPil,
+                            Dm = bantDm,
+                            Dp = bantDp
+                        };
 
                     allSpans[si] = span;
                     SlabInfo slab = span.Slab;
@@ -1103,6 +1221,15 @@ namespace ST4Yardimci
                         cap = 8;
                         aralik = 20;
                         adet = AutoAdet(span, aralik, Lbar);
+                        // Otomatik: konsol üstü bu şeritte arka döşemeden atılıyorsa (arka açıklık çiziliyor) alt düz de
+                        // aynı genişlikte; diğer arka döşemelerin şeritleri kendi alt düzünü ekler (AutoKonsolAltDuz).
+                        if (autoSt4 && span.LeftIsMesnet != span.RightIsMesnet)
+                        {
+                            int bi = span.LeftIsMesnet ? si - 1 : si + 1;
+                            if (bi >= 0 && bi < allSpans.Count && !allSpans[bi].DuzOnly && allSpans[bi].InPick
+                                && GenislikOf(allSpans[bi]) > 0)
+                                adet = AutoAdet(allSpans[bi], aralik, Lbar);
+                        }
                         duzGpr = true; // konsol alt sabit — kırmızı değil
                     }
                     else if (_autoSteel != null)
@@ -1150,11 +1277,43 @@ namespace ST4Yardimci
                     if (!skipAltDuz)
                     {
                         var duzPath = new[] { span.BarL + duzOff, span.BarR + duzOff };
-                        DrawLabeledStock(
-                            tr, btr, db, duzPath, cap, adet, aralik, n, u,
+                        int capD = cap, adetD = adet, aralikD = aralik;
+                        bool duzGprD = duzGpr;
+                        Point3d duzMidD = duzMid;
+                        void DuzCiz() => DrawLabeledStock(
+                            tr, btr, db, duzPath, capD, adetD, aralikD, n, u,
                             donatiLayer, yaziLayer, yaziStyleId, upper: false,
-                            duzMid, missingGprMatch: !duzGpr,
-                            !duzGpr ? StockParkKind.Unmatched : StockParkKind.None, 0);
+                            duzMidD, missingGprMatch: !duzGprD,
+                            !duzGprD ? StockParkKind.Unmatched : StockParkKind.None, 0);
+                        if (autoSt4 && span.DuzOnly && span.LeftIsMesnet != span.RightIsMesnet)
+                        {
+                            // Kendi şeridindeki konsol alt düzü tüm genişliği taşır: arka şeritlerin aynı konsola parçaları silinir/atlanır.
+                            AutoUstAnahtar kTam = span.LeftIsMesnet
+                                ? AutoKonsolAnahtari(span.LeftOuter, span.LeftInner, u, +1)
+                                : AutoKonsolAnahtari(span.RightInner, span.RightOuter, u, -1);
+                            // Alt düz dağılımı üst çubuk bantlarıyla aynı: bu şeritte konsolun arkasında döşeme varsa (aynı mesnet) adet o döşemenin
+                            // genişliğinden; konsolun kalan bantları kendi arka şeritlerinden (AutoKonsolAltDuz) gelir.
+                            SpanRec? arkaSp = span.LeftIsMesnet ? prev : next;
+                            // Kalan bantlar ancak konsol genişliği boyunca mesnetin arkası donatılı döşemeyse başka şeritten gelir.
+                            bool arkaDolu = _autoBantFn != null;
+                            if (arkaDolu)
+                            {
+                                var (km, kp) = _autoBantFn(span.Mid);
+                                Point3d kok = span.LeftIsMesnet ? span.LeftOuter - u * 40.0 : span.RightOuter + u * 40.0;
+                                for (double t = -km + 15.0; t <= kp - 15.0 && arkaDolu; t += 20.0)
+                                {
+                                    AutoSlabArea ar = AutoSlabAreaAt(kok + n * t);
+                                    if (ar == null || ar.DonatiYok || !AutoKenarParalel(ar, u)) arkaDolu = false;
+                                }
+                            }
+                            if (arkaDolu && arkaSp.HasValue && GenislikOf(arkaSp.Value) > 0
+                                && (span.LeftIsMesnet ? arkaSp.Value.RightOuter.DistanceTo(span.LeftOuter) : arkaSp.Value.LeftOuter.DistanceTo(span.RightOuter)) <= 100.0)
+                                adetD = Math.Min(adetD, AutoAdet(arkaSp.Value, aralikD, span.L));
+                            if (span.InPick && _autoBantFn != null) { var (bm, bp) = _autoBantFn(span.Mid); if (adetD * aralikD >= bm + bp - aralikD) AutoKonsolTamKaydet(tr, AutoAdAt(kTam.Mesnet), kTam.Mesnet, u, n, span.Mid, bm, bp); }
+                            AutoUstCiz(tr, u, AsPerMeterCm2(capD, aralikD), DuzCiz, kTam);
+                        }
+                        else
+                            DuzCiz();
                     }
                     if (okPil && pilPath != null)
                     {
@@ -1227,7 +1386,7 @@ namespace ST4Yardimci
                     tr, btr, db, supports, allSpans, drawnSupportLeft, u, n,
                     donatiLayer, yaziLayer, yaziStyleId,
                     maxTopAlongNCm + UstIlaveAboveTopCm, spanSlabs, placedKonsolUst,
-                    gprNotes, altDuzAlan != null ? altDuzAlan.SupportSegs : null);
+                    gprNotes, altDuzAlan != null ? altDuzAlan.SupportSegs : null, spanUst);
                 PlaceSoloKonsolIlaves(
                     tr, btr, db, allSpans, boundaries, closedAreas, slabTexts, gprNotes, u, n,
                     Math.Max(maxTopAlongNCm, 0) + UstIlaveAboveTopCm,
@@ -1299,12 +1458,251 @@ namespace ST4Yardimci
         {
             _autoIndexOn = true;
             _autoIndex = null;
+            _autoUstKayit.Clear();
+            _autoKonsolTam.Clear();
+            _autoYakala = null;
+            AutoDoluSifirla();
+            AutoGirintiler.Clear();
         }
 
         internal static void EndAutoSession()
         {
             _autoIndexOn = false;
             _autoIndex = null;
+            _autoUstKayit.Clear();
+            _autoKonsolTam.Clear();
+            _autoYakala = null;
+            AutoDoluSifirla();
+            AutoGirintiler.Clear();
+        }
+
+        /// <summary>
+        /// Plan DENEME2: şeritler arası mesnet çubuğu kaydı. Aynı kirişi iki şerit kesince (aynı iki döşeme arası) mesnet ilavesi /
+        /// konsol çubuğu iki kez çizilmesin; ikinci çubuğun As'ı büyükse eskisi silinip büyüğü çizilir.
+        /// </summary>
+        private sealed class AutoUstKayit
+        {
+            public object Kopya;
+            public Vector3d U;
+            public Point3d Mesnet;
+            public string A, B;
+            /// <summary>0: üst (mesnet ilavesi / konsol üstü), −1/+1: yalnız sol/sağ döşemenin ilavesi (kot farkı), 9: konsol alt düzü.</summary>
+            public int Taraf;
+            public double As;
+            public List<ObjectId> Ids;
+        }
+
+        private static readonly List<AutoUstKayit> _autoUstKayit = new List<AutoUstKayit>();
+        /// <summary>Doluyken <see cref="DrawLabeledStock"/> oluşturduğu çubuk ve yazı kimliklerini buraya ekler.</summary>
+        private static List<ObjectId> _autoYakala;
+        /// <summary>Aynı kiriş sayılan en büyük mesnet ortası farkı (şerit doğrultusunda, cm).</summary>
+        private const double AutoAyniMesnetTolCm = 40.0;
+
+        private readonly struct AutoUstAnahtar
+        {
+            public AutoUstAnahtar(Point3d mesnet, string a, string b, int taraf)
+            {
+                Mesnet = mesnet;
+                A = a ?? string.Empty;
+                B = b ?? string.Empty;
+                Taraf = taraf;
+            }
+            public Point3d Mesnet { get; }
+            public string A { get; }
+            public string B { get; }
+            public int Taraf { get; }
+        }
+
+        private static AutoUstAnahtar[] BirlesikAnahtar(AutoUstAnahtar[] a, AutoUstAnahtar[] b)
+        {
+            var l = new List<AutoUstAnahtar>();
+            if (a != null) l.AddRange(a);
+            if (b != null) l.AddRange(b);
+            return l.ToArray();
+        }
+
+        /// <summary>
+        /// Otomatik: mesnetin iki yanındaki döşemenin kirişe paralel (n) ortak kenar uzunluğu (cm): ST4 aks dörtgenlerinin n izdüşümü
+        /// örtüşmesi, iki net genişlikle (wL, wR; 0 = bilinmiyor) sınırlı. Bilinemezse 0.
+        /// </summary>
+        private static double AutoOrtakKenarCm(Point3d fMin, Point3d fMax, Vector3d u, Vector3d n, double wL, double wR)
+        {
+            double sonuc = double.MaxValue;
+            if (wL > 0) sonuc = Math.Min(sonuc, wL);
+            if (wR > 0) sonuc = Math.Min(sonuc, wR);
+            AutoSlabArea a = AutoSlabAreaAt(fMin - u * 20.0), b = AutoSlabAreaAt(fMax + u * 20.0);
+            if (a?.Ring != null && b?.Ring != null && !ReferenceEquals(a, b))
+            {
+                Vector3d nn = n.Length > 1e-9 ? n.GetNormal() : Vector3d.YAxis;
+                void Iz(Point2d[] r, out double lo, out double hi)
+                {
+                    lo = double.MaxValue;
+                    hi = double.MinValue;
+                    foreach (Point2d p in r)
+                    {
+                        double t = p.X * nn.X + p.Y * nn.Y;
+                        if (t < lo) lo = t;
+                        if (t > hi) hi = t;
+                    }
+                }
+                Iz(a.Ring, out double aLo, out double aHi);
+                Iz(b.Ring, out double bLo, out double bHi);
+                double ov = Math.Min(aHi, bHi) - Math.Max(aLo, bLo);
+                if (ov > 20.0) sonuc = Math.Min(sonuc, ov);
+            }
+            return sonuc == double.MaxValue ? 0 : sonuc;
+        }
+
+        private static string AutoAdAt(Point3d p) => AutoSlabAreaAt(p)?.Name ?? string.Empty;
+
+        /// <summary>Mesnet (−u yüzü fMin, +u yüzü fMax) anahtarı: iki yandaki ST4 döşeme adları yüzden 20 cm içeride okunur.</summary>
+        private static AutoUstAnahtar AutoMesnetAnahtari(Point3d fMin, Point3d fMax, Vector3d u, int taraf) =>
+            new AutoUstAnahtar(Mid(fMin, fMax), AutoAdAt(fMin - u * 20.0), AutoAdAt(fMax + u * 20.0), taraf);
+
+        /// <summary>
+        /// Konsol alt düzü anahtarı: nokta mesnetten konsol yanına (<paramref name="yon"/> = ±1, u yönünde) 45 cm, ad yalnız konsol döşemesi —
+        /// aynı kirişin iki yanındaki serbest uçlu döşemelerin alt düzleri birbirini silmez; arka şeritlerden gelen parçalar konsolun kendi
+        /// şeridindeki (tüm genişlik) alt düzüyle bir kez çizilir.
+        /// </summary>
+        private static AutoUstAnahtar AutoKonsolAnahtari(Point3d fMin, Point3d fMax, Vector3d u, int yon) =>
+            new AutoUstAnahtar(Mid(fMin, fMax) + u * (45.0 * Math.Sign(yon)), AutoAdAt(fMin - u * 20.0), AutoAdAt(fMax + u * 20.0), 9);
+
+        /// <summary>Konsolun kendi şeridinde çizilmiş alt düzleri: konsol döşeme adı, anahtar noktası, şerit yönü ve dağıtım bandı (U'ya dik eksende).</summary>
+        private static readonly List<(string Ad, Point3d P, Vector3d U, double WLo, double WHi)> _autoKonsolTam = new List<(string, Point3d, Vector3d, double, double)>();
+
+        private static double AutoDikKoord(Point3d p, Vector3d u) => -p.X * u.Y + p.Y * u.X;
+
+        private static bool AutoKonsolTamIcinde((string Ad, Point3d P, Vector3d U, double WLo, double WHi) t, string ad, Point3d p, Vector3d u)
+        {
+            if (!string.Equals(t.Ad, ad, StringComparison.OrdinalIgnoreCase) || Math.Abs(t.U.DotProduct(u)) < 0.999) return false;
+            if (Math.Abs((t.P - p).DotProduct(t.U)) > AutoAyniMesnetTolCm) return false;
+            double w = AutoDikKoord(p, t.U);
+            return w >= t.WLo - 1.0 && w <= t.WHi + 1.0;
+        }
+
+        private static bool AutoKonsolTamVar(string ad, Point3d p, Vector3d u)
+        {
+            if (string.IsNullOrEmpty(ad)) return false;
+            foreach (var t in _autoKonsolTam)
+                if (AutoKonsolTamIcinde(t, ad, p, u)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Konsolun kendi şeridindeki alt düzü çizilmeden önce: arka şeritlerden aynı konsola, bu alt düzün dağıtım bandı içinde daha önce
+        /// çizilmiş alt düz parçaları silinir; sonrakiler <see cref="AutoKonsolTamVar"/> ile atlanır. <paramref name="mid"/>: açıklık ortası,
+        /// dm/dp: ondan −n/+n net bant uzaklığı.
+        /// </summary>
+        private static void AutoKonsolTamKaydet(Transaction tr, string ad, Point3d p, Vector3d u, Vector3d n, Point3d mid, double dm, double dp)
+        {
+            if (string.IsNullOrEmpty(ad) || dm + dp <= 1.0) return;
+            Vector3d uu = u.GetNormal();
+            double w1 = AutoDikKoord(mid - n * dm, uu), w2 = AutoDikKoord(mid + n * dp, uu);
+            var t = (Ad: ad, P: p, U: uu, WLo: Math.Min(w1, w2), WHi: Math.Max(w1, w2));
+            for (int i = _autoUstKayit.Count - 1; i >= 0; i--)
+            {
+                AutoUstKayit r = _autoUstKayit[i];
+                if (!ReferenceEquals(r.Kopya, _autoSlabs) || r.Taraf != 9) continue;
+                if (!AutoKonsolTamIcinde(t, r.A, r.Mesnet, r.U) && !AutoKonsolTamIcinde(t, r.B, r.Mesnet, r.U)) continue;
+                foreach (ObjectId id in r.Ids)
+                {
+                    try
+                    {
+                        if (id.IsNull || id.IsErased) continue;
+                        if (tr.GetObject(id, OpenMode.ForWrite, false) is Entity e) e.Erase();
+                    }
+                    catch { }
+                }
+                _autoUstKayit.RemoveAt(i);
+            }
+            _autoKonsolTam.Add(t);
+        }
+
+        private static AutoUstKayit AutoUstBul(AutoUstAnahtar k, Vector3d u)
+        {
+            if (string.IsNullOrEmpty(k.A) && string.IsNullOrEmpty(k.B)) return null;
+            foreach (AutoUstKayit r in _autoUstKayit)
+            {
+                if (!ReferenceEquals(r.Kopya, _autoSlabs) || r.Taraf != k.Taraf) continue;
+                if (Math.Abs(r.U.DotProduct(u)) < 0.999) continue;
+                bool ayni = (string.Equals(r.A, k.A, StringComparison.OrdinalIgnoreCase) && string.Equals(r.B, k.B, StringComparison.OrdinalIgnoreCase))
+                    || (string.Equals(r.A, k.B, StringComparison.OrdinalIgnoreCase) && string.Equals(r.B, k.A, StringComparison.OrdinalIgnoreCase));
+                if (!ayni) continue;
+                if (Math.Abs((k.Mesnet - r.Mesnet).DotProduct(u)) > AutoAyniMesnetTolCm) continue;
+                return r;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Otomatik modda mesnet çubuğu bir kez: tüm anahtarlar eşit/büyük As ile çizilmişse çizilmez; küçük As'lı eski çubuk silinip yenisi çizilir.
+        /// Elle DOSEMEDONATI (otomatik değil) her zaman çizer.
+        /// </summary>
+        private static void AutoUstCiz(Transaction tr, Vector3d u, double asYeni, Action ciz, params AutoUstAnahtar[] anahtarlar)
+        {
+            if (_autoSlabs == null || anahtarlar == null || anahtarlar.Length == 0)
+            {
+                ciz();
+                return;
+            }
+            var bulunan = new AutoUstKayit[anahtarlar.Length];
+            bool hepsiVar = true;
+            for (int i = 0; i < anahtarlar.Length; i++)
+            {
+                bulunan[i] = AutoUstBul(anahtarlar[i], u);
+                if (bulunan[i] == null || bulunan[i].As + 1e-6 < asYeni) hepsiVar = false;
+            }
+            if (hepsiVar) return;
+            for (int i = 0; i < bulunan.Length; i++)
+            {
+                AutoUstKayit eski = bulunan[i];
+                if (eski == null || eski.As + 1e-6 >= asYeni) continue;
+                foreach (ObjectId id in eski.Ids)
+                {
+                    try
+                    {
+                        if (id.IsNull || id.IsErased) continue;
+                        if (tr.GetObject(id, OpenMode.ForWrite, false) is Entity e) e.Erase();
+                    }
+                    catch { }
+                }
+                _autoUstKayit.Remove(eski);
+                bulunan[i] = null;
+            }
+            var ids = new List<ObjectId>();
+            List<ObjectId> onceki = _autoYakala;
+            _autoYakala = ids;
+            try { ciz(); }
+            finally { _autoYakala = onceki; }
+            if (ids.Count == 0) return;
+            for (int i = 0; i < anahtarlar.Length; i++)
+            {
+                if (bulunan[i] != null) continue;
+                AutoUstAnahtar k = anahtarlar[i];
+                if (string.IsNullOrEmpty(k.A) && string.IsNullOrEmpty(k.B)) continue;
+                _autoUstKayit.Add(new AutoUstKayit
+                {
+                    Kopya = _autoSlabs, U = u, Mesnet = k.Mesnet, A = k.A, B = k.B, Taraf = k.Taraf, As = asYeni, Ids = ids
+                });
+            }
+        }
+
+        /// <summary>Otomatik konsol üstü: döşemenin (konsolun kendisi veya arka döşeme) DMX sol/sağ ilavesi As'ı büyükse o.</summary>
+        private static void AutoKonsolBuyukAs(SlabInfo slab, bool sol, bool sag, ref int cap, ref int aralik)
+        {
+            if (_autoSteel == null || string.IsNullOrEmpty(slab.Name)) return;
+            AutoSlabSteel s = AutoSteelFor(slab);
+            if (s == null) return;
+            if (sol && s.SolCap > 0 && s.SolAr > 0 && AsPerMeterCm2(s.SolCap, s.SolAr) > AsPerMeterCm2(cap, aralik) + 1e-9)
+            {
+                cap = s.SolCap;
+                aralik = s.SolAr;
+            }
+            if (sag && s.SagCap > 0 && s.SagAr > 0 && AsPerMeterCm2(s.SagCap, s.SagAr) > AsPerMeterCm2(cap, aralik) + 1e-9)
+            {
+                cap = s.SagCap;
+                aralik = s.SagAr;
+            }
         }
 
         private static void BuildAutoIndex(Transaction tr, BlockTableRecord btr)
@@ -1754,11 +2152,172 @@ namespace ST4Yardimci
             {
                 DosemeDonatiSettings.EnsureLoaded();
                 if (DosemeDonatiSettings.BoslukKatmanlar.Count > 0)
-                    return DosemeDonatiSettings.ListHas(DosemeDonatiSettings.BoslukKatmanlar, lyr);
+                    return DosemeDonatiSettings.ListHas(DosemeDonatiSettings.BoslukKatmanlar, lyr) || AutoMerdivenBosluk(lyr);
             }
             return string.Equals(lyr, LayerKalipBosluk, StringComparison.OrdinalIgnoreCase)
                 || lyr.IndexOf("KALIP BOSLUK", StringComparison.OrdinalIgnoreCase) >= 0
-                || string.Equals(lyr, "BOS", StringComparison.OrdinalIgnoreCase);
+                || string.Equals(lyr, "BOS", StringComparison.OrdinalIgnoreCase)
+                || AutoMerdivenBosluk(lyr);
+        }
+
+        /// <summary>Yalnız <see cref="PlaceStripAuto"/>: bu doğrultuda önceki şeritlerde çizilmiş (ya da donatısız) döşeme adları.</summary>
+        private static ICollection<string> _autoCizilenAd;
+
+        /// <summary>
+        /// Plan DENEME2: iki ucu serbest (mesnetsiz, ör. konsol dağıtma) alt düz açıklığı kirişsiz bitişik ST4 döşemelerinden
+        /// geçiyorsa döşeme sınırlarında bölünür: önceden çizilmiş/donatısız döşemeye giren parça atılır, derinliği (çubuğa dik
+        /// aks kesiti) farklı döşemeler ayrı açıklık olur (adet her birinin kendi genişliğinden). Aynı derinlikte bitişikler birleşik kalır.
+        /// </summary>
+        private static void AutoSerbestAciklikBol(List<SpanRec> spans, Point3d a, Vector3d u, Vector3d n, double tPick0, double tPick1)
+        {
+            if (_autoSlabs == null || spans == null) return;
+            const double adim = 5.0, derinlikTolCm = 10.0;
+            for (int i = spans.Count - 1; i >= 0; i--)
+            {
+                SpanRec s = spans[i];
+                if (!s.DuzOnly || s.LeftIsMesnet || s.RightIsMesnet) continue;
+                Vector3d d = s.BarR - s.BarL;
+                double L = d.Length;
+                if (L < 2 * adim) continue;
+                Vector3d uu = d / L;
+                // Döşeme değişim noktaları (5 cm tarama + ikiye bölme ile ~0,5 cm).
+                var parca = new List<(double T0, double T1, AutoSlabArea Ar)>();
+                AutoSlabArea cur = AutoSlabAreaAt(s.BarL);
+                double t0 = 0, tPrev = 0;
+                for (double t = adim; ; t += adim)
+                {
+                    double tt = Math.Min(t, L);
+                    AutoSlabArea ar = AutoSlabAreaAt(s.BarL + uu * tt);
+                    if (!ReferenceEquals(ar, cur))
+                    {
+                        double lo = tPrev, hi = tt;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            double m = 0.5 * (lo + hi);
+                            if (ReferenceEquals(AutoSlabAreaAt(s.BarL + uu * m), cur)) lo = m; else hi = m;
+                        }
+                        double tb = 0.5 * (lo + hi);
+                        parca.Add((t0, tb, cur));
+                        cur = ar;
+                        t0 = tb;
+                    }
+                    tPrev = tt;
+                    if (tt >= L) break;
+                }
+                parca.Add((t0, L, cur));
+                if (parca.Count < 2) continue;
+                // Boşluk ve önceden çizilmiş/donatısız döşeme parçası atılır; bitişik aynı derinlikli parçalar birleşir.
+                var kalan = new List<(double T0, double T1, AutoSlabArea Ar, double Der)>();
+                foreach (var p in parca)
+                {
+                    if (p.Ar == null || p.T1 - p.T0 < 1.0) continue;
+                    Point3d pm = s.BarL + uu * (0.5 * (p.T0 + p.T1));
+                    // Girintili konsol: dış hat girinti döşemesinin dış bandını da taşır (atılmaz); derinliği komşulara uyar (NaN = her derinlikle birleşir).
+                    bool girinti = false;
+                    foreach (AutoGirinti g in AutoGirintiler)
+                        if (pm.X >= g.MinX && pm.X <= g.MaxX && pm.Y >= g.MinY && pm.Y <= g.MaxY && PointInRing(g.Ring, pm.X, pm.Y)) { girinti = true; break; }
+                    if (!girinti && _autoCizilenAd != null && !string.IsNullOrEmpty(p.Ar.Name) && _autoCizilenAd.Contains(p.Ar.Name)) continue;
+                    double der = girinti ? double.NaN : RingKesitBoyu(p.Ar.Ring, pm, n);
+                    if (kalan.Count > 0)
+                    {
+                        var o = kalan[kalan.Count - 1];
+                        if (Math.Abs(o.T1 - p.T0) < 1.0 && (ReferenceEquals(o.Ar, p.Ar) || double.IsNaN(o.Der) || double.IsNaN(der)
+                            || Math.Abs(o.Der - der) <= derinlikTolCm
+                            || AutoTahminiAdet(o.Ar, o.Der) == AutoTahminiAdet(p.Ar, der)
+                            // 1 m'den kısa parça ayrı etiket almaz, bitişiğine katılır.
+                            || p.T1 - p.T0 < 100.0 || o.T1 - o.T0 < 100.0))
+                        {
+                            // Uzun parçanın döşemesi adı taşır; derinlik bilinen (girinti dışı) parçadan.
+                            bool yeniBuyuk = p.T1 - p.T0 > o.T1 - o.T0;
+                            kalan[kalan.Count - 1] = (o.T0, p.T1, yeniBuyuk ? p.Ar : o.Ar, double.IsNaN(o.Der) ? der : o.Der);
+                            continue;
+                        }
+                    }
+                    kalan.Add((p.T0, p.T1, p.Ar, der));
+                }
+                if (kalan.Count == 0 || (kalan.Count == 1 && kalan[0].T0 < 1.0 && kalan[0].T1 > L - 1.0)) continue;
+                spans.RemoveAt(i);
+                for (int k = 0; k < kalan.Count; k++)
+                {
+                    var p = kalan[k];
+                    bool solKesik = p.T0 > 1.0, sagKesik = p.T1 < L - 1.0;
+                    Point3d bl = s.BarL + uu * p.T0, br = s.BarL + uu * p.T1;
+                    SpanRec ns = s;
+                    ns.BarL = bl;
+                    ns.BarR = br;
+                    if (solKesik) { ns.LeftInner = bl; ns.LeftOuter = bl; ns.SupportLeft = -100000 - i * 100 - k; }
+                    if (sagKesik) { ns.RightInner = br; ns.RightOuter = br; ns.SupportRight = -1; }
+                    ns.L = ns.LeftInner.DistanceTo(ns.RightInner);
+                    ns.Mid = Mid(bl, br);
+                    if (!AutoSlabAt(ns.Mid, out SlabInfo sl)) continue;
+                    ns.Slab = sl;
+                    double ta = (bl - a).DotProduct(u), tb = (br - a).DotProduct(u);
+                    if (tb < ta) { double tmp = ta; ta = tb; tb = tmp; }
+                    ns.InPick = s.InPick && Math.Min(tb, tPick1) - Math.Max(ta, tPick0) >= 20.0;
+                    if (ns.InPick && _autoSkipSpan != null && _autoSkipSpan(sl.Name ?? string.Empty, ns.LeftInner, ns.RightInner))
+                        ns.InPick = false;
+                    spans.Insert(i, ns);
+                }
+            }
+        }
+
+        /// <summary>Nokta bu doğrultuda önceden çizilmiş (donatısız değil) bir ST4 döşemesinde mi.</summary>
+        private static bool AutoCizilmisDosemede(Point3d p)
+        {
+            AutoSlabArea ar = AutoSlabAreaAt(p);
+            return ar != null && !ar.DonatiYok && !string.IsNullOrEmpty(ar.Name) && _autoCizilenAd != null && _autoCizilenAd.Contains(ar.Name);
+        }
+
+        /// <summary>Bölme kararı için kaba adet: aks derinliği / DMX alt düz aralığı (yoksa 20 cm).</summary>
+        private static int AutoTahminiAdet(AutoSlabArea ar, double der)
+        {
+            int aralik = 20;
+            if (ar != null && _autoSteel != null && !string.IsNullOrEmpty(ar.Name)
+                && _autoSteel.TryGetValue(ar.Name, out AutoSlabSteel st) && st != null && st.DuzAr > 0)
+                aralik = st.DuzAr;
+            return (int)Math.Ceiling(Math.Max(0, der) / aralik - 1e-6);
+        }
+
+        /// <summary>Halkanın p'den geçen n doğrultulu doğru üzerindeki, p'yi içeren iç aralığının boyu (cm).</summary>
+        private static double RingKesitBoyu(Point2d[] ring, Point3d p, Vector3d n)
+        {
+            if (ring == null || ring.Length < 3) return 0;
+            double nl = Math.Sqrt(n.X * n.X + n.Y * n.Y);
+            if (nl < 1e-9) return 0;
+            double nx = n.X / nl, ny = n.Y / nl;
+            var ts = new List<double>();
+            for (int i = 0, j = ring.Length - 1; i < ring.Length; j = i++)
+            {
+                double ax = ring[j].X - p.X, ay = ring[j].Y - p.Y, bx = ring[i].X - p.X, by = ring[i].Y - p.Y;
+                // Doğruya dik uzaklık işareti (n'e dik eksen).
+                double sa = ax * ny - ay * nx, sb = bx * ny - by * nx;
+                if ((sa > 0) == (sb > 0)) continue;
+                double f = sa / (sa - sb);
+                ts.Add((ax + (bx - ax) * f) * nx + (ay + (by - ay) * f) * ny);
+            }
+            ts.Sort();
+            for (int k = 0; k + 1 < ts.Count; k += 2)
+                if (ts[k] <= 1e-6 && ts[k + 1] >= -1e-6) return ts[k + 1] - ts[k];
+            return 0;
+        }
+
+        /// <summary>Plan DENEME2 (otomatik): merdiven ve ara sahanlık kapalı alanı form ayarından bağımsız boşluk ve sınırdır (donatı geçmez).</summary>
+        private static bool AutoMerdivenBosluk(string lyr) => _autoSlabs != null && IsMerdivenLayer(lyr);
+
+        /// <summary>
+        /// Plan DENEME2: merdiven çizgisi kat kotundaki donatılı bir ST4 döşemesinin altında kalıyorsa (alt kattan gelen kol üstünde
+        /// döşeme) ne boşluk ne sınır sayılır; yalnız boştaki merdiven ve ara sahanlık (donatısız) döşemeyi keser.
+        /// </summary>
+        private static bool AutoMerdivenDosemeAltinda(Entity ent, string lyr)
+        {
+            if (!AutoMerdivenBosluk(lyr) || ent == null) return false;
+            try
+            {
+                Extents3d e = ent.GeometricExtents;
+                AutoSlabArea ar = AutoSlabAreaAt(new Point3d(0.5 * (e.MinPoint.X + e.MaxPoint.X), 0.5 * (e.MinPoint.Y + e.MaxPoint.Y), 0));
+                return ar != null && !ar.DonatiYok;
+            }
+            catch { return false; }
         }
 
         private static bool IsMerdivenLayer(string lyr)
@@ -1781,7 +2340,7 @@ namespace ST4Yardimci
             {
                 DosemeDonatiSettings.EnsureLoaded();
                 if (DosemeDonatiSettings.BoslukKatmanlar.Count > 0)
-                    return DosemeDonatiSettings.ListHas(DosemeDonatiSettings.BoslukKatmanlar, lyr);
+                    return DosemeDonatiSettings.ListHas(DosemeDonatiSettings.BoslukKatmanlar, lyr) || AutoMerdivenBosluk(lyr);
             }
             return IsKalipBoslukLayer(lyr) || IsMerdivenLayer(lyr);
         }
@@ -2018,6 +2577,7 @@ namespace ST4Yardimci
                 var ent = tr.GetObject(id, OpenMode.ForRead) as Entity;
                 if (ent == null || !ent.Visible) continue;
                 string lyr = ent.Layer ?? "";
+                if (AutoMerdivenDosemeAltinda(ent, lyr)) continue;
                 bool bos = IsBoslukLayer(lyr);
                 bool dosSin = IsDosemeSiniriLayer(lyr);
                 bool mesnet = IsMesnetLayer(lyr, null);
@@ -2263,6 +2823,7 @@ namespace ST4Yardimci
                 string lyr = c.Layer ?? "";
                 // Merdiven kenarı varsayılan yoksay; çizgiselde boşluk listesindeyse sınır say.
                 if (IsMerdivenLayer(lyr) && !(CizgiselMod && IsBoslukLayer(lyr))) continue;
+                if (AutoMerdivenDosemeAltinda(c, lyr)) continue;
                 bool ok = IsMesnetLayer(lyr, null)
                     || IsDosemeSiniriLayer(lyr)
                     || IsKalipBoslukLayer(lyr);
@@ -5078,8 +5639,61 @@ namespace ST4Yardimci
         /// <summary>Plan DENEME2 çalışması boyunca (şeritler arası) genişlik önbelleği; yapı geometrisi şeritler arasında değişmez.</summary>
         private static readonly Dictionary<(double, double, double), double> _autoGenislikCache = new Dictionary<(double, double, double), double>();
 
+        /// <summary>Genişlikle birlikte: çizgiden −n / +n net yüzüne uzaklık (cm).</summary>
+        private static readonly Dictionary<(double, double, double), (double Dm, double Dp)> _autoBantCache = new Dictionary<(double, double, double), (double Dm, double Dp)>();
+        /// <summary>Yalnız <see cref="PlaceStripAuto"/> şeridi sırasında dolu: nokta (şerit çizgisi üstünde) → (−n yüzüne, +n yüzüne) net uzaklık.</summary>
+        private static Func<Point3d, (double Dm, double Dp)> _autoBantFn;
+        /// <summary>Çubuk ile paralel kiriş yüzü arası en az açıklık (cm, otomatik mod).</summary>
+        private const double KirisYuzPayCm = 8.0;
+
+        /// <summary>
+        /// Plan DENEME2: girintili konsol (komşu konsollardan derin döşeme). Dağıtma hattı girinti bandına alındığında adet (dik net genişlik)
+        /// girintideki açıklıkta yalnız girinti bandından, dıştaki açıklıkta yalnız kalan banttan sayılır. W: döşemenin dik ekseni (birim),
+        /// O: başlangıç; Ic/Sinir: girinti bandı W ekseninde (O'ya göre, cm).
+        /// </summary>
+        internal sealed class AutoGirinti
+        {
+            public Point2d[] Ring;
+            public double MinX, MinY, MaxX, MaxY;
+            public Point2d O;
+            public Vector2d W;
+            public double Ic, Sinir;
+        }
+
+        internal static readonly List<AutoGirinti> AutoGirintiler = new List<AutoGirinti>();
+
+        /// <summary>
+        /// Plan DENEME2/KALIPDUZELT: tek bir ST4 döşemesinin içinde kalan küçük boşluk çizgileri (şaft). Bunlar adet (dik net genişlik)
+        /// ışınında sınır sayılmaz; sürücü çalışma sonunda temizler.
+        /// </summary>
+        internal static readonly HashSet<ObjectId> AutoAdaBoslukIds = new HashSet<ObjectId>();
+
+        /// <summary>Açıklık ortası bir girintili konsoldaysa ışın aralığını [lo,hi] girinti bandına ya da dış banda kırpar.</summary>
+        private static void AutoGirintiKirp(Point3d mid, Point3d pA, Vector3d n, double t, ref double lo, ref double hi)
+        {
+            foreach (AutoGirinti g in AutoGirintiler)
+            {
+                if (mid.X < g.MinX || mid.X > g.MaxX || mid.Y < g.MinY || mid.Y > g.MaxY) continue;
+                if (!PointInRing(g.Ring, mid.X, mid.Y)) continue;
+                double nw = n.X * g.W.X + n.Y * g.W.Y;
+                if (Math.Abs(nw) < 0.99) continue;
+                double c0 = (pA.X - g.O.X) * g.W.X + (pA.Y - g.O.Y) * g.W.Y;
+                double sA = (Math.Min(g.Ic, g.Sinir) - c0) / nw, sB = (Math.Max(g.Ic, g.Sinir) - c0) / nw;
+                if (sA > sB) { double x = sA; sA = sB; sB = x; }
+                if (t >= sA && t <= sB) { lo = Math.Max(lo, sA); hi = Math.Min(hi, sB); }
+                else if (t < sA) hi = Math.Min(hi, sA);
+                else lo = Math.Max(lo, sB);
+                return;
+            }
+        }
+
         /// <summary>Plan DENEME2 sürücüsü çalışma başında/sonunda çağırır.</summary>
-        internal static void AutoGenislikOnbellekTemizle() => _autoGenislikCache.Clear();
+        internal static void AutoGenislikOnbellekTemizle()
+        {
+            _autoGenislikCache.Clear();
+            _autoBantCache.Clear();
+            AutoGirintiler.Clear();
+        }
 
         private static double GenislikOf(SpanRec sp)
         {
@@ -5092,8 +5706,17 @@ namespace ST4Yardimci
         /// ST4 döşeme aks dörtgeninin aynı kesitiyle sınırlanır (kirişsiz komşuya taşmasın). Bulunamazsa 0.
         /// </summary>
         private static double AutoGenislikCm(Transaction tr, BlockTableRecord btr, Point3d mid, Vector3d n,
-            HashSet<string> structLayers, List<SlabTextRec> slabTexts, List<ClosedArea> closedAreas)
+            HashSet<string> structLayers, List<SlabTextRec> slabTexts, List<ClosedArea> closedAreas) =>
+            AutoBantCm(tr, btr, mid, n, structLayers, slabTexts, closedAreas, out _, out _);
+
+        /// <summary>
+        /// <see cref="AutoGenislikCm"/> ile aynı kesit; ayrıca <paramref name="mid"/>'den −n yüzüne (<paramref name="dm"/>) ve +n yüzüne
+        /// (<paramref name="dp"/>) net uzaklık (cm). Bulunamazsa 0 döner, dm = dp = 0.
+        /// </summary>
+        private static double AutoBantCm(Transaction tr, BlockTableRecord btr, Point3d mid, Vector3d n,
+            HashSet<string> structLayers, List<SlabTextRec> slabTexts, List<ClosedArea> closedAreas, out double dm, out double dp)
         {
+            dm = dp = 0;
             try
             {
                 // Işın döşeme boyutuna göre (2 × köşegen + pay): 1 × köşegen + 2 m OR_OTP_A konsol döşemede mesnet eşlemesini değiştirmişti.
@@ -5111,6 +5734,8 @@ namespace ST4Yardimci
                 CollectIntersections(tr, btr, pA, pB, pA, n, IsSiniriOrBoslukLayer, edge);
                 edge.Sort((p, q) => p.T.CompareTo(q.T));
                 DedupHitsNear(edge, 0.5);
+                // Döşeme içi ada boşluk (KALIPDUZELT ile eklenen şaft): adet bandını kesmez; çubuklar boşlukta yerinde kesilir.
+                if (AutoAdaBoslukIds.Count > 0) edge.RemoveAll(h => AutoAdaBoslukIds.Contains(h.EntId));
                 SuppressSiniriOnMesnet(edge, raw, sup);
                 var dv = BuildDividers(sup, edge);
                 double t = ext, lo = double.NaN, hi = double.NaN;
@@ -5137,7 +5762,11 @@ namespace ST4Yardimci
                     if (!double.IsInfinity(rLo) && rLo > lo) lo = rLo;
                     if (!double.IsInfinity(rHi) && rHi < hi) hi = rHi;
                 }
-                return hi - lo > 1.0 ? hi - lo : 0;
+                if (AutoGirintiler.Count > 0) AutoGirintiKirp(mid, pA, n, t, ref lo, ref hi);
+                if (hi - lo <= 1.0) return 0;
+                dm = t - lo;
+                dp = hi - t;
+                return hi - lo;
             }
             catch { return 0; }
         }
@@ -5355,6 +5984,13 @@ namespace ST4Yardimci
                 string label = FormatLabel(adet, capMm, aralik, pc.Boy, upper);
                 ObjectId lbl = PlaceLabel(tr, btr, db, at, label, yaziLayer, yaziStyleId, textAlong, up,
                     missingGprMatch: missingGprMatch);
+                if (_autoIndexOn && park == StockParkKind.None)
+                    AutoEtiketKaydir(tr, btr, lbl, pc.Id, textAlong);
+                if (_autoYakala != null)
+                {
+                    _autoYakala.Add(pc.Id);
+                    _autoYakala.Add(lbl);
+                }
                 if (park == StockParkKind.Unmatched)
                     ParkUnmatched(tr, pc.Id, lbl);
                 else if (park == StockParkKind.MoveDown)
@@ -5365,6 +6001,153 @@ namespace ST4Yardimci
                 else if (park == StockParkKind.IlaveDown && missingGprMatch)
                     ParkIlaveAsagi(tr, pc.Id, lbl);
             }
+        }
+
+        // ---- Plan DENEME2: donatı yazısı çakışma önleme (yalnız otomatik oturumda) ----
+        // Dolu kutular: oturum başında model alanındaki yazılar (döşeme adı, kot, yük, kiriş/kolon adı; ANTET/AKS hariç)
+        // ve oturumda yerleştirilen donatı yazıları. Silinen (daha büyük As ile değiştirilen) yazılar atlanır.
+        private static List<Extents3d> _autoDoluKutu;
+        private static List<ObjectId> _autoDoluId;
+        private static Dictionary<long, List<int>> _autoDoluIzgara;
+        private const double AutoDoluIzgaraCm = 200.0;
+        /// <summary>Çakışan yazının çubuk boyunca kaydırma adımı (cm, yazı çarpanıyla).</summary>
+        private const double AutoEtiketAdimCm = 15.0;
+        /// <summary>Kaydırılan yazının çubuk ucundan en az uzaklığı (cm).</summary>
+        private const double AutoEtiketUcPayCm = 5.0;
+
+        private static void AutoDoluSifirla()
+        {
+            _autoDoluKutu = null;
+            _autoDoluId = null;
+            _autoDoluIzgara = null;
+        }
+
+        private static void AutoDoluEkle(ObjectId id, Extents3d e)
+        {
+            int k = _autoDoluKutu.Count;
+            _autoDoluKutu.Add(e);
+            _autoDoluId.Add(id);
+            int i0 = (int)Math.Floor(e.MinPoint.X / AutoDoluIzgaraCm), i1 = (int)Math.Floor(e.MaxPoint.X / AutoDoluIzgaraCm);
+            int j0 = (int)Math.Floor(e.MinPoint.Y / AutoDoluIzgaraCm), j1 = (int)Math.Floor(e.MaxPoint.Y / AutoDoluIzgaraCm);
+            if (i1 - i0 > 50 || j1 - j0 > 50) return; // olağandışı büyük yazı: dizine alınmaz
+            for (int i = i0; i <= i1; i++)
+                for (int j = j0; j <= j1; j++)
+                {
+                    long key = ((long)i << 32) ^ (uint)j;
+                    if (!_autoDoluIzgara.TryGetValue(key, out List<int> l))
+                        _autoDoluIzgara[key] = l = new List<int>();
+                    l.Add(k);
+                }
+        }
+
+        private static bool AutoDoluCakisir(Extents3d e, ObjectId kendi)
+        {
+            // Negatif pay: yazılar arasında en az 2 cm boşluk kalsın (okunurluk).
+            double pay = -2.0 * AutoYaziCarpani;
+            int i0 = (int)Math.Floor(e.MinPoint.X / AutoDoluIzgaraCm), i1 = (int)Math.Floor(e.MaxPoint.X / AutoDoluIzgaraCm);
+            int j0 = (int)Math.Floor(e.MinPoint.Y / AutoDoluIzgaraCm), j1 = (int)Math.Floor(e.MaxPoint.Y / AutoDoluIzgaraCm);
+            for (int i = i0; i <= i1; i++)
+                for (int j = j0; j <= j1; j++)
+                {
+                    if (!_autoDoluIzgara.TryGetValue(((long)i << 32) ^ (uint)j, out List<int> l)) continue;
+                    foreach (int k in l)
+                    {
+                        ObjectId id = _autoDoluId[k];
+                        if (id == kendi || id.IsErased) continue;
+                        Extents3d b = _autoDoluKutu[k];
+                        if (e.MinPoint.X + pay < b.MaxPoint.X && b.MinPoint.X + pay < e.MaxPoint.X
+                            && e.MinPoint.Y + pay < b.MaxPoint.Y && b.MinPoint.Y + pay < e.MaxPoint.Y)
+                            return true;
+                    }
+                }
+            return false;
+        }
+
+        private static void AutoDoluHazirla(Transaction tr, BlockTableRecord btr)
+        {
+            _autoDoluKutu = new List<Extents3d>();
+            _autoDoluId = new List<ObjectId>();
+            _autoDoluIzgara = new Dictionary<long, List<int>>();
+            var cText = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(DBText));
+            var cMText = Autodesk.AutoCAD.Runtime.RXObject.GetClass(typeof(MText));
+            foreach (ObjectId id in btr)
+            {
+                if (id.IsErased || !(id.ObjectClass.IsDerivedFrom(cText) || id.ObjectClass.IsDerivedFrom(cMText))) continue;
+                var ent = tr.GetObject(id, OpenMode.ForRead) as Entity;
+                if (ent == null) continue;
+                string lay = ent.Layer ?? "";
+                if (lay.StartsWith("ANTET", StringComparison.OrdinalIgnoreCase) || lay.StartsWith("AKS", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                try { AutoDoluEkle(id, ent.GeometricExtents); }
+                catch { }
+            }
+        }
+
+        /// <summary>
+        /// Plan DENEME2: yeni donatı yazısı dolu bir yazı kutusuyla çakışıyorsa çubuk boyunca ±15 cm adımlarla en yakın boş yere kaydırır
+        /// (yazı çubuğun dışına taşmaz, kat sınırı içinde kalır); boş yer yoksa yerinde bırakır. Sonra yazıyı dolu kutulara ekler.
+        /// </summary>
+        private static void AutoEtiketKaydir(Transaction tr, BlockTableRecord btr, ObjectId lblId, ObjectId barId, Vector3d along)
+        {
+            if (lblId.IsNull || along.Length < 1e-9) return;
+            if (_autoDoluKutu == null) AutoDoluHazirla(tr, btr);
+            var t = tr.GetObject(lblId, OpenMode.ForWrite) as DBText;
+            if (t == null) return;
+            Extents3d e0;
+            try { e0 = t.GeometricExtents; }
+            catch { return; }
+            if (AutoDoluCakisir(e0, lblId))
+            {
+                Vector3d u = along.GetNormal();
+                Point3d c = e0.MinPoint + (e0.MaxPoint - e0.MinPoint) * 0.5;
+                double c0 = u.X * c.X + u.Y * c.Y;
+                double eLo = double.MaxValue, eHi = double.MinValue;
+                foreach (Point3d q in new[] { e0.MinPoint, e0.MaxPoint, new Point3d(e0.MinPoint.X, e0.MaxPoint.Y, 0), new Point3d(e0.MaxPoint.X, e0.MinPoint.Y, 0) })
+                {
+                    double s = u.X * q.X + u.Y * q.Y - c0;
+                    if (s < eLo) eLo = s;
+                    if (s > eHi) eHi = s;
+                }
+                double bLo = double.MaxValue, bHi = double.MinValue;
+                if (!barId.IsNull && tr.GetObject(barId, OpenMode.ForRead) is Curve cv)
+                {
+                    var pts = new List<Point3d>();
+                    if (cv is Polyline pl)
+                        for (int i = 0; i < pl.NumberOfVertices; i++) pts.Add(pl.GetPoint3dAt(i));
+                    else { pts.Add(cv.StartPoint); pts.Add(cv.EndPoint); }
+                    foreach (Point3d q in pts)
+                    {
+                        double s = u.X * q.X + u.Y * q.Y - c0;
+                        if (s < bLo) bLo = s;
+                        if (s > bHi) bHi = s;
+                    }
+                }
+                if (bLo < bHi)
+                {
+                    double ucPay = AutoEtiketUcPayCm * AutoYaziCarpani;
+                    double sMin = bLo - eLo + ucPay, sMax = bHi - eHi - ucPay;
+                    double adim = AutoEtiketAdimCm * AutoYaziCarpani;
+                    double sinir = Math.Max(sMax, -sMin);
+                    bool bulundu = false;
+                    for (int k = 1; !bulundu && k * adim <= sinir + 1e-6; k++)
+                    {
+                        for (int yon = 0; yon < 2 && !bulundu; yon++)
+                        {
+                            double s = yon == 0 ? k * adim : -k * adim;
+                            if (s > sMax + 1e-6 || s < sMin - 1e-6) continue;
+                            Vector3d v = u * s;
+                            if (_katSinirClamp != null && _katSinirClamp.Count > 0 && !PointInsideKatSinir(_katSinirClamp, c + v))
+                                continue;
+                            var e = new Extents3d(e0.MinPoint + v, e0.MaxPoint + v);
+                            if (AutoDoluCakisir(e, lblId)) continue;
+                            t.TransformBy(Matrix3d.Displacement(v));
+                            e0 = e;
+                            bulundu = true;
+                        }
+                    }
+                }
+            }
+            AutoDoluEkle(lblId, e0);
         }
 
         private static List<StockSeg> SplitPathToStock(
@@ -5955,7 +6738,26 @@ namespace ST4Yardimci
 
                 if (foundBack && Lback > 1.0)
                 {
-                    mainEnd = probeOrigin + probeDir * (Lback * 0.25);
+                    mainEnd = probeOrigin + probeDir * Uz4(Lback);
+                    kirisGonye = 0;
+                }
+
+                // Otomatik: kirişin öte yanı da öbür ucu serbest (boşluk/kat sınırı) aynı kot döşeme → çift konsol: üst çubuk
+                // iki serbest uç arasında tek parça (iki uç gönyeli); öte yanın açıklığı bu şeritte çizilmiyorsa alt düzü de buradan.
+                SpanRec? karsi = null;
+                if (_autoSlabs != null && span.L > KonsolPilyeMinUzCm)
+                    foreach (SpanRec o in allSpans)
+                    {
+                        if (!o.DuzOnly || o.L <= KonsolPilyeMinUzCm) continue;
+                        if (mesnetOnLeft ? (!o.RightIsMesnet || o.LeftIsMesnet || o.RightInner.DistanceTo(span.LeftOuter) > 15.0)
+                                         : (!o.LeftIsMesnet || o.RightIsMesnet || o.LeftInner.DistanceTo(span.RightOuter) > 15.0)) continue;
+                        if (!SlabsContinue(span.Slab, o.Slab)) continue;
+                        karsi = o;
+                        break;
+                    }
+                if (karsi.HasValue)
+                {
+                    mainEnd = mesnetOnLeft ? karsi.Value.LeftInner + u * PaspayiCm : karsi.Value.RightInner - u * PaspayiCm;
                     kirisGonye = 0;
                 }
 
@@ -5968,12 +6770,43 @@ namespace ST4Yardimci
                 bool ilaveGpr = ApplyKonsolSteelWithGprGate(
                     span.Slab.GprSteels, Mid(tip, mainEnd), sagSide,
                     span.L, Lbar, ref adet, ref cap, ref aralik);
+                if (_autoSteel != null)
+                {
+                    // Mesnetteki mevcut ilave (konsolun kendi DMX ilavesi / arka döşemenin bu ucu) As'ı büyükse o.
+                    AutoKonsolBuyukAs(span.Slab, true, true, ref cap, ref aralik);
+                    if (AutoSlabAt(probeOrigin + probeDir * 20.0, out SlabInfo arkaSlab)
+                        && AutoSteelOf(arkaSlab, mesnetOnLeft ? GprSteelKind.SagIlave : GprSteelKind.SolIlave, out int bCap, out int bAr)
+                        && AsPerMeterCm2(bCap, bAr) > AsPerMeterCm2(cap, aralik) + 1e-9)
+                    {
+                        cap = bCap;
+                        aralik = bAr;
+                    }
+                }
                 if (_autoSteel != null && GenislikOf(span) > 0) adet = AutoAdet(span, aralik, Lbar);
+                if (karsi.HasValue && _autoSteel != null)
+                {
+                    AutoKonsolBuyukAs(karsi.Value.Slab, true, true, ref cap, ref aralik);
+                    if (GenislikOf(span) > 0) adet = AutoAdet(span, aralik, Lbar);
+                    if (GenislikOf(karsi.Value) > 0) adet = Math.Min(adet, AutoAdet(karsi.Value, aralik, Lbar));
+                }
 
                 Vector3d off = KonsolOff(tip, mainEnd);
                 tip = KonsolTipInsideKatSinir(tip, mainEnd, off, n);
                 List<Point3d> fig;
-                if (span.L <= KonsolPilyeMinUzCm)
+                if (karsi.HasValue)
+                {
+                    fig = BuildGonyePoints(mainEnd + off, tip + off, n, true, true, KonsolIlaveGonyeCm, KonsolIlaveGonyeCm);
+                    if (!karsi.Value.InPick)
+                    {
+                        if (mesnetOnLeft)
+                            AutoKonsolAltDuz(tr, btr, db, span, span.LeftInner - u * PaspayiCm, karsi.Value.LeftInner + u * PaspayiCm, u, n,
+                                donatiLayer, yaziLayer, yaziStyleId, AutoKonsolAnahtari(span.LeftOuter, span.LeftInner, u, -1));
+                        else
+                            AutoKonsolAltDuz(tr, btr, db, span, span.RightInner + u * PaspayiCm, karsi.Value.RightInner - u * PaspayiCm, u, n,
+                                donatiLayer, yaziLayer, yaziStyleId, AutoKonsolAnahtari(span.RightInner, span.RightOuter, u, +1));
+                    }
+                }
+                else if (span.L <= KonsolPilyeMinUzCm)
                     fig = BuildFirketePoints(tip, beamFar, mainEnd, n, off, kirisGonye);
                 else if (span.LeftIsMesnet)
                     fig = BuildGonyePoints(mainEnd + off, tip + off, n,
@@ -5985,11 +6818,16 @@ namespace ST4Yardimci
                         true, kirisGonye > 0.5,
                         KonsolIlaveGonyeCm,
                         kirisGonye > 0.5 ? kirisGonye : GonyeCm);
-                DrawLabeledStock(
-                    tr, btr, db, fig, cap, adet, aralik, n, u,
+                int capS = cap, adetS = adet, aralikS = aralik;
+                Point3d etiketS = Mid(tip + off, mainEnd + off);
+                AutoUstAnahtar anahtarS = mesnetOnLeft
+                    ? AutoMesnetAnahtari(span.LeftOuter, span.LeftInner, u, 0)
+                    : AutoMesnetAnahtari(span.RightInner, span.RightOuter, u, 0);
+                AutoUstCiz(tr, u, AsPerMeterCm2(capS, aralikS), () => DrawLabeledStock(
+                    tr, btr, db, fig, capS, adetS, aralikS, n, u,
                     donatiLayer, yaziLayer, yaziStyleId, true,
-                    Mid(tip + off, mainEnd + off),
-                    !ilaveGpr, KonsolPark(ilaveGpr), MinSpanCm * 0.25);
+                    etiketS,
+                    !ilaveGpr, KonsolPark(ilaveGpr), MinSpanCm * 0.25), anahtarS);
             }
         }
 
@@ -6199,10 +7037,10 @@ namespace ST4Yardimci
 
             // Devam: komşu açıklık L/4 (dış yüzden). Yoksa: dış−paspayı + gönye.
             Point3d p0 = hasPrev
-                ? leftOuter - u * (Lprev * 0.25) + highOff
+                ? leftOuter - u * Uz4(Lprev) + highOff
                 : barL + highOff;
             Point3d p5 = hasNext
-                ? rightOuter + u * (Lnext * 0.25) + highOff
+                ? rightOuter + u * Uz4(Lnext) + highOff
                 : barR + highOff;
 
             Point3d p1 = leftInner + u * q + highOff;
@@ -6252,12 +7090,14 @@ namespace ST4Yardimci
             List<(int supportLeft, SlabInfo slab, int adet, int cap, int aralik)> spanSlabs,
             List<KonsolPlacedBar> placedKonsol,
             List<GprSteelRec> gprNotes,
-            List<RawSeg> mesnetSegs)
+            List<RawSeg> mesnetSegs,
+            Dictionary<int, AciklikUst> spanUst = null)
         {
             if (supports == null || supports.Count == 0 || allSpans == null || allSpans.Count == 0)
                 return;
             Vector3d off = n * offsetAlongNCm;
             Vector3d off2 = n * (offsetAlongNCm + StaggerCm); // çift ilave görünsün
+            double ofsN = offsetAlongNCm;
 
             SpanRec? SpanEndingAt(int supportRight)
             {
@@ -6303,6 +7143,8 @@ namespace ST4Yardimci
 
             // Önce topla: kısa (< 2 m) açıklığın iki yanındaki ilaveler tek çubukta birleşir
             var segs = new List<IlaveSeg>();
+            // Otomatik: arkasında dar döşeme olan konsol (Prev: konsol mesnedin solunda) — öte mesnet ilavesiyle birleşmek üzere bekler.
+            var darKonsol = new List<(bool Prev, int DarSpan, Point3d MainEnd, int Cp, int Ad, int Ar, Action<Point3d, int, int, int> Ciz)>();
             void PlaceOne(
                 Point3d start,
                 Point3d end,
@@ -6314,7 +7156,8 @@ namespace ST4Yardimci
                 Vector3d segOff,
                 int startSpan,
                 int endSpan,
-                bool gprMatched)
+                bool gprMatched,
+                AutoUstAnahtar anahtar)
             {
                 // Otomatik (DMX): iki yanda da ilave kaydı olmayan mesnete ilave çizilmez.
                 if (_autoSteel != null && !gprMatched) return;
@@ -6323,7 +7166,8 @@ namespace ST4Yardimci
                     Start = start, End = end, GonyeStart = gonyeStart, GonyeEnd = gonyeEnd,
                     Adet = adet, Cap = cap, Aralik = aralik, Off = segOff,
                     StartSpan = startSpan, EndSpan = endSpan,
-                    MissingGprMatch = !gprMatched
+                    MissingGprMatch = !gprMatched,
+                    Keys = new[] { anahtar }
                 });
             }
 
@@ -6366,12 +7210,13 @@ namespace ST4Yardimci
 
             bool PickKonsolIlaveSteel(
                 SpanRec sp, bool sagSide, double konsolBoy, double adetRefLen,
-                out int adet, out int cap, out int aralik)
+                out int adet, out int cap, out int aralik, Point3d? konsolIci = null)
             {
                 PickSteel(sp, out adet, out cap, out aralik);
                 if (_autoSteel != null)
                 {
-                    // Konsol her zaman gerekli: program tablosu; DMX ilavesi As ≥ program ise o.
+                    // Konsol her zaman gerekli: program tablosu; mesnetteki DMX ilavesi (arka döşemenin bu ucu veya
+                    // konsol döşemesinin kendi ilavesi) As'ı büyükse o, küçükse program tablosu kalır.
                     DosemeKonsolSettings.ApplySteel(konsolBoy, adetRefLen, ref adet, ref cap, ref aralik);
                     if (GenislikOf(sp) > 0) adet = AutoAdet(sp, aralik, adetRefLen);
                     if (AutoSteelOf(sp.Slab, sagSide ? GprSteelKind.SagIlave : GprSteelKind.SolIlave, out int kCap, out int kAr)
@@ -6380,6 +7225,13 @@ namespace ST4Yardimci
                         cap = kCap;
                         aralik = kAr;
                         adet = AutoAdet(sp, aralik, Math.Max(adetRefLen, 1));
+                    }
+                    if (konsolIci.HasValue && AutoSlabAt(konsolIci.Value, out SlabInfo konsolSlab)
+                        && !string.Equals(konsolSlab.Name, sp.Slab.Name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        int c0 = cap, a0 = aralik;
+                        AutoKonsolBuyukAs(konsolSlab, true, true, ref cap, ref aralik);
+                        if (c0 != cap || a0 != aralik) adet = AutoAdet(sp, aralik, Math.Max(adetRefLen, 1));
                     }
                     return true;
                 }
@@ -6394,6 +7246,14 @@ namespace ST4Yardimci
                 SpanRec? leftSp = SpanEndingAt(s);
                 SpanRec? rightSp = SpanStartingAt(s);
                 if (!leftSp.HasValue && !rightSp.HasValue) continue;
+                int sCur = s;
+                AutoUstAnahtar Anahtar(int taraf) => AutoMesnetAnahtari(supports[sCur].FaceMin, supports[sCur].FaceMax, u, taraf);
+                if (spanUst != null)
+                {
+                    ofsN = AutoIlaveOfset(spanUst, leftSp, rightSp, supports[s], u, offsetAlongNCm);
+                    off = n * ofsN;
+                    off2 = n * (ofsN + StaggerCm);
+                }
 
                 bool leftDrawn = leftSp.HasValue && drawnSupportLeft != null &&
                     drawnSupportLeft.Contains(leftSp.Value.SupportLeft) && leftSp.Value.ReachRight;
@@ -6427,23 +7287,23 @@ namespace ST4Yardimci
                             Point3d beamFar = supports[s].FaceMax - u * PaspayiCm;
                             tip = KonsolTipInsideKatSinir(tip, beamFar, off, n);
                             if (placedKonsol != null)
-                                placedKonsol.Add(new KonsolPlacedBar { A = tip, B = beamFar, AlongN = offsetAlongNCm });
-                            DrawLabeledStock(
+                                placedKonsol.Add(new KonsolPlacedBar { A = tip, B = beamFar, AlongN = ofsN });
+                            AutoUstCiz(tr, u, AsPerMeterCm2(cap, aralik), () => DrawLabeledStock(
                                 tr, btr, db,
                                 BuildFirketePoints(tip, beamFar, beamFar, n, off, KonsolKirisGonyeCm),
                                 cap, adet, aralik, n, u,
                                 donatiLayer, yaziLayer, yaziStyleId, true,
                                 Mid(tip + off, beamFar + off),
-                                !gprOk, KonsolPark(gprOk), MinSpanCm * 0.25);
+                                !gprOk, KonsolPark(gprOk), MinSpanCm * 0.25), Anahtar(-1));
                         }
                         else
                         {
                             bool gprOk = PickIlaveSteel(leftSp.Value, sagSide: true, leftSp.Value.L * 0.25,
                                 out int adet, out int cap, out int aralik);
-                            Point3d start = supports[s].FaceMin - u * (leftSp.Value.L * 0.25) + off;
+                            Point3d start = supports[s].FaceMin - u * Uz4(leftSp.Value.L) + off;
                             Point3d end = supports[s].FaceMax - u * PaspayiCm + off;
                             PlaceOne(start, end, gonyeStart: false, gonyeEnd: true, adet, cap, aralik,
-                                off, leftSp.Value.SupportLeft, -1, gprOk);
+                                off, leftSp.Value.SupportLeft, -1, gprOk, Anahtar(-1));
                         }
                     }
                     if (rightDrawn)
@@ -6457,23 +7317,23 @@ namespace ST4Yardimci
                             Point3d beamFar = supports[s].FaceMin + u * PaspayiCm;
                             tip = KonsolTipInsideKatSinir(tip, beamFar, off2, n);
                             if (placedKonsol != null)
-                                placedKonsol.Add(new KonsolPlacedBar { A = tip, B = beamFar, AlongN = offsetAlongNCm + StaggerCm });
-                            DrawLabeledStock(
+                                placedKonsol.Add(new KonsolPlacedBar { A = tip, B = beamFar, AlongN = ofsN + StaggerCm });
+                            AutoUstCiz(tr, u, AsPerMeterCm2(cap, aralik), () => DrawLabeledStock(
                                 tr, btr, db,
                                 BuildFirketePoints(tip, beamFar, beamFar, n, off2, KonsolKirisGonyeCm),
                                 cap, adet, aralik, n, u,
                                 donatiLayer, yaziLayer, yaziStyleId, true,
                                 Mid(tip + off2, beamFar + off2),
-                                !gprOk, KonsolPark(gprOk), MinSpanCm * 0.25);
+                                !gprOk, KonsolPark(gprOk), MinSpanCm * 0.25), Anahtar(1));
                         }
                         else
                         {
                             bool gprOk = PickIlaveSteel(rightSp.Value, sagSide: false, rightSp.Value.L * 0.25,
                                 out int adet, out int cap, out int aralik);
                             Point3d start = supports[s].FaceMin + u * PaspayiCm + off2;
-                            Point3d end = supports[s].FaceMax + u * (rightSp.Value.L * 0.25) + off2;
+                            Point3d end = supports[s].FaceMax + u * Uz4(rightSp.Value.L) + off2;
                             PlaceOne(start, end, gonyeStart: true, gonyeEnd: false, adet, cap, aralik,
-                                off2, -1, rightSp.Value.SupportLeft, gprOk);
+                                off2, -1, rightSp.Value.SupportLeft, gprOk, Anahtar(1));
                         }
                     }
                     continue;
@@ -6539,38 +7399,49 @@ namespace ST4Yardimci
                         // Aynı üst kot → açıklığa L/4; kot farkı / arkası boş → kiriş + 40 cm gönye
                         bool devamAciklik = rightOk && rightSp.Value.LprevExt > 1.0;
                         Point3d mainEnd = devamAciklik
-                            ? supports[s].FaceMax + u * (rightSp.Value.L * 0.25)
+                            ? supports[s].FaceMax + u * Uz4(rightSp.Value.L)
                             : beamFar;
                         double kirisGonye = devamAciklik ? 0.0 : KonsolKirisGonyeCm;
                         // Örtüşen ikinci konsol +5 cm (aynı mesnet veya uzun çubuk)
-                        Vector3d offK1 = n * ResolveKonsolAlongN(placedKonsol, tip, mainEnd, u, offsetAlongNCm);
+                        Vector3d offK1 = n * ResolveKonsolAlongN(placedKonsol, tip, mainEnd, u, ofsN);
                         tip = KonsolTipInsideKatSinir(tip, mainEnd, offK1, n);
                         // Konsol solda (prev) → sol ilave
                         bool gprOk = PickKonsolIlaveSteel(rightSp.Value, sagSide: false, boyK, tip.DistanceTo(mainEnd),
-                            out ad, out cp, out ar);
-                        if (boyK <= KonsolPilyeMinUzCm)
+                            out ad, out cp, out ar, supports[s].FaceMin - u * Math.Min(20.0, boyK * 0.5));
+                        void CizKPrev(Point3d mEnd, int cpK, int adK, int arK)
                         {
-                            DrawLabeledStock(
-                                tr, btr, db,
-                                BuildFirketePoints(tip, beamFar, mainEnd, n, offK1, kirisGonye),
-                                cp, ad, ar, n, u,
-                                donatiLayer, yaziLayer, yaziStyleId, true,
-                                Mid(tip + offK1, mainEnd + offK1),
-                                !gprOk, KonsolPark(gprOk), MinSpanCm * 0.25);
+                            if (boyK <= KonsolPilyeMinUzCm)
+                            {
+                                AutoUstCiz(tr, u, AsPerMeterCm2(cpK, arK), () => DrawLabeledStock(
+                                    tr, btr, db,
+                                    BuildFirketePoints(tip, beamFar, mEnd, n, offK1, kirisGonye),
+                                    cpK, adK, arK, n, u,
+                                    donatiLayer, yaziLayer, yaziStyleId, true,
+                                    Mid(tip + offK1, mEnd + offK1),
+                                    !gprOk, KonsolPark(gprOk), MinSpanCm * 0.25), Anahtar(0));
+                            }
+                            else
+                            {
+                                AutoUstCiz(tr, u, AsPerMeterCm2(cpK, arK), () => DrawLabeledStock(
+                                    tr, btr, db,
+                                    BuildGonyePoints(tip + offK1, mEnd + offK1, n,
+                                        true, kirisGonye > 0.5,
+                                        KonsolIlaveGonyeCm,
+                                        kirisGonye > 0.5 ? kirisGonye : GonyeCm),
+                                    cpK, adK, arK, n, u,
+                                    donatiLayer, yaziLayer, yaziStyleId, true,
+                                    Mid(tip + offK1, mEnd + offK1),
+                                    !gprOk, KonsolPark(gprOk), MinSpanCm * 0.25), Anahtar(0));
+                                AutoKonsolAltDuz(tr, btr, db, rightSp.Value, supports[sCur].FaceMax - u * PaspayiCm,
+                                    supports[sCur].FaceMin - u * Math.Max(0.0, boyK - PaspayiCm), u, n,
+                                    donatiLayer, yaziLayer, yaziStyleId, AutoKonsolAnahtari(supports[sCur].FaceMin, supports[sCur].FaceMax, u, -1));
+                            }
                         }
+                        // Konsolun arkasında dar döşeme (net ≤ 1 m, iki mesnet): öte mesnet ilavesiyle birleşir (sonda karar).
+                        if (_autoSlabs != null && devamAciklik && !rightSp.Value.DuzOnly && rightSp.Value.L <= DarDosemeBirlesCm)
+                            darKonsol.Add((true, rightSp.Value.SupportLeft, mainEnd, cp, ad, ar, CizKPrev));
                         else
-                        {
-                            DrawLabeledStock(
-                                tr, btr, db,
-                                BuildGonyePoints(tip + offK1, mainEnd + offK1, n,
-                                    true, kirisGonye > 0.5,
-                                    KonsolIlaveGonyeCm,
-                                    kirisGonye > 0.5 ? kirisGonye : GonyeCm),
-                                cp, ad, ar, n, u,
-                                donatiLayer, yaziLayer, yaziStyleId, true,
-                                Mid(tip + offK1, mainEnd + offK1),
-                                !gprOk, KonsolPark(gprOk), MinSpanCm * 0.25);
-                        }
+                            CizKPrev(mainEnd, cp, ad, ar);
                     }
                     if (kNext)
                     {
@@ -6579,53 +7450,92 @@ namespace ST4Yardimci
                         Point3d beamFar = supports[s].FaceMin + u * PaspayiCm;
                         bool devamAciklik = leftOk && leftSp.Value.LnextExt > 1.0;
                         Point3d mainEnd = devamAciklik
-                            ? supports[s].FaceMin - u * (leftSp.Value.L * 0.25)
+                            ? supports[s].FaceMin - u * Uz4(leftSp.Value.L)
                             : beamFar;
                         double kirisGonye = devamAciklik ? 0.0 : KonsolKirisGonyeCm;
-                        Vector3d offKn = n * ResolveKonsolAlongN(placedKonsol, tip, mainEnd, u, offsetAlongNCm);
+                        Vector3d offKn = n * ResolveKonsolAlongN(placedKonsol, tip, mainEnd, u, ofsN);
                         tip = KonsolTipInsideKatSinir(tip, mainEnd, offKn, n);
                         // Konsol sağda (next) → sağ ilave
                         bool gprOk = PickKonsolIlaveSteel(leftSp.Value, sagSide: true, boyK, tip.DistanceTo(mainEnd),
-                            out ad, out cp, out ar);
-                        if (boyK <= KonsolPilyeMinUzCm)
+                            out ad, out cp, out ar, supports[s].FaceMax + u * Math.Min(20.0, boyK * 0.5));
+                        void CizKNext(Point3d mEnd, int cpK, int adK, int arK)
                         {
-                            DrawLabeledStock(
-                                tr, btr, db,
-                                BuildFirketePoints(tip, beamFar, mainEnd, n, offKn, kirisGonye),
-                                cp, ad, ar, n, u,
-                                donatiLayer, yaziLayer, yaziStyleId, true,
-                                Mid(tip + offKn, mainEnd + offKn),
-                                !gprOk, KonsolPark(gprOk), MinSpanCm * 0.25);
+                            if (boyK <= KonsolPilyeMinUzCm)
+                            {
+                                AutoUstCiz(tr, u, AsPerMeterCm2(cpK, arK), () => DrawLabeledStock(
+                                    tr, btr, db,
+                                    BuildFirketePoints(tip, beamFar, mEnd, n, offKn, kirisGonye),
+                                    cpK, adK, arK, n, u,
+                                    donatiLayer, yaziLayer, yaziStyleId, true,
+                                    Mid(tip + offKn, mEnd + offKn),
+                                    !gprOk, KonsolPark(gprOk), MinSpanCm * 0.25), Anahtar(0));
+                            }
+                            else
+                            {
+                                AutoUstCiz(tr, u, AsPerMeterCm2(cpK, arK), () => DrawLabeledStock(
+                                    tr, btr, db,
+                                    BuildGonyePoints(mEnd + offKn, tip + offKn, n,
+                                        kirisGonye > 0.5, true,
+                                        kirisGonye > 0.5 ? kirisGonye : GonyeCm,
+                                        KonsolIlaveGonyeCm),
+                                    cpK, adK, arK, n, u,
+                                    donatiLayer, yaziLayer, yaziStyleId, true,
+                                    Mid(tip + offKn, mEnd + offKn),
+                                    !gprOk, KonsolPark(gprOk), MinSpanCm * 0.25), Anahtar(0));
+                                AutoKonsolAltDuz(tr, btr, db, leftSp.Value, supports[sCur].FaceMin + u * PaspayiCm,
+                                    supports[sCur].FaceMax + u * Math.Max(0.0, boyK - PaspayiCm), u, n,
+                                    donatiLayer, yaziLayer, yaziStyleId, AutoKonsolAnahtari(supports[sCur].FaceMin, supports[sCur].FaceMax, u, +1));
+                            }
                         }
+                        if (_autoSlabs != null && devamAciklik && !leftSp.Value.DuzOnly && leftSp.Value.L <= DarDosemeBirlesCm)
+                            darKonsol.Add((false, leftSp.Value.SupportLeft, mainEnd, cp, ad, ar, CizKNext));
                         else
-                        {
-                            DrawLabeledStock(
-                                tr, btr, db,
-                                BuildGonyePoints(mainEnd + offKn, tip + offKn, n,
-                                    kirisGonye > 0.5, true,
-                                    kirisGonye > 0.5 ? kirisGonye : GonyeCm,
-                                    KonsolIlaveGonyeCm),
-                                cp, ad, ar, n, u,
-                                donatiLayer, yaziLayer, yaziStyleId, true,
-                                Mid(tip + offKn, mainEnd + offKn),
-                                !gprOk, KonsolPark(gprOk), MinSpanCm * 0.25);
-                        }
+                            CizKNext(mainEnd, cp, ad, ar);
                     }
                     continue;
                 }
 
                 Point3d st = leftOk
-                    ? supports[s].FaceMin - u * (Ll * 0.25) + off
+                    ? supports[s].FaceMin - u * Uz4(Ll) + off
                     : supports[s].FaceMin + u * PaspayiCm + off;
                 Point3d en = rightOk
-                    ? supports[s].FaceMax + u * (Lr * 0.25) + off
+                    ? supports[s].FaceMax + u * Uz4(Lr) + off
                     : supports[s].FaceMax - u * PaspayiCm + off;
 
+                // Otomatik: iki yanda döşeme varsa ilave ortak mesnet kenarı boyunca dağıtılır — adet iki döşemenin
+                // kirişe paralel net genişliğinin küçüğünden (geniş döşemenin kalan kenarı başka döşemeyle ayrı mesnettir).
+                if (_autoSteel != null && ar > 0 && (leftOk || leftSp.HasValue) && (rightOk || rightSp.HasValue))
+                {
+                    double wL = leftSp.HasValue ? GenislikOf(leftSp.Value)
+                        : (_autoGenislikFn != null && Ll > 1.0 ? _autoGenislikFn(supports[s].FaceMin - u * (Ll * 0.5)) : 0);
+                    double wR = rightSp.HasValue ? GenislikOf(rightSp.Value)
+                        : (_autoGenislikFn != null && Lr > 1.0 ? _autoGenislikFn(supports[s].FaceMax + u * (Lr * 0.5)) : 0);
+                    double ortak = AutoOrtakKenarCm(supports[s].FaceMin, supports[s].FaceMax, u, n, wL, wR);
+                    if (ortak > 0)
+                        ad = Math.Max(1, (int)Math.Ceiling(ortak / ar - 1e-3));
+                }
                 PlaceOne(st, en, gonyeStart: !leftOk, gonyeEnd: !rightOk, ad, cp, ar,
                     off,
                     leftOk && leftSp.HasValue ? leftSp.Value.SupportLeft : -1,
                     rightOk && rightSp.HasValue ? rightSp.Value.SupportLeft : -1,
-                    contGpr);
+                    contGpr, Anahtar(0));
+            }
+
+            // Dar döşeme (net ≤ 1 m): konsol üst çubuğu ile öte mesnetin ilavesi tek çubuk — büyük As'lı çap/aralık, adet konsolun
+            // (dar döşemenin ortak kenarı), çubuk öte açıklığa ilavenin uzandığı yere kadar; ayrı ilave çizilmez.
+            foreach (var dk in darKonsol)
+            {
+                Point3d mEnd = dk.MainEnd;
+                int cpD = dk.Cp, arD = dk.Ar;
+                int ix = segs.FindIndex(x => dk.Prev ? x.StartSpan == dk.DarSpan : x.EndSpan == dk.DarSpan);
+                if (ix >= 0)
+                {
+                    IlaveSeg g = segs[ix];
+                    mEnd = (dk.Prev ? g.End : g.Start) - g.Off;
+                    if (AsPerMeterCm2(g.Cap, g.Aralik) > AsPerMeterCm2(cpD, arD)) { cpD = g.Cap; arD = g.Aralik; }
+                    segs.RemoveAt(ix);
+                }
+                dk.Ciz(mEnd, cpD, dk.Ad, arD);
             }
 
             // Kısa açıklık: A (sağ ucu açıklığa uzanan) + B (sol ucu aynı açıklığa uzanan) → tek ilave
@@ -6654,7 +7564,8 @@ namespace ST4Yardimci
                         Off = A.Off,
                         StartSpan = A.StartSpan,
                         EndSpan = B.EndSpan,
-                        MissingGprMatch = !gprOk || A.MissingGprMatch || B.MissingGprMatch
+                        MissingGprMatch = !gprOk || A.MissingGprMatch || B.MissingGprMatch,
+                        Keys = BirlesikAnahtar(A.Keys, B.Keys)
                     };
                     segs.RemoveAt(Math.Max(ia, ib));
                     segs.RemoveAt(Math.Min(ia, ib));
@@ -6667,18 +7578,113 @@ namespace ST4Yardimci
             foreach (var sg in segs)
             {
                 if (sg.Start.DistanceTo(sg.End) < MinSpanCm * 0.25) continue;
-                DrawLabeledStock(
+                IlaveSeg g = sg;
+                AutoUstCiz(tr, u, AsPerMeterCm2(g.Cap, g.Aralik), () => DrawLabeledStock(
                     tr, btr, db,
-                    BuildGonyePoints(sg.Start, sg.End, n, sg.GonyeStart, sg.GonyeEnd, GonyeCm, GonyeCm),
-                    sg.Cap, sg.Adet, sg.Aralik, n, u,
+                    BuildGonyePoints(g.Start, g.End, n, g.GonyeStart, g.GonyeEnd, GonyeCm, GonyeCm),
+                    g.Cap, g.Adet, g.Aralik, n, u,
                     donatiLayer, yaziLayer, yaziStyleId, true,
-                    Mid(sg.Start, sg.End),
-                    sg.MissingGprMatch, StockParkKind.IlaveDown, MinSpanCm * 0.25);
+                    Mid(g.Start, g.End),
+                    g.MissingGprMatch, StockParkKind.IlaveDown, MinSpanCm * 0.25),
+                    g.Keys ?? Array.Empty<AutoUstAnahtar>());
             }
+        }
+
+        /// <summary>
+        /// Otomatik (Plan DENEME2): konsol üst çubuğu arka döşemenin şeridinden atıldığında yanına konsol alt düzü (ø8/20);
+        /// adet üst çubukla aynı genişlikten (arka döşeme). Konsolun kendi şeridinde çizilen alt düzle aynı anahtar: bir kez.
+        /// </summary>
+        private static void AutoKonsolAltDuz(
+            Transaction tr, BlockTableRecord btr, Database db, SpanRec arka, Point3d mesnetUcu, Point3d serbestUc,
+            Vector3d u, Vector3d n, string donatiLayer, string yaziLayer, ObjectId yaziStyleId, AutoUstAnahtar anahtar)
+        {
+            if (_autoSteel == null || mesnetUcu.DistanceTo(serbestUc) < 20.0) return;
+            if (AutoKonsolTamVar(AutoAdAt(anahtar.Mesnet), anahtar.Mesnet, u)) return;
+            const int cap = 8, aralik = 20;
+            int adet = AutoAdet(arka, aralik, mesnetUcu.DistanceTo(serbestUc));
+            int idx = arka.SupportLeft >= 0 ? arka.SupportLeft : 0;
+            Vector3d off = n * ((idx % 2) * StaggerCm) - n * DuzBelowPilyeCm + n * StaggerCm;
+            Point3d a = mesnetUcu + off, b = serbestUc + off;
+            AutoUstCiz(tr, u, AsPerMeterCm2(cap, aralik), () => DrawLabeledStock(
+                tr, btr, db, new[] { a, b }, cap, adet, aralik, n, u,
+                donatiLayer, yaziLayer, yaziStyleId, upper: false,
+                Mid(a, b), missingGprMatch: false, StockParkKind.None, 0), anahtar);
+        }
+
+        /// <summary>
+        /// Otomatik: mesnet ilavesinin n ofseti. C1: iki yandaki çizilen açıklıkta pilye yoksa alt düzün <see cref="UstIlaveAboveTopCm"/>
+        /// üstü, varsa pilye üstünün aynı kadar üstü (şerit geneli değil, yalnız komşu açıklıklar). B1: iki yandaki açıklığın (çizilmeyen komşu
+        /// dahil) net bandına sığar — paralel kiriş yüzünden <see cref="KirisYuzPayCm"/> içeride; düzün en az 8 cm üstü korunmaya çalışılır.
+        /// </summary>
+        private static double AutoIlaveOfset(Dictionary<int, AciklikUst> spanUst, SpanRec? leftSp, SpanRec? rightSp,
+            SupportCluster sup, Vector3d u, double varsayilan)
+        {
+            var kayit = new List<AciklikUst>();
+            if (leftSp.HasValue && spanUst.TryGetValue(leftSp.Value.SupportLeft, out AciklikUst a)) kayit.Add(a);
+            if (rightSp.HasValue && spanUst.TryGetValue(rightSp.Value.SupportLeft, out AciklikUst b)) kayit.Add(b);
+            if (kayit.Count == 0) return varsayilan;
+            bool pilyeli = false;
+            double ust = double.MinValue, duz = double.MinValue;
+            foreach (AciklikUst k in kayit)
+            {
+                pilyeli |= k.Pilyeli;
+                ust = Math.Max(ust, k.UstN);
+                duz = Math.Max(duz, k.DuzN);
+            }
+            double ofs = (pilyeli ? ust : duz) + UstIlaveAboveTopCm;
+            // Net bant: kayıtlı açıklıklar + kaydı olmayan (bu şeritte çizilmeyen) komşunun ortası.
+            double hi = double.MaxValue, lo = double.MinValue;
+            void Bant(double dm, double dp)
+            {
+                if (dm <= 0 || dp <= 0) return;
+                hi = Math.Min(hi, dp - KirisYuzPayCm);
+                lo = Math.Max(lo, -dm + KirisYuzPayCm);
+            }
+            foreach (AciklikUst k in kayit) Bant(k.Dm, k.Dp);
+            if (_autoBantFn != null)
+            {
+                if (leftSp.HasValue && !spanUst.ContainsKey(leftSp.Value.SupportLeft))
+                {
+                    var (dm, dp) = _autoBantFn(leftSp.Value.Mid);
+                    Bant(dm, dp);
+                }
+                if (rightSp.HasValue && !spanUst.ContainsKey(rightSp.Value.SupportLeft))
+                {
+                    var (dm, dp) = _autoBantFn(rightSp.Value.Mid);
+                    Bant(dm, dp);
+                }
+                // Komşu açıklık bu şeritte yok (L/4 uzantısı yine oraya girer): mesnetin öte yüzünden 40 cm içeride.
+                if (!leftSp.HasValue)
+                {
+                    var (dm, dp) = _autoBantFn(sup.FaceMin - u * 40.0);
+                    Bant(dm, dp);
+                }
+                if (!rightSp.HasValue)
+                {
+                    var (dm, dp) = _autoBantFn(sup.FaceMax + u * 40.0);
+                    Bant(dm, dp);
+                }
+            }
+            // Takım sırası bozulmaz (alt düz → pilye → ilave): ilave her zaman takımın en üst çubuğunun
+            // (pilyeli: pilye üstü, pilyesiz: düz) en az 3 cm üstünde kalır; bant darsa kiriş yüzüne bu sınıra kadar yaklaşır.
+            double taban = (pilyeli ? ust : duz) + 3.0;
+            if (hi != double.MaxValue && ofs > hi) ofs = Math.Max(hi, taban);
+            if (lo != double.MinValue && ofs < lo) ofs = lo;
+            if (ofs < taban) ofs = taban;
+            return ofs;
+        }
+
+        /// <summary>Otomatik: çizilen açıklığın alt düz ve üst (pilye üstü / pilyesizse düz) n konumu ve net bandı (0 = bilinmiyor).</summary>
+        private struct AciklikUst
+        {
+            public double DuzN, UstN, Dm, Dp;
+            public bool Pilyeli;
         }
 
         private struct IlaveSeg
         {
+            /// <summary>Otomatik modda şeritler arası tekil çizim anahtarları (birleşik çubukta iki mesnet).</summary>
+            public AutoUstAnahtar[] Keys;
             public Point3d Start, End;
             public bool GonyeStart, GonyeEnd;
             public int Adet, Cap, Aralik;

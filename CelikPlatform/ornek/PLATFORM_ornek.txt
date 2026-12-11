@@ -1,0 +1,260 @@
+Basit kiriş: δ = 0,013333 (0,013333), M = 10,000 (10), mesnet 5,000 (5)
+Konsol: δy = 0,045000 (0,045), φx = 0,012000 (0,012), ankastre M = 15,000 (15)
+Basit kiriş modları: 9,818 / 39,270 / 88,354 Hz (eğilme: 9,817 / 39,270 / 88,357)
+Eğik kiriş: Rz = 6,000 + 6,000 (6 + 6), Rx = -0,000 (0), M orta = 12,000 (12), N alt = -3,600 (−3,6)
+Birim 0,01 | kot sıfırı 5,000 (çizimden) | döşeme 200 mm | kaplama 26 mm, 0,14 kN/m² | tali aralığı ≤ 60 cm (otomatik) | kenar payı 115 mm
+P1: x 0,003–1,252, y 0,600–11,900, alan 14,12 m², q 5,00 kN/m², zemin 0,000
+   kademe 1: x 0,003–0,705 (70,3 cm), kot 5,300 (z 0,300), çelik üstü z 0,274, alan 7,94, akslar 1,2, tali x: 0,118 0,441 0,765
+   kademe 2: x 0,705–1,252 (54,7 cm), kot 5,450 (z 0,450), çelik üstü z 0,424, alan 6,19, akslar 2,3, tali x: 0,765 1,137
+   akslar: 1@0,118  2@0,765r  3@1,137
+   hatlar: A@0,715  B@2,929  C@5,143  D@7,357  E@9,571  F@11,785
+   düğüm 123, eleman 142, kolon 18, ana 32, tali 5, çapraz 0
+   çaprazlı gözler: 
+   yük: çelik 5,87, kaplama+ilave 8,93, hareketli 70,62 kN (q·alan 70,62) | tepki G 14,804, Q 70,625, Ex -11,436, Ey -11,436
+   modlar: 1: 25,39 Hz düşey %100 | 2: 26,87 Hz düşey %99 | 3: 28,18 Hz düşey %1 | 4: 29,03 Hz düşey %99 | 5: 29,05 Hz düşey %1 | 6: 29,33 Hz düşey %4 | 7: 29,37 Hz düşey %86 | 8: 29,74 Hz düşey %10
+   sınır: plan dışında levha köşesi 0, levha – plan sınırı en az 20 mm, çelik üstü bitmiş kotun 26 mm altında, kolonun rıht düzlemini aşması 0 mm
+P2: x 2,004–18,186, y 0,600–11,900, alan 178,33 m², q 5,00 kN/m², zemin 0,600
+   kademe 1: x 2,004–2,605 (60,1 cm), kot 5,750 (z 0,750), çelik üstü z 0,724, alan 6,80, akslar 4,5, tali x: 2,119 2,665
+   kademe 2: x 2,605–3,905 (130,0 cm), kot 5,900 (z 0,900), çelik üstü z 0,874, alan 14,69, akslar 5,6, tali x: 2,665 3,098 3,532 3,965
+   kademe 3: x 3,905–5,205 (130,0 cm), kot 6,050 (z 1,050), çelik üstü z 1,024, alan 14,69, akslar 6,7, tali x: 3,965 4,398 4,832 5,265
+   kademe 4: x 5,205–6,505 (130,0 cm), kot 6,200 (z 1,200), çelik üstü z 1,174, alan 14,69, akslar 7,8, tali x: 5,265 5,698 6,132 6,565
+   kademe 5: x 6,505–7,805 (130,0 cm), kot 6,350 (z 1,350), çelik üstü z 1,324, alan 14,69, akslar 8,9, tali x: 6,565 6,998 7,432 7,865
+   kademe 6: x 7,805–9,105 (130,0 cm), kot 6,500 (z 1,500), çelik üstü z 1,474, alan 14,69, akslar 9,10, tali x: 7,865 8,298 8,732 9,165
+   kademe 7: x 9,105–10,405 (130,0 cm), kot 6,650 (z 1,650), çelik üstü z 1,624, alan 14,69, akslar 10,11, tali x: 9,165 9,598 10,032 10,465
+   kademe 8: x 10,405–11,705 (130,0 cm), kot 6,800 (z 1,800), çelik üstü z 1,774, alan 14,69, akslar 11,12, tali x: 10,465 10,898 11,332 11,765
+   kademe 9: x 11,705–13,005 (130,0 cm), kot 6,970 (z 1,970), çelik üstü z 1,944, alan 14,69, akslar 12,13, tali x: 11,765 12,198 12,632 13,065
+   kademe 10: x 13,005–14,305 (130,0 cm), kot 7,100 (z 2,100), çelik üstü z 2,074, alan 14,69, akslar 13,14, tali x: 13,065 13,498 13,932 14,365
+   kademe 11: x 14,305–15,605 (130,0 cm), kot 7,250 (z 2,250), çelik üstü z 2,224, alan 14,69, akslar 14,15, tali x: 14,365 14,798 15,232 15,665
+   kademe 12: x 15,605–18,186 (258,1 cm), kot 7,400 (z 2,400), çelik üstü z 2,374, alan 24,64, akslar 15,16,17, tali x: 15,665 16,138 16,610 17,097 17,584 18,071
+   akslar: 4@2,119  5@2,665r  6@3,965r  7@5,265r  8@6,565r  9@7,865r  10@9,165r  11@10,465r  12@11,765r  13@13,065r  14@14,365r  15@15,665r  16@16,610  17@18,071
+   hatlar: G@0,715  H@2,707  I@4,700  J@6,692  K@8,685  L@10,235  M@11,785
+   düğüm 1162, eleman 1482, kolon 96, ana 237, tali 134, çapraz 30
+   çaprazlı gözler: P2|X|G|7-8=X P2|X|M|9-10=X P2|X|G|10-11=X P2|X|M|12-13=X P2|X|G|13-14=X P2|X|G|16-17=X P2|X|M|15-16=X P2|Y|8|G-H=X P2|Y|8|L-M=X P2|Y|11|G-H=X P2|Y|11|L-M=X P2|Y|14|G-H=X P2|Y|14|L-M=X P2|Y|17|G-H=X P2|Y|17|J-K=X
+   yük: çelik 63,41, kaplama+ilave 62,64, hareketli 893,66 kN (q·alan 891,67) | tepki G 126,049, Q 893,663, Ex -132,449, Ey -132,449
+   modlar: 1: 7,76 Hz düşey %0 | 2: 8,89 Hz düşey %0 | 3: 10,36 Hz düşey %0 | 4: 10,65 Hz düşey %0 | 5: 12,46 Hz düşey %0 | 6: 13,87 Hz düşey %0 | 7: 17,92 Hz düşey %0 | 8: 18,67 Hz düşey %0
+   sınır: plan dışında levha köşesi 0, levha – plan sınırı en az 20 mm, çelik üstü bitmiş kotun 26 mm altında, kolonun rıht düzlemini aşması 0 mm
+P3: x 18,345–20,625, y 0,000–9,530, alan 21,73 m², q 5,00 kN/m², zemin 0,600
+   kademe 1: x 18,345–20,625 (228,0 cm), kot 7,400 (z 2,400), çelik üstü z 2,374, alan 21,73, akslar 18,19,20, tali x: 18,460 18,972 19,485 19,997 20,510
+   akslar: 18@18,460  19@19,485  20@20,510
+   hatlar: N@0,115  O@2,440  P@4,765  Q@7,090  R@9,415
+   düğüm 116, eleman 143, kolon 15, ana 22, tali 8, çapraz 8
+   çaprazlı gözler: P3|X|N|19-20=X P3|X|R|19-20=X P3|Y|20|N-O=X P3|Y|20|Q-R=X
+   yük: çelik 7,97, kaplama+ilave 10,84, hareketli 108,65 kN (q·alan 108,65) | tepki G 18,813, Q 108,647, Ex -16,800, Ey -16,800
+   modlar: 1: 4,07 Hz düşey %0 | 2: 6,82 Hz düşey %0 | 3: 7,15 Hz düşey %0 | 4: 10,74 Hz düşey %0 | 5: 15,57 Hz düşey %100 | 6: 16,97 Hz düşey %100 | 7: 17,36 Hz düşey %100 | 8: 18,49 Hz düşey %100
+   sınır: plan dışında levha köşesi 0, levha – plan sınırı en az 20 mm, çelik üstü bitmiş kotun 26 mm altında, kolonun rıht düzlemini aşması 0 mm
+Kolon ayağı: PL 190×190×8, 4 M12, hef 130 | kaynak a kolon 2,5, kiriş 2,5
+Frekans düşey 15,57 Hz, yatay 4,07 Hz | en büyük sehim 2,13 mm (P3 T4, +7.40 kademesi, N–O) | süre 313 ms
+[Döşeme levhası (tali kirişler arasında)] Plywood (kontrplak) 18 mm oran=0,525 YETERLİ
+    Eğilme gerilmesi σ ≤ kmod·fm/γM (Plywood (kontrplak) 18 mm): 4,616 / 15,333 N/mm² (Y2) → 0,301
+    Sehim (G+Q) δ ≤ s/300: 0,956 / 1,821 mm (S1) → 0,525
+    s=546,409 g=0,29 q=5 M=249,24 sig=4,616 fd=15,333
+[P1 tali kirişler] R80x3 oran=0,354 YETERLİ
+    Eğilme + eksenel kuvvet etkileşimi (ÇYTHYE 11.1): 0,241 / 1  (Y3) → 0,241
+    Kesme (düşey) Vu ≤ φVn: 2,577 / 54,059 kN (Y5) → 0,048
+    Kesme (yatay) Vu ≤ φVn: 0,207 / 54,059 kN (Y7) → 0,004
+    Burulma Tu ≤ φTn: 0,001 / 4,501 kN·m (Y7) → 0,000
+    Narinlik KL/r ≤ 200: 70,9 / 200  (—) → 0,354
+    Sehim (G+Q) δ ≤ L/300: 0,882 / 7,38 mm (S1) → 0,120
+    Sehim (Q) δ ≤ L/360: 0,797 / 6,15 mm (S2) → 0,130
+    Kiriş yüksekliği H ≤ en alçak kademede zemin – kaplama altı: 80 / 274 mm (—) → 0,292
+    N=-0,601 Mx=1,23 My=0,073 phiMnx=5,452 phiMny=5,452 phiPn=148,309 KL=2214 KLr=70,9 Fcr=182,93 etTip=2 L=2,214 Lsehim=2,214 adet=5
+    not: Belirleyici eleman: T3, +5.30 kademesi, A–B
+[P1 ana kirişler] R80x4 oran=0,360 YETERLİ
+    Eğilme + eksenel kuvvet etkileşimi (ÇYTHYE 11.1): 0,19 / 1  (Y3) → 0,190
+    Kesme (düşey) Vu ≤ φVn: 3,725 / 69,034 kN (Y3) → 0,054
+    Kesme (yatay) Vu ≤ φVn: 0,672 / 69,034 kN (Y8) → 0,010
+    Burulma Tu ≤ φTn: 0,431 / 5,832 kN·m (Y6) → 0,074
+    Narinlik KL/r ≤ 200: 72,013 / 200  (—) → 0,360
+    Sehim (G+Q) δ ≤ L/300: 0,639 / 7,38 mm (S1) → 0,087
+    Sehim (Q) δ ≤ L/360: 0,512 / 6,15 mm (S2) → 0,083
+    Kiriş yüksekliği H ≤ en alçak kademede zemin – kaplama altı: 80 / 274 mm (—) → 0,292
+    N=-3,989 Mx=1,174 My=0,082 phiMnx=6,994 phiMny=6,994 phiPn=191,888 KL=2214 KLr=72,013 Fcr=181,485 etTip=2 L=2,214 Lsehim=2,214 adet=32
+    not: Belirleyici eleman: B10, 1 aksı, E–F arası
+[P1 kolonlar] R80x4 oran=0,191 YETERLİ
+    Eksenel kuvvet + eğilme etkileşimi (ÇYTHYE 11.1): 0,191 / 1  (Y4) → 0,191
+    Kesme (x) Vu ≤ φVn: 2,166 / 69,034 kN (Y3) → 0,031
+    Kesme (y) Vu ≤ φVn: 4,55 / 69,034 kN (Y6) → 0,066
+    Burulma Tu ≤ φTn: 0,021 / 5,832 kN·m (Y9) → 0,004
+    Narinlik KL/r ≤ 200: 24,98 / 200  (—) → 0,125
+    N=-4,823 Mx=0,252 My=1,018 phiMnx=6,994 phiMny=6,994 phiPn=245,617 KL=468 KLr=15,222 Fcr=232,302 etTip=2 L=0,234 K=2 adet=18
+    not: Belirleyici eleman: S2, 1/F aksı
+    not: Çaprazsız (ötelenmesi önlenmemiş) doğrultu bulunduğundan kolon burkulma boyu katsayısı K = 2,0 alınmıştır (mafsallı kolon ayağı).
+[P2 tali kirişler] R80x3 oran=0,645 YETERLİ
+    Eğilme + eksenel kuvvet etkileşimi (ÇYTHYE 11.1): 0,312 / 1  (Y5) → 0,312
+    Kesme (düşey) Vu ≤ φVn: 3,653 / 54,059 kN (Y5) → 0,068
+    Kesme (yatay) Vu ≤ φVn: 0,587 / 54,059 kN (Y8) → 0,011
+    Burulma Tu ≤ φTn: 0,073 / 4,501 kN·m (Y4) → 0,016
+    Narinlik KL/r ≤ 200: 63,807 / 200  (—) → 0,319
+    Sehim (G+Q) δ ≤ L/300: 1,231 / 6,642 mm (S1) → 0,185
+    Sehim (Q) δ ≤ L/360: 1,131 / 5,535 mm (S2) → 0,204
+    Kiriş yüksekliği H ≤ en alçak kademede zemin – kaplama altı: 80 / 124 mm (—) → 0,645
+    N=-0,284 Mx=1,476 My=0,218 phiMnx=5,452 phiMny=5,452 phiPn=155,541 KL=1992,5 KLr=63,807 Fcr=191,85 etTip=2 L=1,993 Lsehim=1,993 adet=134
+    not: Belirleyici eleman: T2, +7.40 kademesi, G–H
+[P2 ana kirişler] R80x4 oran=0,645 YETERLİ
+    Eğilme + eksenel kuvvet etkileşimi (ÇYTHYE 11.1): 0,438 / 1  (Y5) → 0,438
+    Kesme (düşey) Vu ≤ φVn: 10,031 / 69,034 kN (Y4) → 0,145
+    Kesme (yatay) Vu ≤ φVn: 2,414 / 69,034 kN (Y10) → 0,035
+    Burulma Tu ≤ φTn: 0,583 / 5,832 kN·m (Y6) → 0,100
+    Narinlik KL/r ≤ 200: 64,809 / 200  (—) → 0,324
+    Sehim (G+Q) δ ≤ L/300: 1,043 / 4,871 mm (S1) → 0,214
+    Sehim (Q) δ ≤ L/360: 0,95 / 4,059 mm (S2) → 0,234
+    Kiriş yüksekliği H ≤ en alçak kademede zemin – kaplama altı: 80 / 124 mm (—) → 0,645
+    N=-0,74 Mx=2,85 My=0,206 phiMnx=6,994 phiMny=6,994 phiPn=222,017 KL=1461,25 KLr=47,529 Fcr=209,982 etTip=2 L=1,461 Lsehim=1,461 adet=237
+    not: Belirleyici eleman: B7, H aksı, 16 aksından sonra
+[P2 kolonlar] R80x4 oran=0,420 YETERLİ
+    Eksenel kuvvet + eğilme etkileşimi (ÇYTHYE 11.1): 0,42 / 1  (Y4) → 0,420
+    Kesme (x) Vu ≤ φVn: 20,35 / 69,034 kN (Y8) → 0,295
+    Kesme (y) Vu ≤ φVn: 7,841 / 69,034 kN (Y9) → 0,114
+    Burulma Tu ≤ φTn: 0,381 / 5,832 kN·m (Y10) → 0,065
+    Narinlik KL/r ≤ 200: 56,401 / 200  (—) → 0,282
+    N=-13,572 Mx=2,451 My=0,291 phiMnx=6,994 phiMny=6,994 phiPn=246,546 KL=384 KLr=12,49 Fcr=233,18 etTip=2 L=0,384 K=1 adet=96
+    not: Belirleyici eleman: S3, 6/H aksı
+    not: Her iki doğrultuda çapraz bulunduğundan kolon burkulma boyu katsayısı K = 1,0 alınmıştır.
+[P2 çaprazlar] R60x3 oran=0,517 YETERLİ
+    Eksenel kuvvet + eğilme etkileşimi (ÇYTHYE 11.1): 0,21 / 1  (Y9) → 0,210
+    Kesme (düşey) Vu ≤ φVn: 0,597 / 38,831 kN (Y9) → 0,015
+    Kesme (yatay) Vu ≤ φVn: 0,245 / 38,831 kN (Y9) → 0,006
+    Narinlik KL/r ≤ 200: 103,492 / 200  (—) → 0,517
+    N=-11,864 Mx=0,434 My=0,007 phiMnx=2,951 phiMny=2,951 phiPn=98,374 KL=1935,749 KLr=83,95 Fcr=165,406 etTip=2 L=1,936 adet=30
+    not: Belirleyici eleman: BR11, 14 aksı L–M
+[P3 tali kirişler] R80x3 oran=0,465 YETERLİ
+    Eğilme + eksenel kuvvet etkileşimi (ÇYTHYE 11.1): 0,465 / 1  (Y4) → 0,465
+    Kesme (düşey) Vu ≤ φVn: 4,46 / 54,059 kN (Y5) → 0,083
+    Kesme (yatay) Vu ≤ φVn: 0,974 / 54,059 kN (Y7) → 0,018
+    Burulma Tu ≤ φTn: 0,012 / 4,501 kN·m (Y8) → 0,003
+    Narinlik KL/r ≤ 200: 74,454 / 200  (—) → 0,372
+    Sehim (G+Q) δ ≤ L/300: 2,13 / 7,75 mm (S1) → 0,275
+    Sehim (Q) δ ≤ L/360: 1,948 / 6,458 mm (S2) → 0,302
+    Kiriş yüksekliği H ≤ en alçak kademede zemin – kaplama altı: 80 / 1774 mm (—) → 0,045
+    N=-0,201 Mx=2,197 My=0,332 phiMnx=5,452 phiMny=5,452 phiPn=144,539 KL=2325 KLr=74,454 Fcr=178,281 etTip=2 L=2,325 Lsehim=2,325 adet=8
+    not: Belirleyici eleman: T4, +7.40 kademesi, Q–R
+[P3 ana kirişler] R80x4 oran=0,378 YETERLİ
+    Eğilme + eksenel kuvvet etkileşimi (ÇYTHYE 11.1): 0,376 / 1  (Y4) → 0,376
+    Kesme (düşey) Vu ≤ φVn: 7,416 / 69,034 kN (Y4) → 0,107
+    Kesme (yatay) Vu ≤ φVn: 2,907 / 69,034 kN (Y7) → 0,042
+    Burulma Tu ≤ φTn: 0,608 / 5,832 kN·m (Y6) → 0,104
+    Narinlik KL/r ≤ 200: 75,624 / 200  (—) → 0,378
+    Sehim (G+Q) δ ≤ L/300: 1,623 / 7,75 mm (S1) → 0,209
+    Sehim (Q) δ ≤ L/360: 1,481 / 6,458 mm (S2) → 0,229
+    Kiriş yüksekliği H ≤ en alçak kademede zemin – kaplama altı: 80 / 1774 mm (—) → 0,045
+    N=-0,616 Mx=2,202 My=0,414 phiMnx=6,994 phiMny=6,994 phiPn=186,858 KL=2325 KLr=75,624 Fcr=176,728 etTip=2 L=2,325 Lsehim=2,325 adet=22
+    not: Belirleyici eleman: B11, 19 aksı, Q–R arası
+[P3 kolonlar] R80x4 oran=0,282 YETERLİ
+    Eksenel kuvvet + eğilme etkileşimi (ÇYTHYE 11.1): 0,28 / 1  (Y5) → 0,280
+    Kesme (x) Vu ≤ φVn: 3,142 / 69,034 kN (Y7) → 0,046
+    Kesme (y) Vu ≤ φVn: 5,543 / 69,034 kN (Y9) → 0,080
+    Burulma Tu ≤ φTn: 0,155 / 5,832 kN·m (Y3) → 0,027
+    Narinlik KL/r ≤ 200: 56,401 / 200  (—) → 0,282
+    N=-6,199 Mx=0,301 My=1,558 phiMnx=6,994 phiMny=6,994 phiPn=212,048 KL=1734 KLr=56,401 Fcr=200,553 etTip=2 L=1,734 K=1 adet=15
+    not: Belirleyici eleman: S12, 20/R aksı
+    not: Her iki doğrultuda çapraz bulunduğundan kolon burkulma boyu katsayısı K = 1,0 alınmıştır.
+[P3 çaprazlar] R60x3 oran=0,578 YETERLİ
+    Eksenel kuvvet + eğilme etkileşimi (ÇYTHYE 11.1): 0,124 / 1  (Y3) → 0,124
+    Kesme (düşey) Vu ≤ φVn: 0,371 / 38,831 kN (Y7) → 0,010
+    Kesme (yatay) Vu ≤ φVn: 0,396 / 38,831 kN (Y5) → 0,010
+    Narinlik KL/r ≤ 200: 115,536 / 200  (—) → 0,578
+    N=-3,162 Mx=0,04 My=0,283 phiMnx=2,951 phiMny=2,951 phiPn=108,504 KL=1643,561 KLr=71,279 Fcr=182,44 etTip=2 L=1,644 adet=8
+    not: Belirleyici eleman: BR8, R aksı 19 sonrası
+[Kolon ayağı (taban levhası + kimyasal ankraj)] PL 190×190×8, 4 M12, hef 130 oran=0,790 YETERLİ
+    Ankraj çeliği – çekme T ≤ φFnt·Ab: 3,007 / 31,809 kN (Y14) → 0,095
+    Ankraj çeliği – kesme V ≤ φFnv·Ab: 3,475 / 19,085 kN (Y8) → 0,182
+    Ankraj çeliği – çekme + kesme (ÇYTHYE 13.3.7): 0,095 / 1  (Y14) → 0,095
+    Beton koni kopması N ≤ φNcbg (ACI 17.6.2): 0,193 / 1  (Y14) → 0,193
+    Aderans (yapışma) N ≤ φNag (ACI 17.6.5): 0,332 / 1  (Y14) → 0,332
+    Beton kaldıraçlı kopma V ≤ φVcpg (ACI 17.7.3): 13,901 / 78,07 kN (Y8) → 0,178
+    Beton çekme + kesme etkileşimi (ACI 17.8): 0,332 / 1  (Y14) → 0,332
+    Levha eğilmesi (ankraj çekmesi): 0,18 / 0,643 kN·m (Y14) → 0,281
+    Beton ezilmesi σ ≤ φc·0,85·fck: 0,824 / 13,813 N/mm² (Y5) → 0,060
+    Levha eğilmesi (beton basıncı): 1338,136 / 3384 N·mm/mm (Y5) → 0,395
+    Gömme derinliği hef ≥ max(60; 4d): 60 / 130 mm (—) → 0,462
+    Levha kenar uzaklığı e ≥ 1,2·d0: 16,8 / 25 mm (—) → 0,672
+    Ankraj aralığı s ≥ 6d: 72 / 140 mm (—) → 0,514
+    Levha boyutu ≥ kolon + 40 mm: 120 / 190 mm (—) → 0,632
+    Döşeme kalınlığı ha ≥ hef + 2·d0 (≥ 100): 158 / 200 mm (—) → 0,790
+    Döşemede zımbalama Vpd ≤ Vpr = fctd·up·d (TS 500 8.3.1): 29,736 / 298,083 kN (—) → 0,100
+    Ngrup=12,028 phiNcbg=62,276 phiNag=36,247 Ab=113,097 Fnt=375 Fnv=225 Nb=51,878 Ncb4=95,809 Ncb2=70,501 fck=25 kc=7 hef=130 tau=5 ANc=280900 ANco=152100 cNa=137,649 Nba=24,504 Nag4=55,764 Vcp=111,529 ha=200 T=3,007 Vb=3,475 V=13,901 sig=0,824 e=30 m=57 TcapGrup=36,247 VcapGrup=76,341 Vpd=29,736 up=1460 dz=175 fctd=1,167 Nmax=29,736 Nmin=-12,028 Vmax=13,901 Mmax=0
+[Kaynaklar (çevre köşe kaynağı)] a = 2,5 mm (0,7·t) oran=0,766 YETERLİ
+    Kolon – taban levhası (a = 2,5 mm): 37,366 / 189 N/mm² (Y5) → 0,198
+    Ana kiriş – kolon (a = 2,5 mm): 144,801 / 189 N/mm² (Y5) → 0,766
+    Tali kiriş – ana kiriş (a = 2,5 mm): 119,03 / 189 N/mm² (Y3) → 0,630
+    Çapraz uçları (a = 2,5 mm): 56,532 / 189 N/mm² (Y9) → 0,299
+    fw=189 a=2,5 amin=2,5
+[Genel stabilite (devrilme ve kayma)] her parça ayrı oran=0,075 YETERLİ
+    P1 devrilme (+x): 1,5·Mdev ≤ Mkar: 5,126 / 309,455 kN·m (0,9G + E) → 0,017
+    P1 kayma: 1,5·H ≤ ΣφVn (ankrajlar): 17,154 / 1374,133 kN (E) → 0,012
+    P2 devrilme (+y): 1,5·Mdev ≤ Mkar: 195,934 / 19342,799 kN·m (0,9G + E) → 0,010
+    P2 kayma: 1,5·H ≤ ΣφVn (ankrajlar): 198,674 / 7328,707 kN (E) → 0,027
+    P3 devrilme (+x): 1,5·Mdev ≤ Mkar: 42,853 / 574,024 kN·m (0,9G + E) → 0,075
+    P3 kayma: 1,5·H ≤ ΣφVn (ankrajlar): 25,2 / 1145,111 kN (E) → 0,022
+    P1.W=14,804 P1.Wq=70,625 P1.H=11,436 P1.Mdev=3,417 P1.FS0=1,935 P1.FSA=90,559 P2.W=126,049 P2.Wq=893,663 P2.H=132,449 P2.Mdev=130,622 P2.FS0=4,867 P2.FSA=148,082 P3.W=18,813 P3.Wq=108,647 P3.H=16,8 P3.Mdev=28,569 P3.FS0=0,585 P3.FSA=20,093 cs=0,2 ky=0,05
+[Titreşim (kalabalık etkisi)] doğal frekanslar oran=0,615 YETERLİ
+    P1 düşey doğal frekans f ≥ 5 Hz: 5 / 25,392 Hz (G + 0,3Q) → 0,197
+    P1 yatay doğal frekans f ≥ 2,5 Hz: 2,5 / 28,18 Hz (G + 0,3Q) → 0,089
+    P2 düşey doğal frekans f ≥ 5 Hz: 5 / 18,668 Hz (G + 0,3Q) → 0,268
+    P2 yatay doğal frekans f ≥ 2,5 Hz: 2,5 / 7,757 Hz (G + 0,3Q) → 0,322
+    P3 düşey doğal frekans f ≥ 5 Hz: 5 / 15,575 Hz (G + 0,3Q) → 0,321
+    P3 yatay doğal frekans f ≥ 2,5 Hz: 2,5 / 4,066 Hz (G + 0,3Q) → 0,615
+    P1.fd=25,392 P1.fy=28,18 P2.fd=18,668 P2.fy=7,757 P3.fd=15,575 P3.fy=4,066
+DWG: CelikPlatform/ornek/PLATFORM_ornek.dwg
+Metraj: çelik 7885 kg (36,8 kg/m²), kaplama 214,2 m², kapama 129,1 m²
+   S1: Kolon R80x4 × 7, boy 116 mm, 7,5 kg
+   S2: Kolon R80x4 × 13, boy 266 mm, 31,9 kg
+   S3: Kolon R80x4 × 19, boy 416 mm, 72,9 kg
+   S4: Kolon R80x4 × 7, boy 566 mm, 36,5 kg
+   S5: Kolon R80x4 × 7, boy 716 mm, 46,2 kg
+   S6: Kolon R80x4 × 7, boy 866 mm, 55,9 kg
+   S7: Kolon R80x4 × 7, boy 1016 mm, 65,6 kg
+   S8: Kolon R80x4 × 7, boy 1166 mm, 75,3 kg
+   S9: Kolon R80x4 × 7, boy 1336 mm, 86,2 kg
+   S10: Kolon R80x4 × 7, boy 1466 mm, 94,6 kg
+   S11: Kolon R80x4 × 7, boy 1616 mm, 104,3 kg
+   S12: Kolon R80x4 × 34, boy 1766 mm, 553,7 kg
+   B1: Ana kiriş R80x4 × 6, boy 292 mm, 16,2 kg
+   B2: Ana kiriş R80x4 × 7, boy 466 mm, 30,1 kg
+   B3: Ana kiriş R80x4 × 6, boy 568 mm, 31,4 kg
+   B4: Ana kiriş R80x4 × 7, boy 865 mm, 55,8 kg
+   B5: Ana kiriş R80x4 × 10, boy 945 mm, 87,2 kg
+   B6: Ana kiriş R80x4 × 70, boy 1220 mm, 787,6 kg
+   B7: Ana kiriş R80x4 × 5, boy 1381 mm, 63,7 kg
+   B8: Ana kiriş R80x4 × 48, boy 1470 mm, 650,7 kg
+   B9: Ana kiriş R80x4 × 100, boy 1913 mm, 1763,7 kg
+   B10: Ana kiriş R80x4 × 20, boy 2134 mm, 393,6 kg
+   B11: Ana kiriş R80x4 × 12, boy 2245 mm, 248,4 kg
+   T1: Tali kiriş R80x3 × 42, boy 1470 mm, 436,6 kg
+   T2: Tali kiriş R80x3 × 92, boy 1913 mm, 1244,2 kg
+   T3: Tali kiriş R80x3 × 5, boy 2134 mm, 75,5 kg
+   T4: Tali kiriş R80x3 × 8, boy 2245 mm, 127,0 kg
+   BR1: Çapraz R60x3 × 2, boy 466 mm, 4,8 kg
+   BR2: Çapraz R60x3 × 2, boy 597 mm, 6,2 kg
+   BR3: Çapraz R60x3 × 2, boy 634 mm, 6,6 kg
+   BR4: Çapraz R60x3 × 2, boy 665 mm, 6,9 kg
+   BR5: Çapraz R60x3 × 2, boy 721 mm, 7,5 kg
+   BR6: Çapraz R60x3 × 2, boy 740 mm, 7,7 kg
+   BR7: Çapraz R60x3 × 2, boy 761 mm, 7,9 kg
+   BR8: Çapraz R60x3 × 4, boy 766 mm, 15,9 kg
+   BR9: Çapraz R60x3 × 2, boy 780 mm, 8,1 kg
+   BR10: Çapraz R60x3 × 2, boy 860 mm, 8,9 kg
+   BR11: Çapraz R60x3 × 2, boy 905 mm, 9,4 kg
+   BR12: Çapraz R60x3 × 2, boy 920 mm, 9,5 kg
+   BR13: Çapraz R60x3 × 2, boy 977 mm, 10,1 kg
+   BR14: Çapraz R60x3 × 2, boy 1086 mm, 11,3 kg
+   BR15: Çapraz R60x3 × 4, boy 1128 mm, 23,4 kg
+   BR16: Çapraz R60x3 × 1, boy 1226 mm, 6,4 kg
+   BR17: Çapraz R60x3 × 4, boy 1267 mm, 26,3 kg
+   BR18: Çapraz R60x3 × 1, boy 1291 mm, 6,7 kg
+   BR19: Çapraz R60x3 × 1, boy 1346 mm, 7,0 kg
+   BR20: Çapraz R60x3 × 1, boy 1495 mm, 7,8 kg
+   BR21: Çapraz R60x3 × 1, boy 1505 mm, 7,8 kg
+   BR22: Çapraz R60x3 × 1, boy 1544 mm, 8,0 kg
+   BR23: Çapraz R60x3 × 1, boy 1583 mm, 8,2 kg
+   BR24: Çapraz R60x3 × 2, boy 1595 mm, 16,5 kg
+   BR25: Çapraz R60x3 × 1, boy 1637 mm, 8,5 kg
+   BR26: Çapraz R60x3 × 1, boy 1872 mm, 9,7 kg
+   BR27: Çapraz R60x3 × 1, boy 1899 mm, 9,9 kg
+   BR28: Çapraz R60x3 × 1, boy 1932 mm, 10,0 kg
+   BR29: Çapraz R60x3 × 1, boy 2044 mm, 10,6 kg
+   BR30: Çapraz R60x3 × 1, boy 2240 mm, 11,6 kg
+   BR31: Çapraz R60x3 × 2, boy 2320 mm, 24,1 kg
+   BR32: Çapraz R60x3 × 2, boy 2603 mm, 27,0 kg
+   L1: Taban levhası 190x190x8 × 129, boy 0 mm, 292,5 kg
+PDF: CelikPlatform/ornek/PLATFORM_ornek.pdf

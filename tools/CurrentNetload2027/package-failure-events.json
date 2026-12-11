@@ -1,0 +1,10 @@
+[
+  {
+    "TimeCreated": "2026-10-23T17:39:12.7317871+03:00",
+    "Message": "Hatalı uygulama adı: accoreconsole.exe, sürüm: 26.0.118.0, zaman damgası: 0x6a5063bd\r\nHatalı modül adı: coreclr.dll, sürüm: 10.0.1226.42308, zaman damgası: 0x6a89b724\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x00000000003596cf\r\nHatalı işlem kimliği: 0x4358\r\nHatalı uygulama başlangıç zamanı: 0x1DD62FC442655BE\r\nFaulting uygulama yolu: C:\\Program Files\\Autodesk\\AutoCAD 2027\\accoreconsole.exe\r\nFaulting modül yolu: C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App\\10.0.12\\coreclr.dll\r\nReport Kimliği: 4cfbfd31-106c-491a-b167-1e207602ae9b\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "TimeCreated": "2026-10-23T17:39:12.5399122+03:00",
+    "Message": "Application: accoreconsole.exe\nCoreCLR Version: 10.0.1226.42308\n.NET Version: 10.0.12\nDescription: The process was terminated due to an unhandled exception.\nStack:\n   at Autodesk.AutoCAD.Runtime.UnhandledExceptionFilter.CerAndExitIfNeeded(System.Exception, Boolean)\n   at Autodesk.AutoCAD.Runtime.UnhandledExceptionFilter.CerOrShowExceptionDialog(System.Exception)\n   at Autodesk.AutoCAD.Runtime.CommandClass+CommandThunk.Invoke()\n"
+  }
+]

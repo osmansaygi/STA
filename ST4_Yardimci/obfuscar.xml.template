@@ -18,5 +18,11 @@
   <Var name="SuppressIldasm" value="true" />
   <AssemblySearchPath path="ACADPATH_PLACEHOLDER" />
   <AssemblySearchPath path="ACADCOREPATH_PLACEHOLDER" />
-  <Module file="MODULE_PLACEHOLDER" />
+  <Module file="MODULE_PLACEHOLDER">
+    <!-- Alanlara adıyla (GetField/GetFields/Enum.Parse) erişilen tipler: ad değişirse KAPAK vb. çöker. -->
+    <SkipType name="ST4Yardimci.KapakVeri" skipFields="true" skipProperties="true" />
+    <SkipType name="ST4Yardimci.ParapetSettings" skipFields="true" skipProperties="true" />
+    <SkipType name="ST4Yardimci.MantarIlaveSettings" skipFields="true" skipProperties="true" />
+    <SkipType name="ST4Yardimci.MimariStaAnaliz/Sinif" skipFields="true" />
+  </Module>
 </Obfuscator>

@@ -42,6 +42,8 @@ namespace GesRaporu
         public bool GesNotuVar { get; private set; }
 
         private CadDocument _doc;
+        /// <summary>Okunan çizim (başka okuyucular için: ör. Çelik Çatı mimari aks okuma).</summary>
+        public CadDocument Belge => _doc;
         private readonly List<(double Rel, double X, double Y)> _bagilKotlar = new();
         private readonly List<double> _kesitKotlari = new(); // KESİT bloklarındaki kotlar (son çare)
 
@@ -143,7 +145,8 @@ namespace GesRaporu
                 return;
             }
             double x0, x1;
-            if (ha is TextHorizontalAlignment.Aligned or TextHorizontalAlignment.Fit) { x0 = Math.Min(ip.X, p.X); x1 = Math.Max(ip.X, p.X); }
+            if (ha is TextHorizontalAlignment.Aligned or TextHorizontalAlignment.Fit && Math.Abs(p.X - ip.X) > 0.5 * h) { x0 = Math.Min(ip.X, p.X); x1 = Math.Max(ip.X, p.X); }
+            else if (ha is TextHorizontalAlignment.Aligned or TextHorizontalAlignment.Fit) { x0 = ip.X; x1 = x0 + w; } // ikinci nokta yok: genişlik sıfır çıkmasın
             else
             {
                 x0 = ha is TextHorizontalAlignment.Center or TextHorizontalAlignment.Middle ? p.X - w / 2 : ha == TextHorizontalAlignment.Right ? p.X - w : p.X;
@@ -221,6 +224,7 @@ namespace GesRaporu
             foreach (var a in i.Attributes)
             {
                 var v = a.Value ?? "";
+                MutlakBagilCifti(v);
                 if (v.ToUpper(Tr).Contains("MAHYA")) mahya = true;
                 var s = Sayi(v, out bool isaretli);
                 if (s == null) continue;
@@ -233,6 +237,26 @@ namespace GesRaporu
                 if (mahya) MahyaKotu = Math.Max(MahyaKotu ?? double.MinValue, rel.Value);
             }
             if (rel != null && abs != null) _sifirAdaylari.Add(abs.Value - rel.Value);
+        }
+
+        /// <summary>Aynı yazıda mutlak kot ve parantez içinde bağıl kot: "1053.85 (±0.00)", "1050.45 (-3.40)" → ±0.00 adayı.</summary>
+        private static readonly Regex CiftKotRx = new(@"(\d{3,4}[.,]\d{2})\s*\(\s*([+±\-]?)\s*(\d{1,2}[.,]\d{2})\s*\)");
+        private static readonly Regex TersCiftKotRx = new(@"([+±\-]?)\s*(\d{1,2}[.,]\d{2})\s*\(\s*(\d{3,4}[.,]\d{2})\s*\)");
+        private void MutlakBagilCifti(string metin)
+        {
+            foreach (Match m in CiftKotRx.Matches(metin ?? ""))
+            {
+                double mutlak = double.Parse(m.Groups[1].Value.Replace(',', '.'), Inv), bagil = double.Parse(m.Groups[3].Value.Replace(',', '.'), Inv);
+                if (m.Groups[2].Value == "-") bagil = -bagil;
+                if (mutlak >= 100) _sifirAdaylari.Add(mutlak - bagil);
+            }
+            // ters sıra: "±0.00(1073.05)", "+0.45 (1073.50)"
+            foreach (Match m in TersCiftKotRx.Matches(metin ?? ""))
+            {
+                double bagil = double.Parse(m.Groups[2].Value.Replace(',', '.'), Inv), mutlak = double.Parse(m.Groups[3].Value.Replace(',', '.'), Inv);
+                if (m.Groups[1].Value == "-") bagil = -bagil;
+                if (mutlak >= 100) _sifirAdaylari.Add(mutlak - bagil);
+            }
         }
 
         // Düz yazı kotları: "+14.00", "±0.00", "-3.20", "KOT: +12,50", "MAHYA KOTU +14.20" (kot bloğu kullanmayan çizimler)
@@ -303,7 +327,8 @@ namespace GesRaporu
         {
             foreach (var e in _doc.Entities) YaziTopla(e, new Transform(Matrix4.Identity), 0, 0);
 
-            // ±0.00 mutlak kotu: (mutlak − bağıl) çiftlerinin ortancası
+            // ±0.00 mutlak kotu: (mutlak − bağıl) çiftlerinin ortancası; "1053.85 (±0.00)", "SBK : 1054.45 (+0.60)" gibi tek yazıdaki çiftler de
+            foreach (var y in Yazilar) MutlakBagilCifti(y.Metin);
             if (_sifirAdaylari.Count > 0)
             {
                 var s = _sifirAdaylari.OrderBy(x => x).ToList();

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Rapor Birleştir "Proje Kopyala": DWG içindeki blok adını AutoCAD 2027 Core Console'da değiştiren yardımcı.
+       Kullanıcının AutoCAD'ine yüklenmez; RaporBirlestir.exe her DWG için accoreconsole'u bu DLL ile çalıştırır.
+       acmgd bilerek kullanılmaz (Core Console'da acmgd türleri komutu askıda bırakıyor). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Library</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <RootNamespace>RaporBirlestirAcad</RootNamespace>
+    <AssemblyName>RaporBirlestirAcad</AssemblyName>
+    <AutoCADInstallDir>C:\Program Files\Autodesk\AutoCAD 2027</AutoCADInstallDir>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\RaporBirlestir\BlokAdiKurali.cs" Link="BlokAdiKurali.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="acdbmgd"><HintPath>$(AutoCADInstallDir)\acdbmgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="accoremgd"><HintPath>$(AutoCADInstallDir)\accoremgd.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

@@ -13,7 +13,9 @@ namespace ST4Yardimci
         private readonly string _cizimKlasoru;
         private readonly TextBox _txtDwg;
         private readonly ComboBox _cmbKapak, _cmbBaslik, _cmbOlcek;
-        private readonly Label _lblBilgi;
+        private readonly Label _lblBilgi, _lblKart;
+        private readonly ComboBox _cmbKartBlok;
+        private const string OrtakBlok = "Ortak (tüm proje)";
         private readonly Dictionary<string, TextBox> _alan = new Dictionary<string, TextBox>();
         private List<MimariKapak> _kapaklar = new List<MimariKapak>();
         private bool _yukleniyor;
@@ -31,7 +33,7 @@ namespace ST4Yardimci
         private static readonly Color DosyaAdiRenk = Color.FromArgb(0, 140, 40);
 
         /// <param name="hatirlandi">Değerler bu çizimin kaydından geldi: dolu proje alanları kırmızı gösterilir (mimari proje yeniden okununca normale döner).</param>
-        public KapakForm(KapakVeri veri, string sonDwg, string cizimKlasoru, string pdfKlasoru = null, bool hatirlandi = false)
+        public KapakForm(KapakVeri veri, string sonDwg, string cizimKlasoru, string pdfKlasoru = null, bool hatirlandi = false, string kartBilgi = null)
         {
             Veri = veri ?? new KapakVeri();
             _cizimKlasoru = cizimKlasoru;
@@ -63,6 +65,18 @@ namespace ST4Yardimci
             Controls.Add(_cmbKapak);
             _lblBilgi = new Label { Location = new Point(sag, y + 4), Size = new Size(kolon, 20), ForeColor = Color.DimGray };
             Controls.Add(_lblBilgi);
+            y += 30;
+
+            // proje kartı (Proje Paneli'nde kaydedilen PROJE.json): kart ve blok seçilince kayıtlı bilgiler forma gelir
+            Controls.Add(new Label { Text = "Proje kartı (Panel)", Location = new Point(sol, y + 4), AutoSize = true });
+            _cmbKartBlok = new ComboBox { Location = new Point(sol + 110, y), Size = new Size(264, 24), DropDownStyle = ComboBoxStyle.DropDownList, Enabled = false };
+            _cmbKartBlok.SelectedIndexChanged += (s, e) => { if (!_yukleniyor) KartBlokUygula(); };
+            Controls.Add(_cmbKartBlok);
+            var btnKart = new Button { Text = "Proje seç…", Location = new Point(sag, y - 1), Size = new Size(96, 26) };
+            btnKart.Click += (s, e) => KartSec();
+            Controls.Add(btnKart);
+            _lblKart = new Label { Location = new Point(sag + 102, y + 4), Size = new Size(kolon - 102, 20), ForeColor = Color.DimGray, AutoEllipsis = true };
+            Controls.Add(_lblKart);
             y += 34;
 
             // başlık / ölçek
@@ -173,6 +187,8 @@ namespace ST4Yardimci
             Goster();
             _txtDwg.Text = !string.IsNullOrEmpty(sonDwg) && File.Exists(sonDwg) ? sonDwg : "";
             _lblBilgi.Text = "Mimari projeyi seçin; okunamayan alanları elle doldurun.";
+            if (kartBilgi != null) _lblBilgi.Text = kartBilgi + (_txtDwg.Text.Length > 0 ? "" : " Mimari projeyi seçebilirsiniz.");
+            KartGoster();
 
             // Elle değiştirilen alan normal renge döner (artık kullanıcının girdisi).
             foreach (TextBox t in _alan.Values)
@@ -249,9 +265,75 @@ namespace ST4Yardimci
             }
         }
 
+        /// <summary>Kart satırını günceller: kart yolu ve blok listesi (seçili blok işaretli).</summary>
+        private void KartGoster()
+        {
+            _yukleniyor = true;
+            _cmbKartBlok.Items.Clear();
+            if (KapakKart.Var)
+            {
+                _cmbKartBlok.Items.Add(OrtakBlok);
+                foreach (string b in KapakKart.Bloklar()) _cmbKartBlok.Items.Add(b);
+                int i = KapakKart.Blok == null ? 0 : _cmbKartBlok.Items.IndexOf(KapakKart.Blok);
+                _cmbKartBlok.SelectedIndex = Math.Max(0, i);
+                _cmbKartBlok.Enabled = _cmbKartBlok.Items.Count > 1;
+                _lblKart.Text = KapakKart.KartYolu;
+            }
+            else
+            {
+                _cmbKartBlok.Enabled = false;
+                _lblKart.Text = "Kart yok — \"Proje seç…\" ya da mimari projeyi seçin";
+            }
+            _yukleniyor = false;
+        }
+
+        /// <summary>PROJE.json elle seçilir; kayıtlı bilgiler forma gelir (bloklu işte blok sorulur).</summary>
+        private void KartSec()
+        {
+            using (var d = new FolderBrowserDialog { Description = "Proje klasörü (Proje Paneli'nde açılan, PROJE.json olan klasör)", ShowNewFolderButton = false })
+            {
+#if AUTOCAD2027
+                d.UseDescriptionForTitle = true;
+#endif
+                string klasor = KapakKart.Var ? Path.GetDirectoryName(KapakKart.KartYolu) : MimariDwg.Length > 0 ? Path.GetDirectoryName(MimariDwg) : _cizimKlasoru;
+                if (!string.IsNullOrEmpty(klasor) && Directory.Exists(klasor)) d.SelectedPath = klasor;
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                if (!KapakKart.KartAc(d.SelectedPath))
+                {
+                    _lblBilgi.Text = "Bu klasörde proje kartı yok; önce Proje Paneli'nde açın.";
+                    return;
+                }
+            }
+            KartGoster();
+            if (KapakKart.Bloklar().Count > 0 && KapakKart.Blok == null)
+            {
+                _lblBilgi.Text = "Kartta " + KapakKart.Bloklar().Count + " blok var; listeden bloğu seçin.";
+                _cmbKartBlok.DroppedDown = true;
+                return;
+            }
+            KartBlokUygula();
+        }
+
+        /// <summary>Kart bloğu seçildi: o bloğun (yoksa ortak) kayıtlı bilgileri formdakinin önüne geçer.</summary>
+        private void KartBlokUygula()
+        {
+            if (!KapakKart.Var) return;
+            string b = _cmbKartBlok.SelectedItem as string;
+            KapakKart.BlokSec(b == OrtakBlok ? null : b);
+            Topla();
+            if (KapakKart.Blok == null && KapakKart.BlokEsle(Veri.Blok) != null) Veri.Blok = "";   // ortak seçildi: başka bloğun adı kalmasın
+            int n = KapakKart.KarttanAl(Veri);
+            Goster();
+            RenkleriSifirla();
+            _lblBilgi.Text = n > 0 ? n + " alan proje kartından alındı" + (KapakKart.Blok != null ? " (" + KapakKart.Blok + ")." : ".")
+                                   : "Kart bilgileri formla aynı.";
+        }
+
         private void DwgOku(string yol)
         {
             _txtDwg.Text = yol;
+            // Çizimin klasöründe kart yoksa (kaydedilmemiş çizim, başka klasör) mimari projenin kartı kullanılır.
+            if (!KapakKart.Var && KapakKart.KartAc(yol)) KartGoster();
             _kapaklar = new List<MimariKapak>();
             try
             {
@@ -316,11 +398,16 @@ namespace ST4Yardimci
             Topla();
             KapakRunner.ProjeyiTemizle(Veri); // okunamayan alan boş kalsın (önceki projeden değer taşınmaz)
             bool sahipDosyadan = KapakRunner.Uygula(Veri, k, MimariDwg);
+            // Kapağın bloğu kartta varsa o blok seçilir; adsız kapakta karttaki seçim korunur.
+            string kb = KapakKart.BlokEsle(Veri.Blok);
+            if (kb != null && kb != KapakKart.Blok) { KapakKart.BlokSec(kb); KartGoster(); }
+            int karttan = KapakKart.BoslariDoldur(Veri); // mimari kapakta olmayan (yapı denetim, yapı sınıfı…) karttan tamamlanır
             Goster();
             RenkleriSifirla();
             int dolu = k.Alan.Count;
             _lblBilgi.Text = dolu == 0 ? "Kapak bilgisi bulunamadı; alanları elle doldurun."
                 : (_kapaklar.Count > 1 ? _kapaklar.Count + " kapak bulundu. " : "") + dolu + " alan mimari kapaktan okundu.";
+            if (karttan > 0) _lblBilgi.Text += " " + karttan + " alan karttan.";
             if (sahipDosyadan)
             {
                 // Proje sahibi kapakta yoktu, mimari DWG dosya adından alındı: yeşil (kontrol edin; elle değişince normal renk)

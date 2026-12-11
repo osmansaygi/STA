@@ -1,0 +1,153 @@
+OKUNDU: kot işaretleri: 0.00, 10.00 → 1 m = 100 birim
+OKUNDU: plan: kolonlar SZ-05 – SZ-07 (120/60), net açıklık 9,003 m, kolon 1,20 × 0,60 m
+OKUNDU: kesit: kolon kesitte 0,60 m, markiz sola doğru
+OKUNDU: örme kirişler: alt 3,000, üst 4,905 kotunda, 50 × 30 cm, ön yüz kolon dış yüzünden -5 cm
+OKUNDU: cephe: 0,00 – 10,00 kotları arasında, kolon dış yüzünden 9,3–18,6 cm dışarıda
+OKUNDU: konsol: üst kot 3,250, kök 250 mm, uç 125 mm, uç kolon dış yüzünden 3,100 m, eğim başlangıcı 2,220 m, başlık 20 mm, 4 gövde deliği Ø140
+OKUNDU: cam taşıyıcıları: 3 sıra, y = 0.735 / 1.810 / 2.885 m, 100×20 mm
+OKUNDU: gergi: alt uç y 1,975 m / kot 3,412, üst uç y -0,050 m / kot 5,085
+OKUNDU: mimari: 7 konsol, x = 1.35 2.40 3.45 4.50 5.55 6.60 7.65 m; cam x -0,17 – 9,17 m
+Geometri: L 9.003 | kolon 1.20x0.60 SZ-05/SZ-07 | kirişler alt 3.000 üst 4.905 | H 0.30 W 0.50 ön yüz -0.050
+Konsol: x = 1.350 2.400 3.450 4.500 5.550 6.600 7.650 | Lk 3.150 üst 3.250 kök 250 uç 125 eğim s 2.270 | delik Ø140 s = 0.770 1.270 1.770 2.270
+Gergi: s 2.025 alt kot 3.412 üst kot 5.085 | cam x -0.170–9.170 y 0.320–3.300 alt 3.375 | aşık y 0.735 1.810 2.885 z 3.315
+Cephe: y 0.140 0.00–10.00 | mesnetler 0,00 m: -1,40 m, 3,12 m: -1,78 m, 5,06 m: -4,81 m, 10,00 m: -2,02 m | c alt -1.777 üst -4.807 m
+Yük: Sk0 1.40 ×1.10 = 1.54 | μw 1.36 ls 13.25 h 6.63 | qp markiz 0.628 cephe 0.838 | G çelik 43.68 cam 17.26 kN, cam alanı 27.83 m²
+Yük toplamları: G -60.94 | Sk -55.48 | Sb -20.87 | Wm+ -14.97 | Wm− 15.34 | Wc+ -54.61 | Wc− 69.50 | Ex 30.47 | Ey 48.25 | Ez -18.28
+Model: 251 düğüm, 274 eleman; 71 dayanım + 6 servis kombinasyonu; 130 ms
+   denge G: ΣF (0.000, 0.000, -60.936) + ΣR (-0.000, -0.000, 60.936)
+   denge Sk: ΣF (0.000, 0.000, -55.479) + ΣR (-0.000, -0.000, 55.479)
+   denge Sb: ΣF (0.000, 0.000, -20.875) + ΣR (-0.000, -0.000, 20.875)
+   denge Wm+: ΣF (0.000, 0.000, -14.966) + ΣR (-0.000, -0.000, 14.966)
+   denge Wm−: ΣF (0.000, 0.000, 15.338) + ΣR (0.000, 0.000, -15.338)
+   denge Wc+: ΣF (0.000, -54.607, 0.000) + ΣR (0.000, 54.607, 0.000)
+   denge Wc−: ΣF (0.000, 69.500, 0.000) + ΣR (-0.000, -69.500, -0.000)
+   denge Ex: ΣF (30.468, 0.000, 0.000) + ΣR (-30.468, -0.000, 0.000)
+   denge Ey: ΣF (0.000, 48.250, 0.000) + ΣR (-0.000, -48.250, 0.000)
+   denge Ez: ΣF (0.000, 0.000, -18.281) + ΣR (-0.000, -0.000, 18.281)
+Sehim: alt z 27.1 y 3.7 | üst z 28.4 y 3.8 | konsol 12.1 | aşık 2.1 mm
+GergiUc alt: e (-0.771,0.637) W (2.171,3.250) A (1.948,3.435) B (1.871,3.498) levha (1.885,3.250) (2.211,3.250) (1.913,3.573) (1.805,3.442) (1.885,3.390)
+GergiUc üst: e (-0.771,0.637) W (-0.050,5.085) A (-0.010,5.052) B (0.067,4.988) levha (-0.050,4.913) (-0.050,5.125) (0.133,5.044) (0.025,4.913)
+Gergi: çekme 74.99 (Y4) basınç -0.92 (Y21) kN
+Mesnet: PL 520×500×12, 6 M16 (hef 160), ankraj aralığı 200 mm, kenara 200 mm
+   Alt kiriş – SZ-05 (sol) (G+Sk): N -0.00 Vy 40.68 Vz 16.12 Mx 2.972
+   Alt kiriş – SZ-07 (sağ) (G+Sk): N 0.00 Vy 40.65 Vz 16.12 Mx 2.971
+   Üst kiriş – SZ-05 (sol) (G+Sk): N 0.00 Vy -40.68 Vz 42.10 Mx 8.423
+   Üst kiriş – SZ-07 (sağ) (G+Sk): N 0.00 Vy -40.65 Vz 42.08 Mx 8.416
+[Alt kiriş (HEB, gövde yatay)] HEB240 (gövde yatay) oran=0,902 YETERLİ
+    Eksenel kuvvet + iki eksenli eğilme etkileşimi (ÇYTHYE 11.1): 0,797 / 1  (Y3) → 0,797
+    Düşey kesme Vu ≤ φVn: 23,44 / 1035,504 kN (Y3) → 0,023
+    Yatay kesme Vu ≤ φVn: 69,853 / 304,56 kN (Y3) → 0,229
+    Burulma Tu ≤ φTn (açık kesit, yalnız St. Venant — tutucu): 1,47 / 7,666 kN·m (Y3) → 0,192
+    Düşey sehim δz ≤ L/300: 27,068 / 30,01 mm (S1) → 0,902
+    Yatay sehim (cephe rüzgârı) δy ≤ L/300: 3,683 / 30,01 mm (S1) → 0,123
+    N=-0 Mx=30,858 My=93,582 phiPn=754,067 phiMnx=105,412 phiMny=185,577 KL=9003,06 KLr=147,991 Nmax=110,522 Nmin=-21,881 adet=1 Lb=9003,06
+    not: Kesit sınıfı: kompakt. Yanal burulmalı burkulma boyu Lb = 9,00 m (açıklığın tamamı). Gövde yatay: düşey yük zayıf eksende, cephe rüzgârı ve gergi çekmesi güçlü eksende taşınır.
+    not: Belirleyici kesit: x = 7,88 m
+[Üst kiriş (HEB, gövde yatay)] HEB450 (gövde yatay) oran=0,947 YETERLİ
+    Eksenel kuvvet + iki eksenli eğilme etkileşimi (ÇYTHYE 11.1): 0,633 / 1  (Y4) → 0,633
+    Düşey kesme Vu ≤ φVn: 62,778 / 1979,64 kN (Y4) → 0,032
+    Yatay kesme Vu ≤ φVn: 83,534 / 799,47 kN (Y4) → 0,104
+    Burulma Tu ≤ φTn (açık kesit, yalnız St. Venant — tutucu): 11,862 / 21,5 kN·m (Y4) → 0,552
+    Burulmalı birleşik etki (ÇYTHYE 11.3): 0,947 / 1  (Y4) → 0,947
+    Düşey sehim δz ≤ L/300: 28,372 / 30,01 mm (S1) → 0,945
+    Yatay sehim (cephe rüzgârı) δy ≤ L/300: 3,835 / 30,01 mm (S1) → 0,128
+    N=-0 Mx=107,709 My=148,714 phiPn=2175,18 phiMnx=253,377 phiMny=716,259 KL=9003,06 KLr=122,788 Nmax=8,279 Nmin=-8,279 adet=1 Lb=9003,06
+    not: Kesit sınıfı: kompakt. Yanal burulmalı burkulma boyu Lb = 9,00 m (açıklığın tamamı). Gövde yatay: düşey yük zayıf eksende, cephe rüzgârı ve gergi çekmesi güçlü eksende taşınır.
+    not: Belirleyici kesit: x = 4,24 m
+[Markiz konsolu (kaynaklı I, değişken yükseklik)] I 250…125x160x8x12 oran=0,933 YETERLİ
+    Eğilme + eksenel kuvvet etkileşimi (ÇYTHYE 11.1): 0,854 / 1  (Y3) → 0,854
+    Kesme Vu ≤ φVn: 19,025 / 157,904 kN (Y3) → 0,120
+    Gövde boşluğunda M – V etkileşimi (M/φMn,net)³ + (V/φVn,net)³ ≤ 1: 0,015 / 1  (Y3) → 0,015
+    Gövde boşluğu çapı d ≤ 0,6·h (yerel): 140 / 150 mm (—) → 0,933
+    Boşluklar arası dolu gövde ≥ d: 140 / 360 mm (—) → 0,389
+    Konsol uç sehimi (konsol + gergi; kiriş sehimleri hariç) δ ≤ Lk/150: 12,08 / 21 mm (S1) → 0,575
+    Başlık genişliği / kalınlığı b/2tf ≤ 0,95√(kc·E/FL) (narin olmamalı): 6,667 / 28,878  (—) → 0,231
+    M=0,048 N=-99,264 phiMn=117,675 phiPn=1037,755 h=250 s=0 Lp=1956,576 Lr=7251,572 Lb=2025 V=19,025 Mdel=18,391 Vdel=23,922 pmNet=109,961 pvNet=111,672 sdel=0,77 uctoplam=51,583 adet=7 A_kok=5648 Ix_kok=62119770,667 A_uc=4648 Ix_uc=12991187,333
+    not: Kesit sınıfı (belirleyici kesitte): kompakt
+    not: Markiz ucunun toplam düşey yer değiştirmesi (kiriş sehimleri dahil, servis): 51,6 mm.
+[Gergi] Boru Ø48.3x3.2 oran=0,822 YETERLİ
+    Çekme Nu ≤ φ·Fy·Ag: 74,991 / 95,893 kN (Y4) → 0,782
+    Basınç Nu ≤ φ·Pn (K = 1, uçlar mafsallı): 0,924 / 26,158 kN (Y21) → 0,035
+    Narinlik KL/r ≤ 200: 164,33 / 200  (—) → 0,822
+    Nc=74,991 Nb=-0,924 L=2626,878 phiPn=26,158 KLr=164,33 A=453,395
+[Cam taşıyıcı aşık] R120x8 oran=0,984 YETERLİ
+    Eğilme Mu/φMn (iki eksen): 0,984 / 1  (Y3) → 0,984
+    Kesme Vu ≤ φVn: 23,338 / 194,918 kN (Y3) → 0,120
+    Sehim (konsollara göre) δ ≤ L/200; uçta 2·Lu/200: 2,076 / 3,04 mm (S1) → 0,683
+    M=14,965 phiMn=29,139 uc=1,52
+[Konsol – kiriş bağlantısı (mafsallı: kirişe kaynaklı lama + bulon)] PL 95×200×15, 3 M20 8.8 oran=0,973 YETERLİ
+    Bulon kesmesi (V, N ve V·e etkisinde en zorlanan bulon) ≤ φ·Fnv·Ab: 46,455 / 84,823 kN (Y3) → 0,548
+    Ezilme (konsol gövdesi / lama, t = 8) ≤ φ·2,4·d·t·Fu: 46,455 / 103,68 kN (Y3) → 0,448
+    Lama brüt kesme akması V ≤ 1,0·0,6·Fy·h·t: 24,217 / 423 kN (Y3) → 0,057
+    Lama net kesme kopması V ≤ 0,75·0,6·Fu·(h − n·d0)·t: 24,217 / 325,62 kN (Y3) → 0,074
+    Lama eğilmesi V·e ≤ 0,90·Fy·t·h²/4: 1,211 / 31,725 kN·m (Y3) → 0,038
+    Konsol gövdesi net kesme (bulon hattı) V ≤ 0,75·0,6·Fu·(hw − n·d0)·tw: 24,217 / 207,36 kN (Y3) → 0,117
+    Lama – kiriş kaynağı (iki yanlı a = 7, boy 200) f ≤ φ·0,6·FEXX·a: 344,336 / 1323 N/mm (Y3) → 0,260
+    Bulon aralığı ≥ 3d: 60 / 65 mm (—) → 0,923
+    Lama yüksekliği konsol gövdesine sığar: 220 / 226 mm (—) → 0,973
+    z=0,05 af=0 aw=7 ag=4 n=3 p=65 e=50 hp=200 bp=95 N=99,264 V=24,217
+    not: Mafsallı bağlantı: konsol kökünde moment aktarılmaz; konsol gergiyle taşınır, kirişe yalnız kesme ve eksenel kuvvet geçer. Bulon dışmerkezliği e = 50 mm. Konsol alın ucunda kirişle 10 mm boşluk bırakılır.
+[Gergi alt ucu (konsol üst başlığı)] PL12 levha, taban 326 mm, bindirme 100 mm oran=0,763 YETERLİ
+    Boru – levha kaynağı (4 dikiş × 100 mm, a = 3) N ≤ φ·0,6·FEXX·a·L: 74,991 / 226,8 kN (Y4) → 0,331
+    Yarık boruda net kesit kopması N ≤ 0,75·Fu·U·An (U = 1,00, AISC D3.1): 74,991 / 98,225 kN (Y4) → 0,763
+    Bindirme boyu L ≥ 1,3·D (U = 1,0) ve L ≥ D (kaynak boyu): 62,79 / 100 mm (—) → 0,628
+    Levha akma, Whitmore genişliği 170 mm: N ≤ 0,90·Fy·w·t: 74,991 / 431,46 kN (Y4) → 0,174
+    Levhada blok kopma (dikişler boyunca kesme + uçta çekme) N ≤ φRn: 74,991 / 410,292 kN (Y4) → 0,183
+    Levha basınç burkulması (serbest boy 290 mm, K = 1,2): 0,924 / 261,096 kN (Y21) → 0,004
+    Serbest kenar 440 mm > 0,75·√(E/Fy)·t: kenar berkitmesi PL60×8, b/t ≤ 0,56·√(E/Fy): 7,5 / 16,337  (—) → 0,459
+    Levha – konsol üst başlığı kaynağı (iki yanlı a = 8, 326 mm, dışmerkezlik 123 mm) f ≤ φ·0,6·FEXX·a: 254,965 / 1512 N/mm (Y4) → 0,169
+    Konsol gövdesi yerel akma (ÇYTHYE 10.2 / AISC J10.2) Rn = Fy·tw·(5k + lb): 47,768 / 763,468 kN (Y4) → 0,063
+    Konsol gövdesi buruşma (AISC J10.3): 47,768 / 1009,208 kN (Y4) → 0,047
+    Gergi altında konsol berkitmesi 2 × PL66×8 (gövdenin iki yanı) ezilme Nz ≤ 0,75·1,8·Fy·Apb: 47,768 / 258,876 kN (Y4) → 0,185
+    bst=66 tst=8 w=170 lw=100 N=74,991 aB=3 aL=8 Lb=326,1 e=123,05 serbest=289,829 U=1
+    not: Cam, bağlantı levhasının geçtiği yerde derzli / delikli kesilir (cam firması); levha cam üstünden 39 mm yukarıda biter, boru ucu camdan uzaktadır.
+    not: Bağlantı levhası y = 1,810 m'deki aşığın üstünden çentikli geçer (aşığa 15 mm boşluk).
+[Gergi üst ucu (üst kiriş ön yüzü)] PL12 levha, taban 212 mm, bindirme 100 mm oran=0,763 YETERLİ
+    Boru – levha kaynağı (4 dikiş × 100 mm, a = 3) N ≤ φ·0,6·FEXX·a·L: 74,991 / 226,8 kN (Y4) → 0,331
+    Yarık boruda net kesit kopması N ≤ 0,75·Fu·U·An (U = 1,00, AISC D3.1): 74,991 / 98,225 kN (Y4) → 0,763
+    Bindirme boyu L ≥ 1,3·D (U = 1,0) ve L ≥ D (kaynak boyu): 62,79 / 100 mm (—) → 0,628
+    Levha akma, Whitmore genişliği 170 mm: N ≤ 0,90·Fy·w·t: 74,991 / 431,46 kN (Y4) → 0,174
+    Levhada blok kopma (dikişler boyunca kesme + uçta çekme) N ≤ φRn: 74,991 / 410,292 kN (Y4) → 0,183
+    Levha basınç burkulması (serbest boy 52 mm, K = 1,2): 0,924 / 424,438 kN (Y21) → 0,002
+    Levha serbest kenarı Lfg / t ≤ 0,75·√(E/Fy) (Lfg = 200 mm): 16,694 / 21,88  (—) → 0,763
+    Levha – kiriş ön yüzü kaynağı (iki yanlı a = 8, 212 mm, dışmerkezlik 66 mm) f ≤ φ·0,6·FEXX·a: 406,745 / 1512 N/mm (Y4) → 0,269
+    Kiriş ön yüzünde yerel eğilme (AISC J10.1, t = 26) φ·6,25·Fy·t²: 57,809 / 1787,175 kN (Y4) → 0,032
+    w=170 lw=100 N=74,991 aB=3 aL=8 Lb=212,147 e=66,073 serbest=52,386 U=1
+[Kiriş – mesnet levhası kaynakları] Alt: mesnet a = 7 mm; Üst: mesnet a = 9,5 mm oran=0,058 YETERLİ
+    Alt kiriş – mesnet levhası çevre kaynağı (a = 7) f ≤ φ·0,6·FEXX·a: 66,963 / 1323 N/mm (Y3) → 0,051
+    Üst kiriş – mesnet levhası çevre kaynağı (a = 9,5) f ≤ φ·0,6·FEXX·a: 104,932 / 1795,5 N/mm (Y4) → 0,058
+    aB0=7 aB1=9,5
+[Kiriş mesnetleri (kolon yüzüne levha + kimyasal ankraj)] PL 520×500×12, 6 M16 (hef 160) oran=0,998 YETERLİ
+    Ankraj çeliği – çekme T ≤ φFnt·Ab: 10,808 / 56,549 kN (Y49) → 0,191
+    Ankraj çeliği – kesme V ≤ φFnv·Ab: 27,138 / 33,929 kN (Y4) → 0,800
+    Ankraj çeliği – çekme + kesme (ÇYTHYE 13.3.7): 0,191 / 1  (Y49) → 0,191
+    Beton koni kopması ΣN ≤ φNcbg (ACI 17.6.2, kenar etkili): 0,482 / 1  (Y49) → 0,482
+    Aderans ΣN ≤ φNag (ACI 17.6.5): 0,418 / 1  (Y49) → 0,418
+    Kolon kenarına doğru kesme kopması (ACI 17.7.2, yakın / uzak sütun): 0,797 / 1  (Y4) → 0,797
+    Kenara paralel (düşey) kesme kopması (ACI 17.7.2.1c): 0,201 / 1  (Y4) → 0,201
+    Kaldıraçlı kopma V ≤ φVcpg (ACI 17.7.3): 0,468 / 1  (Y4) → 0,468
+    Beton çekme + kesme etkileşimi (ACI 17.8): 0,998 / 1  (Y4) → 0,998
+    Levha eğilmesi (ankraj çekmesi, konsol kolu): 0,757 / 1,32 kN·m (Y49) → 0,573
+    Kolon kenarına uzaklık ca ≥ 6d (ACI 17.9.2): 96 / 200 mm (—) → 0,480
+    Ankraj aralığı ≥ 6d: 96 / 100 mm (—) → 0,960
+    Gömme derinliği 4d ≤ hef ≤ 20d: 64 / 160 mm (—) → 0,400
+    Levha kolon yüzüne sığar B ≤ kolon genişliği: 520 / 600 mm (—) → 0,867
+    ca=200 caFar=400 Nb=70,835 Ncbg=161,223 ANc=552000 ANco=230400 psiEd=0,95 cNa=153,554 Nba=56,297 Nag=185,92 Vyak=89,172 Vuzak=198,862 Vcp=322,447 T=10,808 V=27,138 Ngrup=50,558 Vy=110,993 Vz=75,297 hef=160 tau=7 fck=25 ha=1200 ec=70
+UYARI: Seçilen aşık (R120x8) çizimdeki cam altı ile konsol üstü arasına sığmıyor; cam 25 mm yükseltildi.
+DWG: output/celik-markiz/MARKIZ_ornek.dwg
+Metraj: çelik 4299 kg
+   AK1: Alt kiriş HEB240 (gövde yatay) × 1, boy 9003 mm, 749,1 kg
+   ÜK1: Üst kiriş HEB450 (gövde yatay) × 1, boy 9003 mm, 1540,7 kg
+   K1: Markiz konsolu I250…125×160×8×12 (kaynaklı) × 7, boy 3120 mm, 920,0 kg
+   A1: Cam taşıyıcı aşık R120x8 × 3, boy 9340 mm, 739,8 kg
+   G1: Gergi borusu Ø48.3x3.2 × 7, boy 2567 mm, 64,0 kg
+   LV1: Kiriş mesnet levhası PL520×500×12 × 4, boy 0 mm, 98,0 kg
+   LV2: Konsol lamaları PL95×200×15 × 7, boy 0 mm, 15,7 kg
+   LV6: Berkitme levhası (alt kiriş, konsol hizası) PL206×115×10 × 14, boy 0 mm, 26,0 kg
+   LV7: Berkitme levhası (üst kiriş, gergi hizası) PL398×143×10 × 14, boy 0 mm, 62,5 kg
+   LV4a: Gergi alt bağlantı levhası PL12 çokgen (406×323 dış ölçü, ayrı detay) × 7, boy 0 mm, 41,4 kg
+   LV4b: Gergi üst bağlantı levhası PL12 çokgen (183×212 dış ölçü, ayrı detay) × 7, boy 0 mm, 16,0 kg
+   LV8: Konsol gövde berkitmesi (gergi altı) PL66×226×8 × 14, boy 0 mm, 13,1 kg
+   LV9: Gergi borusu uç kapağı PL48×48×5 × 14, boy 0 mm, 1,3 kg
+   LV10a: Gergi levhası kenar berkitmesi (alt uç) PL60×440×8 × 7, boy 0 mm, 11,6 kg
+PDF: output/celik-markiz/MARKIZ_ornek.pdf

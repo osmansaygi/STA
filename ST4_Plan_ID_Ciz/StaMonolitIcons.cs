@@ -111,6 +111,12 @@ namespace ST4PlanIdCiz
                         TryLoadExtra("RADYELEGANTKARSILASTIRMA", "ST4PlanIdCiz.Icons.radye_legant_karsilastirma_monolit.png");
                         TryLoadExtra("RADYEILAVEZARF", "ST4PlanIdCiz.Icons.radye_ilave_zarf_monolit.png");
                         TryLoadExtra("KIRISCIZ", "ST4PlanIdCiz.Icons.kiris_ciz_monolit.png");
+                        TryLoadExtra("GPRDUZELT", "ST4PlanIdCiz.Icons.gpr_duzelt_monolit.png");
+                        TryLoadExtra("GPRDOSEMEDEGISTIR", "ST4PlanIdCiz.Icons.gpr_doseme_degistir_monolit.png");
+                        TryLoadExtra("KALIPISKELEMETRAJ", "ST4PlanIdCiz.Icons.kalip_iskele_metraj_monolit.png");
+                        TryLoadExtra("KALIPISKELESI", "ST4PlanIdCiz.Icons.kalip_iskelesi_monolit.png");
+                        TryLoadExtra("CEPHEISKELESI", "ST4PlanIdCiz.Icons.cephe_iskelesi_monolit.png");
+                        TryLoadExtra("GENELMETRAJ", "ST4PlanIdCiz.Icons.genel_metraj_monolit.png");
                     }
                     catch { /* Embedded classic icons remain available as the fallback. */ }
                 }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage
+  SchemaVersion="1.0"
+  AutodeskProduct="AutoCAD"
+  ProductType="Application"
+  Name="ST4_GUNCEL_2027"
+  Description="ST4 Plan ID + Yardimci GUNCEL_2027 otomatik yukleyici"
+  AppVersion="2026.10.23.1"
+  FriendlyVersion="2026.10.23.1"
+  ProductCode="{5C2E8A41-7D3B-4F96-A1E2-3B7C9D0E6F14}"
+  UpgradeCode="{9A1D4E72-2B6C-4E8F-B3A5-7C1E0F2D9B36}">
+
+  <CompanyDetails Name="ST4" Url="" Email="" />
+
+  <!-- Yalniz AutoCAD 2027 (R26.0): GUNCEL_2027 DLL'leri net10; eski surumlerde yuklenmemeli. -->
+  <Components Description="ST4 GUNCEL 2027 yukleyici">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R26.0" SeriesMax="R26.0" />
+    <ComponentEntry
+      AppName="ST4_GUNCEL_2027"
+      ModuleName="./Contents/ST4_Guncel_Yukle.lsp"
+      AppDescription="NETLOAD\GUNCEL_2027 son Plan ID ve Yardimci"
+      LoadOnAutoCADStartup="True"
+      PerDocument="True" />
+  </Components>
+</ApplicationPackage>

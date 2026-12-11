@@ -1,0 +1,92 @@
+Hesap süresi 334 ms
+Basit kiriş: δ = 0,013333 (0,013333), M = 10,000 (10), mesnet 5,000 (5)
+Konsol: δy = 0,045000 (0,045), φx = 0,012000 (0,012), ankastre M = 15,000 (15)
+Basit kiriş frekansı: 9,8175 Hz (9,8175)
+Eğik kiriş: Rz = 6,000 + 6,000 (6 + 6), Rx = -0,000 (0), M orta = 12,000 (12), N alt = -3,600 (−3,6)
+Birim 0,01 | rıht 28 × 16,67 cm | yol 9,30 m | alan 14,88 m²
+  Kol 1: rıht 1–13, 12 basamak × 30,0 cm, genişlik 160 cm, kot 0,333 → 2,500, eğim 31,0°
+  Kol 2: rıht 14–28, 14 basamak × 30,0 cm, genişlik 160 cm, kot 2,500 → 5,000, eğim 30,8°
+  Sahanlık 1: kot 2,500, alan 2,400 m², köşe (4,20,1,60) (4,20,0,00) (5,70,0,00) (5,70,1,60)
+Düğüm 122, eleman 146, hat 2, kolon 0
+  K1: (9,30,1,55)→(0,00,1,55) boy 10,765 m, ana düğüm: (9,15,1,55) z0,483 (8,85,1,55) z0,650 (8,55,1,55) z0,817 (8,25,1,55) z0,983 (7,95,1,55) z1,150 (7,65,1,55) z1,317 (7,35,1,55) z1,483 (7,05,1,55) z1,650 (6,75,1,55) z1,817 (6,45,1,55) z1,983 (6,15,1,55) z2,150 (5,85,1,55) z2,317 (5,70,1,55) z2,400 (4,50,1,55) z2,400 (4,05,1,55) z2,650 (3,75,1,55) z2,817 (3,45,1,55) z2,983 (3,15,1,55) z3,150 (2,85,1,55) z3,317 (2,55,1,55) z3,483 (2,25,1,55) z3,650 (1,95,1,55) z3,817 (1,65,1,55) z3,983 (1,35,1,55) z4,150 (1,05,1,55) z4,317 (0,75,1,55) z4,483 (0,45,1,55) z4,650 (0,15,1,55) z4,817 (0,09,1,55) z4,850 (0,00,1,55) z4,850[Betonarme]; G 17,43 Q 37,20 kN
+  K2: (9,30,0,05)→(0,00,0,05) boy 10,765 m, ana düğüm: (9,15,0,05) z0,483 (8,85,0,05) z0,650 (8,55,0,05) z0,817 (8,25,0,05) z0,983 (7,95,0,05) z1,150 (7,65,0,05) z1,317 (7,35,0,05) z1,483 (7,05,0,05) z1,650 (6,75,0,05) z1,817 (6,45,0,05) z1,983 (6,15,0,05) z2,150 (5,85,0,05) z2,317 (5,70,0,05) z2,400 (4,50,0,05) z2,400 (4,05,0,05) z2,650 (3,75,0,05) z2,817 (3,45,0,05) z2,983 (3,15,0,05) z3,150 (2,85,0,05) z3,317 (2,55,0,05) z3,483 (2,25,0,05) z3,650 (1,95,0,05) z3,817 (1,65,0,05) z3,983 (1,35,0,05) z4,150 (1,05,0,05) z4,317 (0,75,0,05) z4,483 (0,45,0,05) z4,650 (0,15,0,05) z4,817 (0,09,0,05) z4,850 (0,00,0,05) z4,850[Betonarme]; G 17,43 Q 37,20 kN
+Yük toplamları (kN): öz ağırlık 12,03, basamak 9,05 (0,608 kN/m²), kaplama 19,63, korkuluk 6,17, hareketli 74,40
+Tepki toplamı: G 46,881 (yük 46,881), Q 74,400 (yük 74,400)
+  M2 Betonarme (0,00,0,05,4,85): G[26,40 -0,00 -2,50] Q[42,84 0,23 -4,41] N 18,71…100,22 V 10,06 M 0,00
+  A2 Döşeme (9,15,0,05,0,00): G[-26,40 0,00 25,94] Q[-42,84 0,27 41,61] N 21,66…97,70 V 100,22 M 0,00
+  M1 Betonarme (0,00,1,55,4,85): G[26,40 -0,00 -2,50] Q[42,84 -0,23 -4,41] N 18,71…100,22 V 10,06 M 0,00
+  A1 Döşeme (9,15,1,55,0,00): G[-26,40 0,00 25,94] Q[-42,84 -0,27 41,61] N 21,66…97,70 V 100,22 M 0,00
+Frekans 3,21 Hz | en büyük sehim 35,60 mm (K2)
+[K1 limon] RH300x100x10 oran=0,992 YETERLİ
+    Eğilme + eksenel kuvvet etkileşimi (ÇYTHYE 11.1): 0,819 / 1  (Y2) → 0,819
+    Kesme (düşey) Vu ≤ φVn: 100,218 / 685,26 kN (Y2) → 0,146
+    Kesme (yatay) Vu ≤ φVn: 2,258 / 177,66 kN (Y6) → 0,013
+    Burulma Tu ≤ φTn: 1,567 / 65,752 kN·m (Y5) → 0,024
+    Narinlik KL/r ≤ 200: 29,216 / 200  (—) → 0,146
+    Sehim (G+Q) δ ≤ L/300: 35,605 / 35,883 mm (S1) → 0,992
+    Sehim (Q) δ ≤ L/360: 22,036 / 29,902 mm (S2) → 0,737
+    Yanak yüksekliği H/cosα ≥ pay + rıht + basamak + 20: 266,667 / 343,188 mm (—) → 0,777
+    N=-112,858 Mx=104,103 My=0,12 phiMnx=133,476 phiMny=60,33 phiPn=1523,08 Lb=343,188 Lp=0 Lr=0 KL=514,782 KLr=12,533 etTip=2 Lref=10,765
+[K2 limon] RH300x100x10 oran=0,992 YETERLİ
+    Eğilme + eksenel kuvvet etkileşimi (ÇYTHYE 11.1): 0,819 / 1  (Y2) → 0,819
+    Kesme (düşey) Vu ≤ φVn: 100,218 / 685,26 kN (Y2) → 0,146
+    Kesme (yatay) Vu ≤ φVn: 2,258 / 177,66 kN (Y5) → 0,013
+    Burulma Tu ≤ φTn: 1,567 / 65,752 kN·m (Y6) → 0,024
+    Narinlik KL/r ≤ 200: 29,216 / 200  (—) → 0,146
+    Sehim (G+Q) δ ≤ L/300: 35,605 / 35,883 mm (S1) → 0,992
+    Sehim (Q) δ ≤ L/360: 22,036 / 29,902 mm (S2) → 0,737
+    Yanak yüksekliği H/cosα ≥ pay + rıht + basamak + 20: 266,667 / 343,188 mm (—) → 0,777
+    N=-112,858 Mx=104,103 My=0,12 phiMnx=133,476 phiMny=60,33 phiPn=1523,08 Lb=343,188 Lp=0 Lr=0 KL=514,782 KLr=12,533 etTip=2 Lref=10,765
+[Basamak (bükme sac)] 300×5 sac, 2 büküm 30 mm + alt destek R40x4 oran=0,352 YETERLİ
+    Eğilme Mu ≤ φMn (yayılı yük): 0,721 / 2,049 kN·m (Y2) → 0,352
+    Sehim (G+Q) δ ≤ L/300: 1,416 / 4,667 mm (S1) → 0,303
+    Köşebent – limon kaynağı (L50x50x5, a = 4, L = 260): 2,614 / 189 N/mm² (Y2) → 0,014
+    b=300 t=5 hb=30 I=344857,975 Sust=36656,593 Salt=9689,145 Fcr=200,847 Ls=1,4 Lc=0 g=0,452 q=1,5 wu=2,943 Mn=2,277 Ru=2,06 Lw=260
+[Betonarme mesnedi (alın levhası ve ankraj)] PL 250×340×12, 4 M12, hef 250 oran=0,900 YETERLİ
+    Ankraj çeliği – çekme T ≤ φFnt·Ab: 0 / 31,809 kN (—) → 0,000
+    Ankraj çeliği – kesme V ≤ φFnv·Ab: 2,515 / 19,085 kN (Y2 (M1)) → 0,132
+    Ankraj çeliği – çekme + kesme (ÇYTHYE 13.3.7): 0 / 1  (—) → 0,000
+    Beton koni kopması N ≤ φNcbg (ACI 17.6.2): 0 / 1  (—) → 0,000
+    Aderans (yapışma) N ≤ φNag (ACI 17.6.5): 0 / 1  (—) → 0,000
+    Beton kenar kopması – kesme V ≤ φVcbg (ACI 17.7.2): 0,066 / 1  (Y2 (M1)) → 0,066
+    Beton kaldıraçlı kopma V ≤ φVcpg (ACI 17.7.3): 10,059 / 157,746 kN (Y2 (M1)) → 0,064
+    Beton çekme + kesme etkileşimi (ACI 17.8): 0,066 / 1  (Y2 (M1)) → 0,066
+    Levha eğilmesi (ankraj çekmesi): 0 / 1,904 kN·m (—) → 0,000
+    Beton ezilmesi σ ≤ φc·0,85·fck: 1,179 / 16,575 N/mm² (Y2 (M2)) → 0,071
+    Levha eğilmesi (beton basıncı): 4259,252 / 7614 N·mm/mm (Y2 (M2)) → 0,559
+    Gömme derinliği hef ≥ max(60; 4d): 60 / 250 mm (—) → 0,240
+    Ankraj aralığı s ≥ 6d: 72 / 180 mm (—) → 0,400
+    Kenar mesafesi c ≥ 6d: 72 / 80 mm (—) → 0,900
+    Beton kalınlığı ha ≥ hef + 2·d0 (≥ 100): 278 / 700 mm (—) → 0,397
+    Ab=113,097 Fnt=375 Fnv=225 Nb=151,554 Ncb4=114,861 Ncb2=87,103 fck=30 kc=7 hef=250 tau=7 ANc=558000 ANco=562500 psiN=0,764 cNa=162,869 Nba=65,973 Nag4=112,676 Vcb1=127,268 Vcb2=216,198 Vcp=225,352 ca1=340 ha=700 T=0 Vb=2,515 V=10,059 sig=1,179 e=40 m=85 cmin=80 cUst=80 cAlt=340 TcapGrup=73,239 VcapGrup=76,341
+[Döşeme mesnedi (limon ayağı ve ankraj)] PL 270×340×12, 4 M20, hef 100 oran=0,960 YETERLİ
+    Ankraj çeliği – çekme T ≤ φFnt·Ab: 0 / 88,357 kN (—) → 0,000
+    Ankraj çeliği – kesme V ≤ φFnv·Ab: 25,055 / 53,014 kN (Y2 (A2)) → 0,473
+    Ankraj çeliği – çekme + kesme (ÇYTHYE 13.3.7): 0 / 1  (—) → 0,000
+    Beton koni kopması N ≤ φNcbg (ACI 17.6.2): 0 / 1  (—) → 0,000
+    Aderans (yapışma) N ≤ φNag (ACI 17.6.5): 0 / 1  (—) → 0,000
+    Beton kaldıraçlı kopma V ≤ φVcpg (ACI 17.7.3): 100,219 / 109,175 kN (Y2 (A2)) → 0,918
+    Beton çekme + kesme etkileşimi (ACI 17.8): 0,918 / 1  (Y2 (A2)) → 0,918
+    Levha eğilmesi (ankraj çekmesi): 0 / 2,056 kN·m (—) → 0,000
+    Beton ezilmesi σ ≤ φc·0,85·fck: 1,064 / 16,575 N/mm² (Y2 (A2)) → 0,064
+    Levha eğilmesi (beton basıncı): 4802,517 / 7614 N·mm/mm (Y2 (A2)) → 0,631
+    Gömme derinliği hef ≥ max(60; 4d): 80 / 100 mm (—) → 0,800
+    Ankraj aralığı s ≥ 6d: 120 / 180 mm (—) → 0,667
+    Beton kalınlığı ha ≥ hef + 2·d0 (≥ 100): 144 / 150 mm (—) → 0,960
+    Ab=314,159 Fnt=375 Fnv=225 Nb=38,341 Ncb4=98,152 Ncb2=61,345 fck=30 kc=7 hef=100 tau=7 ANc=230400 ANco=90000 psiN=1 cNa=271,448 Nba=43,982 Nag4=77,982 Vcb1=0 Vcb2=0 Vcp=155,965 ca1=0 ha=150 T=0 Vb=25,055 V=100,219 sig=1,064 e=40 m=95 cmin=0 cUst=0 cAlt=0 TcapGrup=50,688 VcapGrup=109,175
+[Kaynaklar (çevre köşe kaynağı)] a = 7 mm (0,7·t) oran=0,133 YETERLİ
+    Kiriş / limon uç birleşimi (K1, a = 7): 25,103 / 189 N/mm² (Y2) → 0,133
+    fw=189 a=7 amin=7
+[Genel stabilite (devrilme ve kayma)] tüm sistem oran=0,586 YETERLİ
+    Devrilme +X: 1,5·Mdev ≤ Mkar (ankraj dahil): 27,117 / 1529,762 kN·m (0,9G + 0,10W) → 0,018
+    Kayma +X: 1,5·H ≤ ΣφVn (ankrajlar): 10,38 / 371,032 kN (0,10W + korkuluk) → 0,028
+    Devrilme −X: 1,5·Mdev ≤ Mkar (ankraj dahil): 27,117 / 1124,178 kN·m (0,9G + 0,10W) → 0,024
+    Kayma −X: 1,5·H ≤ ΣφVn (ankrajlar): 10,38 / 371,032 kN (0,10W + korkuluk) → 0,028
+    Devrilme +Y: 1,5·Mdev ≤ Mkar (ankraj dahil): 127,397 / 217,536 kN·m (0,9G + 0,10W) → 0,586
+    Kayma +Y: 1,5·H ≤ ΣφVn (ankrajlar): 37,83 / 371,032 kN (0,10W + korkuluk) → 0,102
+    Devrilme −Y: 1,5·Mdev ≤ Mkar (ankraj dahil): 127,397 / 217,536 kN·m (0,9G + 0,10W) → 0,586
+    Kayma −Y: 1,5·H ≤ ΣφVn (ankrajlar): 37,83 / 371,032 kN (0,10W + korkuluk) → 0,102
+    W=46,881 Wq=74,4 cs=0,1 H=6,92 zcg=2,612 qh=1 FS0+X=10,481 FSA+X=84,619 Mdev+X=18,078 Fk+X=0 FS0−X=10,874 FSA−X=62,184 Mdev−X=18,078 Fk−X=0 FS0+Y=0,373 FSA+Y=2,561 Mdev+Y=84,931 Fk+Y=18,3 FS0−Y=0,373 FSA−Y=2,561 Mdev−Y=84,931 Fk−Y=18,3
+UYARI: Kiriş çizgileri kirişin dış yüzü kabul edildi: kirişler merdiven içine doğru yarım genişlik kaydırıldı.
+DWG: C:\Users\BEYKENT\AppData\Local\Temp\claude\051a54f0f7693e4f\aabe467d-e4ba-430e-80cb-ad6fcf97ecf4\scratchpad\mer\m1g.dwg (2293 öğe)
+PDF: C:\Users\BEYKENT\AppData\Local\Temp\claude\051a54f0f7693e4f\aabe467d-e4ba-430e-80cb-ad6fcf97ecf4\scratchpad\mer\m1g.pdf

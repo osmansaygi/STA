@@ -51,8 +51,14 @@ class Program
         Check(tab.Panels.Select(p => p.Source.Title).SequenceEqual(new[] { "Temel", "Kolon", "Kiriş", "Yapı", "Detay / İskele", "Metraj", "Deneme" }),
             "seven groups with a separate Deneme panel");
         var buttons = tab.Panels.SelectMany(p => p.Source.Items.OfType<RibbonButton>()).ToArray();
-        Check(buttons.Length == 23 && buttons.Select(b => b.CommandParameter).Distinct().Count() == 23,
-            "23 distinct existing commands");
+        Check(buttons.Length == 30 && buttons.Select(b => b.CommandParameter).Distinct().Count() == 30,
+            "30 distinct commands including the formwork shoring and facade scaffold projects, Yardimci scaffold and general takeoffs");
+        Check(tab.Panels.Single(p => p.Source.Title == "Metraj").Source.Items.OfType<RibbonButton>()
+            .Count(b => Equals(b.CommandParameter, "KALIPISKELEMETRAJ")) == 1,
+            "KALIPISKELEMETRAJ is available exactly once in the Metraj panel");
+        Check(tab.Panels.Single(p => p.Source.Title == "Metraj").Source.Items.OfType<RibbonButton>()
+            .Count(b => Equals(b.CommandParameter, "GENELMETRAJ")) == 1,
+            "GENELMETRAJ is available exactly once in the Metraj panel");
         Check(tab.Panels.Single(p => p.Source.Title == "Yapı").Source.Items.OfType<RibbonButton>()
             .Count(b => Equals(b.CommandParameter, "ST4PLANID")) == 1,
             "ST4PLANID is available exactly once in the Yapi panel");

@@ -1,0 +1,5 @@
+(princ (strcat "\nENTITY_COUNT=" (itoa (sslength (ssget "_X")))))
+_.AUDIT
+_Y
+_.QUIT
+_N

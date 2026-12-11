@@ -1,0 +1,34 @@
+{
+  "Date": "2026-10-22T01:38:27",
+  "Stamp": "20261022_013049",
+  "Outputs": [
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\NETLOAD\\ST4_Yardimci_20261022_013049.dll",
+      "SHA256": "6BECC1ED39CB39C250B37640C3AE1D56670235BC5A255A15A1604AEB5149AD76",
+      "Target": "net48",
+      "Compact": true
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\NETLOAD\\ST4_Yardimci_20261022_013049.pdb",
+      "SHA256": "5DEE1C7478FCE68C1743CD865F0D53D2D805368A922793200847870C5AD9C8DC",
+      "Target": "net48",
+      "Compact": true
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\NETLOAD\\ST4_Plan_ID_Ciz_20261022_013049.dll",
+      "SHA256": "DFB9289491481A2B5DCF5EA3D33BFB16FBB8E9926251F236DA5A25DC6D86E20E",
+      "Target": "net48",
+      "Compact": true
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\NETLOAD\\ST4_Plan_ID_Ciz_20261022_013049.pdb",
+      "SHA256": "84E40DB86242B56B12DD7A785C84382BD2A0F11E352CCC4F12F2CD188F45A8DA",
+      "Target": "net48",
+      "Compact": true
+    }
+  ],
+  "Backup": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\tools\\MonolitFormCheck\\onceki-netload-20261022_013049",
+  "OtherFilesUnchanged": 15,
+  "Forms": 26,
+  "AutoCADLoaded": false
+}

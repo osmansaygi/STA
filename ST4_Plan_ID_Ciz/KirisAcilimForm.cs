@@ -23,6 +23,12 @@ namespace ST4PlanIdCiz
         public double PaspayiCm = 4.0;
         /// <summary>1/100 paftaya konacak: açılım (yazı/ölçü/antet dahil) ×2.</summary>
         public bool Pafta100;
+        /// <summary>h ≥ 60 cm kirişlerde gövde çubuklarını bağlayan yatay çiroz (TBDY 7.4.1.1c).</summary>
+        public bool CirozEkle;
+        /// <summary>Çiroz sıraları arası düşeyde en az bu kadar (cm); daha sık gövde sıraları atlanır.</summary>
+        public double CirozDuseyMinCm = 40.0;
+        /// <summary>Kiriş boyunca çiroz aralığı (cm); formda yok, TBDY 7.4.1.1c en çok 400 mm.</summary>
+        public double CirozBoyunaAralikCm = 40.0;
     }
 
     internal sealed class KirisAcilimForm : Beykent.Monolit.MonolitForm
@@ -31,9 +37,11 @@ namespace ST4PlanIdCiz
         private static int? _sonKatNo;
         private static string _sonKatAdi;
         private static decimal _sonYatayNet = 4m, _sonDuseyNet = 3m, _sonPaspayi = 4m;
-        private readonly OlcuKutusu _yatayNet, _duseyNet, _paspayi;
+        private static bool _sonCiroz;
+        private static decimal _sonCirozDusey = 40m;
+        private readonly OlcuKutusu _yatayNet, _duseyNet, _paspayi, _cirozDusey;
         private readonly SegmentSecim _duzen, _kapsam, _pafta;
-        private readonly CheckBox _ikinciGonye;
+        private readonly CheckBox _ikinciGonye, _ciroz;
         private readonly ComboBox _kat;
         private readonly List<FloorInfo> _katlar;
         private readonly GirdiDenetci _denetci = new GirdiDenetci();
@@ -60,6 +68,8 @@ namespace ST4PlanIdCiz
             _sonYatayNet = saved.Decimal("YatayNetBoslukCm", _sonYatayNet, 0.5m, 15m);
             _sonDuseyNet = saved.Decimal("DuseyNetBoslukCm", _sonDuseyNet, 0.5m, 15m);
             _sonPaspayi = saved.Decimal("PaspayiCm", _sonPaspayi, 0.5m, 15m);
+            _sonCiroz = saved.Bool("Ciroz", _sonCiroz);
+            _sonCirozDusey = saved.Decimal("CirozDuseyMinCm", _sonCirozDusey, 10m, 100m);
             _sonKatNo = saved.NullableInt("KatNo", _sonKatNo);
             _sonKatAdi = saved.Text("KatAdi", _sonKatAdi);
             _katlar = (model.Floors ?? new List<FloorInfo>()).Where(f => f != null)
@@ -99,6 +109,15 @@ namespace ST4PlanIdCiz
             _yatayNet = Sayi("Yatay net boşluk", 4, _sonYatayNet);
             _duseyNet = Sayi("Düşey net boşluk", 3, _sonDuseyNet);
             _paspayi = Sayi("Paspayı", 4, _sonPaspayi);
+            _ciroz = new CheckBox { Text = "Çiroz ekle (yükseklik ≥ 60 cm)", Width = 350, Checked = _sonCiroz };
+            Controls.Add(_ciroz);
+            OlcuKutusu CirozSayi(string ad, decimal value)
+            {
+                var k = _denetci.Ekle(new OlcuKutusu(ad, "cm", 10, 100, 40, 0, 5));
+                k.Deger = (double)value;
+                return k;
+            }
+            _cirozDusey = CirozSayi("Çiroz düşey aralık (en az)", _sonCirozDusey);
             _denetci.SegmentIzle(_kapsam);
             _kat.SelectedIndexChanged += (s, e) => _denetci.Guncelle();
             _denetci.HataKurali(() => _kapsam.Secili == 1 && _kat.SelectedIndex < 0 ? "Çizilecek katı seçin" : null);
@@ -113,8 +132,10 @@ namespace ST4PlanIdCiz
                     SeciliKatNo = tum ? (int?)null : _katlar[_kat.SelectedIndex].FloorNo,
                     AltIkinciGonyeKaldir = _ikinciGonye.Checked,
                     YatayNetBoslukCm = _yatayNet.Deger, DuseyNetBoslukCm = _duseyNet.Deger,
-                    PaspayiCm = _paspayi.Deger, Pafta100 = yuz };
+                    PaspayiCm = _paspayi.Deger, Pafta100 = yuz,
+                    CirozEkle = _ciroz.Checked, CirozDuseyMinCm = _cirozDusey.Deger };
                 _sonPafta100 = yuz;
+                _sonCiroz = _ciroz.Checked; _sonCirozDusey = (decimal)_cirozDusey.Deger;
                 _sonYatayNet = (decimal)_yatayNet.Deger; _sonDuseyNet = (decimal)_duseyNet.Deger; _sonPaspayi = (decimal)_paspayi.Deger;
                 _sonAntetli = antetli; _sonTumKatlar = tum; _sonIkinciGonyeKaldir = _ikinciGonye.Checked;
                 if (_kat.SelectedIndex >= 0)
@@ -122,6 +143,7 @@ namespace ST4PlanIdCiz
                 PlanFormSettings.Load("kirisacilim").Set("Antetli", _sonAntetli).Set("TumKatlar", _sonTumKatlar)
                     .Set("IkinciGonyeKaldir", _sonIkinciGonyeKaldir).Set("Pafta100", _sonPafta100).Set("YatayNetBoslukCm", _sonYatayNet)
                     .Set("DuseyNetBoslukCm", _sonDuseyNet).Set("PaspayiCm", _sonPaspayi)
+                    .Set("Ciroz", _sonCiroz).Set("CirozDuseyMinCm", _sonCirozDusey)
                     .Set("KatNo", _sonKatNo).Set("KatAdi", _sonKatAdi).Save();
                 DialogResult = DialogResult.OK; Close();
             };
@@ -133,12 +155,15 @@ namespace ST4PlanIdCiz
             ui.Section("Donatı yerleşimi").Field("Yatay net boşluk", _yatayNet)
                 .Field("Düşey net boşluk", _duseyNet).Field("Paspayı (etriye dışı)", _paspayi);
             ui.Section("Gönyeler").Choices(_ikinciGonye);
+            ui.Section("Gövde çirozu").Choices(_ciroz)
+                .FieldWhen(() => _ciroz.Checked, new Label { Text = "Düşey aralık (en az)" }, _cirozDusey);
             ui.Section("Çizim düzeni · 1/25").Control(_duzen).Hint("Her kat tek antet · dar yerleşim · takımlar arası 80 cm.");
             ui.Section("Pafta ölçeği").Control(_pafta);
             ui.Section(null).Control(_denetci.Serit, 44);
             ui.Footer(draw, cancel);
             ui.Finish();
             _kapsam.SeciliDegisti += (s, e) => ui.Refresh();
+            _ciroz.CheckedChanged += (s, e) => ui.Refresh();
             _denetci.Guncelle();
         }
     }

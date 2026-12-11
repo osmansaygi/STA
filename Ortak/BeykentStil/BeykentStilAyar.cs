@@ -364,6 +364,10 @@ namespace BeykentOrtak
                 K("DOSEME (BEYKENT)", 2, 30),
                 K("MERDIVEN (BEYKENT)", 5, 30),
                 K("MERDIVEN YAZI (BEYKENT)", 2, 20),
+                // çelik merdiven altlık planı (CelikMerdiven programı okur): limon / kiriş ekseni, kolon yeri, betona mesnet noktası
+                K("MERDIVEN KIRIS (BEYKENT)", 1, 20),
+                K("MERDIVEN KOLON (BEYKENT)", 2, 20),
+                K("MERDIVEN MESNET (BEYKENT)", 3, 20),
                 K("YAZI (BEYKENT)", 4, 20),
                 K("TEMEL (BEYKENT)", 2, 40),
                 K("TEMEL AMPATMAN (BEYKENT)", 21, 40),
@@ -406,6 +410,8 @@ namespace BeykentOrtak
                 K("POZ BALON (BEYKENT)", 4, 20),
                 new KatmanAyar { Ad = "POZ TARAMA (BEYKENT)", Aci = 8, Kalinlik = 20, Cizdir = false },
                 K("PARAPET (BEYKENT)", 5, 20),
+                // çelik çatı katmanlı planı (CelikCati okur): sac oluk şeridi (kapalı polyline / çift çizgi), iniş borusu dairesi
+                K("OLUK (BEYKENT)", 4, 20),
                 new KatmanAyar { Ad = "ETRIYE (BEYKENT)", Aci = 150, Kalinlik = 35, RenkZorla = true },
                 KRgb("TEMEL ILAVE X (BEYKENT)", "196,72,72", 20),
                 KRgb("TEMEL ILAVE Y (BEYKENT)", "64,112,176", 20),

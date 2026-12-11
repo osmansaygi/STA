@@ -2,6 +2,8 @@
 
 Güncelleme: 23.10.2026, Codex / 4 numaralı görsel önerinin uygulaması.
 
+- 07.12.2026 (Claude): `KALIPDUZELT` 20:58 yayınında Deneme grubuna eklenmişti; kullanıcı isteğiyle 21:07 yayınında kaldırıldı (yalnız Yardımcı Home Genel grubunda). Sekme yine 28 komut, PlanRibbonCheck PASS.
+
 - AutoCAD 2027 / net10.0-windows: ayrı **BEYKENT** sekmesi, yedi grup ve 21 mevcut komut. Temel (5), Kolon (4), Kiriş (2), Yapı (4), Detay / İskele (3), Metraj (1), Deneme (2: DENEME1 / Kalıp Deneme, DENEME2 / Kalıp Deneme 2). 32px Monolit simgeleri ve iki satırlı etiketler.
 - Mevcut Plan simge sağlayıcısı kullanılır: kişisel simge > Monolit > klasik. Atlas/eşlemeler değiştirilmedi. Simge tercihi değişince yalnız bu sekme komut bağlamında yenilenir.
 - Açılışta sekme eklenir; kullanıcının aktif sekmesi korunur. `BEYKENT` sekmeyi açar/seçer; `BEYKENTKAPAT` gizler. CUI veya çalışma alanı dosyası yazılmaz. Workspace/ribbon yeniden açılışında çoğalmadan yeniden kurulur.
@@ -54,3 +56,22 @@ Temel/Kolon/Yapı gruplarında 1/50 ve 1/100 düğme çiftleri tek düğmeye ind
 
 Temel grubuna RADYEILAVEZARF / "Radye İlave
 Zarf" (TEMELDONATI ile RADYELEGANTKARSILASTIRMA arası); Monolit simgesi `Icons/radye_ilave_zarf_monolit.png` (üreteç `tools/RadyeIlaveZarf20261112/IkonUret`), STA paleti satırı "Radye ilave zarf". PlanRibbonCheck koşulmadı.
+
+## 01.12.2026 — GPR Döşeme Değiştir (Claude)
+
+Yapı grubuna MANTARDOSEME sonrasına `GPRDOSEMEDEGISTIR` / "GPR Döşeme Değiştir" düğmesi; ayrı gömülü Monolit simgesi `Icons/gpr_doseme_degistir_monolit.png` (atlas değişmedi). Toplam 26 komut; PlanRibbonCheck (26 komut, 32px simge, yaşam döngüsü) ve WPF görüntü PASS. Canlı AutoCAD'de denenmedi.
+
+## 06.12.2026 — Kalıp İskele Metrajı (Codex)
+- Metraj grubuna `KALIPISKELEMETRAJ` / Kalıp İskele Metrajı, ayrı Monolit simge; komut Yardımcı'dadır. Atlas sırası korunur. Yardımcı Home Genel kataloğu da güncellendi.
+- PlanRibbonCheck: 27 komut, tek yeni düğme, 32px simge/yönlendirme/yaşam döngüsü PASS; Home 32 araç PASS, iki görüntü üretildi. Canlı AutoCAD şeridi denenmedi.
+- Yayın `NETLOAD/GUNCEL_2027/ST4_Plan_ID_Ciz_2027_20261206_214436.dll` + Yardımcı `214421`, Release/net10/2027. Güncel Claude ek 9 kaynakları korundu. [Modül](KalipIskeleMetraj.md).
+
+## 06.12.2026 — Genel Metraj (Claude)
+- Metraj grubuna `GENELMETRAJ` / Genel Metraj, ayrı gömülü Monolit simge `Icons/genel_metraj_monolit.png` (atlas sırası korunur); komut Yardımcı'dadır.
+- PlanRibbonCheck: 28 komut, GENELMETRAJ Metraj grubunda tek, 32px simge/yönlendirme PASS. Canlı AutoCAD şeridi denenmedi.
+- Yayın `NETLOAD/GUNCEL_2027/ST4_Plan_ID_Ciz_2027_20261206_230603.dll` + Yardımcı `230657`.
+
+## 10.12.2026 — Kalıp İskelesi (Claude)
+- Yapı grubuna `KALIPISKELESI` / Kalıp İskelesi (Kalıp Planı'ndan sonra), ayrı gömülü Monolit simge `Icons/kalip_iskelesi_monolit.png`; palette Planlar listesine de eklendi.
+- PlanRibbonCheck: 29 komut PASS. Canlı AutoCAD şeridi denenmedi.
+- Yayın `NETLOAD/GUNCEL_2027/ST4_Plan_ID_Ciz_2027_20261210_162119.dll`. [Modül](KalipIskelesi.md).

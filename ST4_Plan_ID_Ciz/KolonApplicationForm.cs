@@ -15,6 +15,8 @@ namespace ST4PlanIdCiz
         internal static bool KapamaPerdeAcilimiEkle { get; private set; }
         /// <summary>KOLONST4: formda seçilen ölçek.</summary>
         internal static bool Olcek100 { get; private set; }
+        /// <summary>Eklenen kolon düşey açılımının detay ölçeği: true 1/25, false 1/50 (yalnız aplikasyon).</summary>
+        internal static bool DuseyOlcek25 { get; private set; } = true;
 
         /// <param name="olcekSor">true: formun başında 1/50 – 1/100 seçimi (KOLONST4).</param>
         internal static bool ShowModalAndAccept(bool olcekSor = false)
@@ -31,6 +33,7 @@ namespace ST4PlanIdCiz
             KolonDuseyAcilimiEkle = saved.Bool("KolonDuseyAcilimiEkle", KolonDuseyAcilimiEkle);
             KapamaPerdeAcilimiEkle = saved.Bool("KapamaPerdeAcilimiEkle", KapamaPerdeAcilimiEkle);
             Olcek100 = saved.Bool("Olcek100", Olcek100);
+            DuseyOlcek25 = saved.Bool("DuseyOlcek25", DuseyOlcek25);
             Text = "Kolon Aplikasyon Planı";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterScreen;
@@ -75,7 +78,7 @@ namespace ST4PlanIdCiz
             };
             var vertical = new CheckBox
             {
-                Text = "Kolon düşey açılımı ekle (1/25, antetli, sağa)",
+                Text = DuseyAcilimMetni(),
                 Location = new Point(18, 137), AutoSize = true,
                 Checked = KolonDuseyAcilimiEkle
             };
@@ -92,6 +95,29 @@ namespace ST4PlanIdCiz
             // KolonDuseySettings (kolondusey.ini, KOLONDUSEY formu). Yükleme burada garanti edilir.
             KapamaPerdeSettings.EnsureLoaded();
             KolonDuseySettings.EnsureLoaded();
+
+            // Açılımların ayarı kendi formlarının ayar modunda yapılır (aynı ini; çizim yok).
+            var duseyAyar = new Button
+            {
+                Text = "Kolon düşey ayarları…",
+                BackColor = Beykent.Monolit.StandardFormTheme.InputBg, ForeColor = Beykent.Monolit.StandardFormTheme.Text,
+                FlatStyle = FlatStyle.Flat
+            };
+            var kapamaAyar = new Button
+            {
+                Text = "Kapama perde ayarları…",
+                BackColor = Beykent.Monolit.StandardFormTheme.InputBg, ForeColor = Beykent.Monolit.StandardFormTheme.Text,
+                FlatStyle = FlatStyle.Flat
+            };
+            duseyAyar.Click += (s, e) =>
+            {
+                bool o25 = DuseyOlcek25;
+                if (!KolonDuseyForm.ShowAplikasyonAyar(this, ref o25)) return;
+                DuseyOlcek25 = o25;
+                PlanFormSettings.Load("kolonaplikasyon").Set("DuseyOlcek25", DuseyOlcek25).Save();
+                vertical.Text = DuseyAcilimMetni();
+            };
+            kapamaAyar.Click += (s, e) => KapamaPerdeForm.ShowAplikasyonAyar(this);
 
             // Plan ölçeği ayrı çizim yoludur (×2 büyütme değil): etiket düz "1/50 / 1/100".
             var olcek = new SegmentSecim("1/50", "1/100") { Secili = Olcek100 ? 1 : 0 };
@@ -114,7 +140,7 @@ namespace ST4PlanIdCiz
                 DialogResult = DialogResult.OK;
                 Close();
             };
-            Controls.AddRange(new Control[] { merge, description, info, vertical, kapama, draw, cancel });
+            Controls.AddRange(new Control[] { merge, description, info, vertical, kapama, duseyAyar, kapamaAyar, draw, cancel });
             AcceptButton = draw;
             CancelButton = cancel;
 
@@ -122,10 +148,16 @@ namespace ST4PlanIdCiz
             ui.Section("Pafta düzeni").Choices(merge, info);
             ui.Section(null).Control(description);
             ui.Section("Eklenecek açılımlar").Choices(vertical, kapama)
-                .Hint("Etriye aralığı ve perde başlığı geçişi KOLONDUSEY,\nbenzer kapama perdeleri KAPAMADETAY ayarından alınır.");
+                .Actions(duseyAyar, kapamaAyar)
+                .Hint("Açılımlar bu ayarlarla çizilir (KOLONDUSEY / KAPAMADETAY\nile ortak). Kat grupları ve pafta ölçeği aplikasyondan alınır.");
+            ui.Tip(duseyAyar, "Donatı aralıkları, etriye sıklaştırma, perde başlığı/gövdesi seçenekleri ve açılım ölçeği");
+            ui.Tip(kapamaAyar, "Temel hatılı ve benzer kapama perdelerini beraber çizme");
             if (olcekSor) ui.Section("Ölçek").Control(olcek);
             ui.Footer(draw, cancel);
             ui.Finish();
         }
+
+        private static string DuseyAcilimMetni()
+            => "Kolon düşey açılımı ekle (" + (DuseyOlcek25 ? "1/25" : "1/50") + ", antetli, sağa)";
     }
 }

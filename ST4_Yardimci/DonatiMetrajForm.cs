@@ -151,6 +151,9 @@ namespace ST4Yardimci
         private readonly ListBox _lstLayers;
         private readonly CheckBox _chkOnizleme;
         private readonly CheckBox _chkRenkli;
+        /// <summary>Toplam metraj: kat kat (antet adına göre) tablo; GENELMETRAJ çözücüsü. donatimetraj_toplam.ini KatKat.</summary>
+        private readonly CheckBox _chkKatKat;
+        private const string ToplamIni = "donatimetraj_toplam.ini";
 
         public static void ShowOrActivate()
         {
@@ -312,6 +315,19 @@ namespace ST4Yardimci
                 Checked = DonatiMetrajSettings.Renkli
             };
             Controls.Add(_chkRenkli);
+            y += 22;
+
+            _chkKatKat = new CheckBox
+            {
+                Text = "Toplamı kat kat",
+                Location = new Point(10, y),
+                AutoSize = true,
+                ForeColor = Beykent.Monolit.StandardFormTheme.Text,
+                BackColor = Color.Transparent,
+                Checked = BaIni.GetB(BaIni.Read(ToplamIni), "KatKat", false)
+            };
+            _chkKatKat.CheckedChanged += (s, e) => { try { BaIni.Write(ToplamIni, "KatKat=" + (_chkKatKat.Checked ? "1" : "0")); } catch { } };
+            Controls.Add(_chkKatKat);
             y += 26;
 
             var btnAntet = MkButton("Antet seç", 10, y, 146, false);
@@ -357,7 +373,8 @@ namespace ST4Yardimci
             ui.Section("Pafta ölçeği").Control(_olcek);
             ui.Section("Etiket katmanları").Layers(_lstLayers, btnAdd, btnDel, btnRem);
             ui.Tip(_chkOnizleme, _chkOnizleme.Text); _chkOnizleme.Text = "Özet yaz";
-            ui.Section(null).Choices(_chkRenkli, _chkOnizleme);
+            ui.Section(null).Choices(_chkRenkli, _chkOnizleme, _chkKatKat);
+            ui.Tip(_chkKatKat, "Toplam metraj: seçilen paftaların demir tablolarını antet adına göre kat kat (çap çap) yazar. Antet kutuları da seçime girmeli.");
             ui.Section(null).Control(Denetci.Serit, 44);
             ui.Tip(_cmbFi, "Etikette aranan çap işareti (%%c / Ø ile de eşleşir).");
             ui.Tip(_txtMax, "Bu değerin üstündeki L boyu komutta uyarılır.");
@@ -428,7 +445,7 @@ namespace ST4Yardimci
             {
                 var doc = AcApp.DocumentManager.MdiActiveDocument;
                 if (doc == null) return;
-                doc.SendStringToExecute("DONATIMETRAJTOPLAM ", true, false, false);
+                doc.SendStringToExecute(_chkKatKat.Checked ? "DONATIMETRAJTOPLAMKAT " : "DONATIMETRAJTOPLAM ", true, false, false);
                 Close();
             }
             catch { }

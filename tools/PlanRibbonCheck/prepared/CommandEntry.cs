@@ -103,7 +103,7 @@ namespace ST4PlanIdCiz
         /// <summary>
         /// STA komutları çalışırken aktif çizimde ızgara kapalı ve genel çizgi tipi ölçeği sabitlensin.
         /// </summary>
-        private static void ApplyStaDefaultDrawingDisplaySettings(Document doc)
+        internal static void ApplyStaDefaultDrawingDisplaySettings(Document doc)
         {
             if (doc == null) return;
             try
@@ -137,7 +137,7 @@ namespace ST4PlanIdCiz
             catch { }
         }
 
-        private static void ConfigureNtsNextGenOverlay()
+        internal static void ConfigureNtsNextGenOverlay()
         {
             NtsGeometryServices.Instance = new NtsGeometryServices(
                 CoordinateArraySequenceFactory.Instance,
@@ -155,7 +155,7 @@ namespace ST4PlanIdCiz
             ed.WriteMessage("\n[GPR aks etiketi] X={0} satir, Y={1} satir.", nx, ny);
         }
 
-        private static void WriteStaCommandError(Editor ed, string commandTag, System.Exception ex)
+        internal static void WriteStaCommandError(Editor ed, string commandTag, System.Exception ex)
         {
             if (ed == null || ex == null) return;
             if (ex is AcRxException aex)
@@ -673,7 +673,8 @@ namespace ST4PlanIdCiz
                     mergeSimilarFloors: KolonApplicationForm.BenzerKatlariBeraberCiz,
                     drawInformationLabels: KolonApplicationForm.BilgiYazilariniYaz,
                     addVerticalDetails: KolonApplicationForm.KolonDuseyAcilimiEkle,
-                    addKapamaDetails: KolonApplicationForm.KapamaPerdeAcilimiEkle);
+                    addKapamaDetails: KolonApplicationForm.KapamaPerdeAcilimiEkle,
+                    verticalOlcek25: KolonApplicationForm.DuseyOlcek25);
                 FinishStaDrawing(doc);
             }
             catch (System.Exception ex)
@@ -696,7 +697,7 @@ namespace ST4PlanIdCiz
         public void KalipSt4()
         {
             if (!PlanLisans.EnsureOrWarn()) return;
-            if (!PlanOlcekForm.TrySor("kalipolcek", "Kalıp Planı", null, out bool yuz)) return;
+            if (!PlanOlcekForm.TrySorKalip("kalipolcek", "Kalıp Planı", null, out bool yuz, out _)) return;
             if (yuz) Kalip100St4(); else Kalip50St4();
         }
 
@@ -725,7 +726,7 @@ namespace ST4PlanIdCiz
                 var manager = new PlanIdDrawingManager(model);
                 var insRes = ed.GetPoint(new PromptPointOptions("\nKALIP50ST4: En soldaki antet SheetViewOut sol-altinin 50 cm solu: ") { AllowNone = false });
                 if (insRes.Status != PromptStatus.OK) return;
-                manager.DrawFormworkPlan50(db, ed, insRes.Value, st4Path, KalipPlanScale.Fifty);
+                manager.DrawFormworkPlan50(db, ed, insRes.Value, st4Path, KalipPlanScale.Fifty, herKatAyri: PlanOlcekForm.HerKatAyriKayitli("kalipolcek"));
                 FinishStaDrawing(doc);
             }
             catch (System.Exception ex)
@@ -802,7 +803,7 @@ namespace ST4PlanIdCiz
             var ed = doc.Editor;
             var db = doc.Database;
 
-            if (!PlanOlcekForm.TrySor("deneme2olcek", "Kalıp Deneme 2", "Kalıp planı + döşeme donatısı.", out bool yuz)) return;
+            if (!PlanOlcekForm.TrySorKalip("deneme2olcek", "Kalıp Deneme 2", "Kalıp planı + döşeme donatısı.", out bool yuz, out bool herKatAyri)) return;
 
             if (!RememberedFilePrompt.TryPrompt(ed, "\nDENEME2 icin ST4 Dosyasi Secin",
                 "ST4 Dosyalari (*.st4)|*.st4|Tum Dosyalar (*.*)|*.*", RememberedFilePrompt.KindSt4, out string st4Path))
@@ -831,10 +832,12 @@ namespace ST4PlanIdCiz
                     st4Path,
                     yuz ? KalipPlanScale.Hundred : KalipPlanScale.Fifty,
                     completionMessageCmdTag: "DENEME2",
-                    layoutFlags: new Kalip50LayoutFlags(drawDeneme1EksenOnDonatiCopy: true));
+                    layoutFlags: new Kalip50LayoutFlags(drawDeneme1EksenOnDonatiCopy: true),
+                    herKatAyri: herKatAyri);
                 KalipIlerleme.Bolum(0.55, 1.0);
                 // Plan commit edildi: Yardımcı DOSEMEDONATI çekirdeği çizimdeki kiriş/döşeme/kot/GPR nesnelerini okur.
-                Deneme2DosemeDonati.Run(doc, manager.Deneme2EksenKayitlari, startHandle, manager.Deneme2DmxBySlabId);
+                Deneme2DosemeDonati.Run(doc, manager.Deneme2EksenKayitlari, startHandle, manager.Deneme2DmxBySlabId,
+                    yaziCarpani: yuz ? 1.5 : 1.0);
                 FinishStaDrawing(doc);
             }
             catch (System.Exception ex)
@@ -843,7 +846,7 @@ namespace ST4PlanIdCiz
             }
         }
 
-        /// <summary>1/50 kalıp planı + /Slabs Data/ mantar fiktif kirişleri (BANT). Kat başına 3 kopya (1–2 boş, 3. donatılı).</summary>
+        /// <summary>1/50 kalıp planı + /Slabs Data/ mantar fiktif kirişleri (BANT). Kat başına 3 kopya (1–2 boş, 3. donatılı); GPR zımbalama donatısı gereken kolonu olan katta 4. kopya zımbalama donatısı.</summary>
         [CommandMethod("MANTARDOSEME")]
         public void MantarDosemeKalip()
         {
@@ -854,6 +857,8 @@ namespace ST4PlanIdCiz
 
             var ed = doc.Editor;
             var db = doc.Database;
+
+            if (!PlanOlcekForm.TrySorKalip("mantarolcek", "Mantar Döşeme", "Kalıp planı + mantar fiktif kirişleri.", out bool yuz, out bool herKatAyri)) return;
 
             if (!RememberedFilePrompt.TryPrompt(ed, "\nMANTARDOSEME icin ST4 Dosyasi Secin",
                 "ST4 Dosyalari (*.st4)|*.st4|Tum Dosyalar (*.*)|*.*", RememberedFilePrompt.KindSt4, out string st4Path))
@@ -867,6 +872,22 @@ namespace ST4PlanIdCiz
                 GprYapiAksLabels.TryMergeFromGprBesideSt4(st4Path, model);
                 WriteGprAxisSummary(ed, model);
                 ed.WriteMessage("\nMANTARDOSEME: Mantar fiktif kiris sayisi = {0}.", model.MushroomBeams?.Count ?? 0);
+                // GPR "KOLON ZIMBALAMA KONTROLU": donatı gereken kolonu olan kata ayrı zımbalama kopyası.
+                List<GprZimbalamaKolon> zimbalama = GprZimbalamaParser.TryReadMantar(st4Path, out _);
+                ed.WriteMessage("\nMANTARDOSEME: GPR zimbalama donatisi gereken kolon = {0}.", zimbalama.Count);
+                // GPR "MANTAR FİKTİF KİRİŞ BETONARME HESAP SONUÇLARI": ana donatıyı aşan yerlere ALT / ÜST İLAVE kutu kopyaları.
+                List<GprMantarKiris> mantarKirisleri = GprMantarKirisParser.TryRead(st4Path, out _);
+                ed.WriteMessage("\nMANTARDOSEME: GPR mantar fiktif kiris betonarme kaydi = {0}.", mantarKirisleri.Count);
+                MantarIlaveAyar mantarIlave = null;
+                bool feaVar = false;
+                foreach (var kat in model.Floors) if (FeaPlakModel.DosyaYolu(st4Path, kat.FloorNo) != null) { feaVar = true; break; }
+                ed.WriteMessage("\nMANTARDOSEME: kat plak agi (-K<n>.FEA) = {0}.", feaVar ? "var" : "yok");
+                if (mantarKirisleri.Count > 0 || feaVar || GprDosemeIlaveParser.TryRead(st4Path).Count > 0)
+                {
+                    if (!MantarIlaveAyarForm.TrySor(mantarKirisleri, st4Path, out mantarIlave)) return;
+                }
+                else
+                    ed.WriteMessage("\nMANTARDOSEME: GPR mantar kiris betonarme sonucu ve FEA agi bulunamadi; ALT/UST ILAVE kopyalari cizilmeyecek. (STA4CAD'de analiz + betonarme + rapor al, GPR ve -K<n>.FEA dosyalari ST4 ile ayni klasorde olmali.)");
                 var manager = new PlanIdDrawingManager(model);
                 var insRes = ed.GetPoint(new PromptPointOptions("\nMANTARDOSEME: En soldaki antet SheetViewOut sol-altinin 50 cm solu: ") { AllowNone = false });
                 if (insRes.Status != PromptStatus.OK) return;
@@ -875,9 +896,10 @@ namespace ST4PlanIdCiz
                     ed,
                     insRes.Value,
                     st4Path,
-                    KalipPlanScale.Fifty,
+                    yuz ? KalipPlanScale.Hundred : KalipPlanScale.Fifty,
                     completionMessageCmdTag: "MANTARDOSEME",
-                    layoutFlags: new Kalip50LayoutFlags(includeMushroomBeams: true, copiesPerFloor: 3));
+                    layoutFlags: new Kalip50LayoutFlags(includeMushroomBeams: true, copiesPerFloor: 3, mantarZimbalama: zimbalama, mantarIlave: mantarIlave),
+                    herKatAyri: herKatAyri);
                 FinishStaDrawing(doc);
             }
             catch (System.Exception ex)
@@ -1046,10 +1068,19 @@ namespace ST4PlanIdCiz
                 var insRes = ed.GetPoint(new PromptPointOptions(prompt) { AllowNone = false });
                 if (insRes.Status != PromptStatus.OK) return;
                 var manager = new PlanIdDrawingManager(model);
+                long ilkHandle = db.Handseed.Value;
                 if (manager.DrawKirisAcilimlariSecenekli(db, ed, insRes.Value, st4Path, secenekler))
                 {
-                    try { manager.KirisAcilimGorunumeAl(ed); }
-                    catch { /* görünüm başarısız olsa da çizim kalsın */ }
+                    // 1/100 pafta: açılım (yazı/ölçü/antet) ×2; görünüm büyütülmüş çizime alınır.
+                    if (secenekler.Pafta100)
+                        BeykentOrtak.PaftaOlcek.BuyutYeni(db, ilkHandle, insRes.Value, ed: ed);
+                    else
+                    {
+                        try { manager.KirisAcilimGorunumeAl(ed); }
+                        catch { /* görünüm başarısız olsa da çizim kalsın */ }
+                    }
+                    // Açılımda değişen boyuna donatı (gövde tahvili, konsol, montaj/düz adedi) GPR'ye.
+                    manager.KirisGprGuncelle(ed);
                 }
             }
             catch (System.Exception ex)
@@ -1100,11 +1131,13 @@ namespace ST4PlanIdCiz
                 if (insRes.Status != PromptStatus.OK) return;
 
                 var planMgr = new PlanIdDrawingManager(model);
+                long ilkHandle = db.Handseed.Value;
+                bool ok = false;
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
                     var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
                     var btr = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
-                    bool ok = planMgr.DrawKolonDuseyFromSt4(
+                    ok = planMgr.DrawKolonDuseyFromSt4(
                         insRes.Value, db, ed, tr, btr, st4Path,
                         olcek25: KolonDuseySettings.Olcek25,
                         katKatCiz: KolonDuseySettings.KatKatCiz,
@@ -1113,11 +1146,138 @@ namespace ST4PlanIdCiz
                     if (ok)
                         tr.Commit();
                 }
+                // 1/100 pafta: düşey açılım (yazı/ölçü/antet) ×2.
+                if (ok && KolonDuseySettings.Pafta100)
+                    BeykentOrtak.PaftaOlcek.BuyutYeni(db, ilkHandle, insRes.Value);
+                // Çizilen düşey donatı GPR'dekinden farklıysa GPR (statik rapor) çizime göre güncellenir.
+                if (ok)
+                    planMgr.KolonDuseyGprGuncelle(ed);
                 FinishStaDrawing(doc);
             }
             catch (System.Exception ex)
             {
                 WriteStaCommandError(ed, "KOLONDUSEY", ex);
+            }
+        }
+
+        /// <summary>
+        /// GPRDUZELT: çizim almadan, kolon düşey açılımı ve kiriş açılımı alınmış gibi GPR donatılarını düzeltir.
+        /// Kolon: KOLONDUSEY her kat ayrı, geri alınan (Abort) bir işlemde. Kiriş: KIRISACILIMLARI geçici,
+        /// ayrı bir çizim veritabanında. Çizime hiçbir şey kalmaz; farklar tek listede onaylanıp tek yedekle yazılır.
+        /// </summary>
+        [CommandMethod("GPRDUZELT")]
+        public void GprDuzelt()
+        {
+            if (!PlanLisans.EnsureOrWarn()) return;
+            var doc = Application.DocumentManager.MdiActiveDocument;
+            if (doc == null) return;
+            var ed = doc.Editor;
+
+            if (!RememberedFilePrompt.TryPrompt(ed, "\nGPRDUZELT icin ST4 Dosyasi Secin",
+                "ST4 Dosyalari (*.st4)|*.st4|Tum Dosyalar (*.*)|*.*", RememberedFilePrompt.KindSt4, out string st4Path))
+                return;
+
+            try
+            {
+                ConfigureNtsNextGenOverlay();
+                HashSet<int> allowedFloors = null;
+                var modelK = new St4Parser().Parse(st4Path);
+                if (KolonDuseySettings.KatSinirla && !KolonDuseyForm.TryPickSonKat(modelK, out allowedFloors))
+                {
+                    ed.WriteMessage("\nGPRDUZELT: kat siniri iptal.");
+                    return;
+                }
+                var kolon = GprDuzeltKolon(doc, st4Path, modelK, allowedFloors, out string yolK);
+                var kiris = GprDuzeltKiris(doc, st4Path, out string yolB);
+                PlanIdDrawingManager.GprDegisiklikUygula(ed, yolK ?? yolB, kolon, kiris);
+            }
+            catch (System.Exception ex)
+            {
+                WriteStaCommandError(ed, "GPRDUZELT", ex);
+            }
+        }
+
+        private static List<GprKolonDonatiYazici.Degisiklik> GprDuzeltKolon(
+            Document doc, string st4Path, ST4AksCizCSharp.St4Model model, HashSet<int> allowedFloors, out string yol)
+        {
+            yol = null;
+            var ed = doc.Editor;
+            var db = doc.Database;
+            ed.WriteMessage("\nGPRDUZELT: kolon dusey acilimi hesaplaniyor (cizime eklenmez)...");
+            var planMgr = new PlanIdDrawingManager(model);
+            bool ok;
+            using (var tr = db.TransactionManager.StartTransaction())
+            {
+                var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                var btr = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
+                try
+                {
+                    ok = planMgr.DrawKolonDuseyFromSt4(
+                        Point3d.Origin, db, ed, tr, btr, st4Path,
+                        olcek25: false, katKatCiz: true, benzerKatBirlestir: false,
+                        allowedFloorIndexes: allowedFloors);
+                }
+                finally
+                {
+                    tr.Abort(); // hesap için çizilen her şey geri alınır
+                }
+            }
+            if (!ok)
+            {
+                ed.WriteMessage("\nGPRDUZELT: kolon dusey acilimi hesaplanamadi; kolonlar atlandi.");
+                return new List<GprKolonDonatiYazici.Degisiklik>();
+            }
+            return planMgr.KolonDuseyGprDegisiklikleri(ed, out yol);
+        }
+
+        private static List<GprKolonDonatiYazici.KirisDegisiklik> GprDuzeltKiris(Document doc, string st4Path, out string yol)
+        {
+            yol = null;
+            var ed = doc.Editor;
+            ed.WriteMessage("\nGPRDUZELT: kiris acilimi hesaplaniyor (gecici cizimde)...");
+            var model = new St4Parser().Parse(st4Path);
+            GprYapiAksLabels.TryMergeFromGprBesideSt4(st4Path, model);
+            var manager = new PlanIdDrawingManager(model);
+            var eski = HostApplicationServices.WorkingDatabase;
+            bool ok;
+            using (var gecici = new Database(true, true))
+            {
+                try
+                {
+                    HostApplicationServices.WorkingDatabase = gecici;
+                    ok = manager.DrawKirisAcilimlariSecenekli(gecici, ed, Point3d.Origin, st4Path,
+                        new KirisAcilimSecenekleri { Antetli = false });
+                }
+                finally
+                {
+                    HostApplicationServices.WorkingDatabase = eski;
+                }
+            }
+            if (!ok)
+            {
+                ed.WriteMessage("\nGPRDUZELT: kiris acilimi hesaplanamadi; kirisler atlandi.");
+                return new List<GprKolonDonatiYazici.KirisDegisiklik>();
+            }
+            return manager.KirisGprDegisiklikleri(out yol);
+        }
+
+        /// <summary>
+        /// GPRDOSEMEDEGISTIR: mantar çözümlü projenin GPR'sinde seçilen katların döşeme betonarme satırlarını
+        /// aynı projenin kirişli (ikinci) çözümünün GPR'sindeki satırlarla değiştirir. Çizime bir şey eklenmez.
+        /// </summary>
+        [CommandMethod("GPRDOSEMEDEGISTIR")]
+        public void GprDosemeDegistirKomut()
+        {
+            if (!PlanLisans.EnsureOrWarn()) return;
+            var doc = Application.DocumentManager.MdiActiveDocument;
+            if (doc == null) return;
+            try
+            {
+                GprDosemeDegistirRunner.Run(doc.Editor);
+            }
+            catch (System.Exception ex)
+            {
+                WriteStaCommandError(doc.Editor, "GPRDOSEMEDEGISTIR", ex);
             }
         }
 
@@ -1169,15 +1329,20 @@ namespace ST4PlanIdCiz
                 var parser = new St4Parser();
                 var model = parser.Parse(st4Path);
                 var planMgr = new PlanIdDrawingManager(model);
+                long ilkHandle = db.Handseed.Value;
+                bool ok = false;
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
                     var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
                     var btr = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
-                    bool ok = planMgr.DrawKapamaDetayFromSt4(insRes.Value, db, ed, tr, btr, st4Path,
+                    ok = planMgr.DrawKapamaDetayFromSt4(insRes.Value, db, ed, tr, btr, st4Path,
                         temelHatili: KapamaPerdeSettings.TemelHatili);
                     if (ok)
                         tr.Commit();
                 }
+                // 1/100 pafta: kapama açılımı (yazı/ölçü/antet) ×2.
+                if (ok && KapamaPerdeSettings.Pafta100)
+                    BeykentOrtak.PaftaOlcek.BuyutYeni(db, ilkHandle, insRes.Value);
                 FinishStaDrawing(doc);
             }
             catch (System.Exception ex)
@@ -1199,7 +1364,8 @@ namespace ST4PlanIdCiz
             var db = doc.Database;
 
             // İlave zarf ayarları (en az genişlik, paspay, düşey hiza): TEMELILAVEDENEME ile aynı form.
-            if (!TemelIlaveDenemeForm.TryShow()) return;
+            if (!TemelIlaveDenemeForm.TryShow(olcekSor: true)) return;
+            bool yuz = TemelIlaveDenemeForm.Olcek100;
 
             if (!RememberedFilePrompt.TryPrompt(ed, "\nTEMELDONATI: ST4 dosyasi secin",
                 "ST4 Dosyalari (*.st4)|*.st4|Tum Dosyalar (*.*)|*.*", RememberedFilePrompt.KindSt4, out string st4Path))
@@ -1224,7 +1390,8 @@ namespace ST4PlanIdCiz
                     : null;
 
                 var copies = new List<PlanIdDrawingManager.TemelPlanCopyLayout>();
-                manager.DrawFoundationPlanWithSections(db, ed, insRes.Value, st4Path, TemelFoundationPlanScale.Fifty, kopyaSayisi, copies, basliklar);
+                manager.DrawFoundationPlanWithSections(db, ed, insRes.Value, st4Path,
+                    yuz ? TemelFoundationPlanScale.Hundred : TemelFoundationPlanScale.Fifty, kopyaSayisi, copies, basliklar);
                 if (copies.Count < 4)
                 {
                     ed.WriteMessage("\nTEMELDONATI: 4 temel kopyasi olusmadi.");
@@ -1233,7 +1400,9 @@ namespace ST4PlanIdCiz
                 }
 
                 // 3. plan X/Y alt, 4. plan X/Y üst: TEMELILAVEDENEME zarfları + lejant yazısı (ısı haritası yok).
-                TemelIlaveDenemeCommands.RdPlanZarflari(db, ed, st4Path, copies);
+                TemelIlaveDenemeCommands.YaziCarpani = yuz ? 1.5 : 1.0;
+                try { TemelIlaveDenemeCommands.RdPlanZarflari(db, ed, st4Path, copies); }
+                finally { TemelIlaveDenemeCommands.YaziCarpani = 1.0; }
                 if (copies.Count >= 5)
                 {
                     int n = manager.DrawZimbalamaPlan(db, ed, copies[4], zimbalama);
@@ -1315,7 +1484,7 @@ namespace ST4PlanIdCiz
                 var manager = new PlanIdDrawingManager(model);
                 var insRes = ed.GetPoint(new PromptPointOptions("\nKALIP100ST4: En soldaki antet SheetViewOut sol-altinin 50 cm solu: ") { AllowNone = false });
                 if (insRes.Status != PromptStatus.OK) return;
-                manager.DrawFormworkPlan50(db, ed, insRes.Value, st4Path, KalipPlanScale.Hundred);
+                manager.DrawFormworkPlan50(db, ed, insRes.Value, st4Path, KalipPlanScale.Hundred, herKatAyri: PlanOlcekForm.HerKatAyriKayitli("kalipolcek"));
                 FinishStaDrawing(doc);
             }
             catch (System.Exception ex)

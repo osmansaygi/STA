@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>CelikIsiklik</RootNamespace>
+    <AssemblyName>CelikIsiklik</AssemblyName>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon Condition="Exists('Varliklar\isiklik.ico')">Varliklar\isiklik.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <!-- Çizim modeli, önizleme/PDF çizicisi, kutu profil kataloğu, antet şablonu, ankraj vidası detayı ve rüzgâr (TS EN 1991-1-4) CelikCati ile; PDF yazıcı GesRaporu ile ortak (bağlantılı derlenir, değiştirilmez). -->
+  <ItemGroup>
+    <Compile Include="..\CelikCati\Cizim.cs" Link="Ortak\Cizim.cs" />
+    <Compile Include="..\CelikCati\CizimGdi.cs" Link="Ortak\CizimGdi.cs" />
+    <Compile Include="..\CelikCati\CizimPdf.cs" Link="Ortak\CizimPdf.cs" />
+    <Compile Include="..\CelikCati\Profiller.cs" Link="Ortak\Profiller.cs" />
+    <Compile Include="..\CelikCati\CelikAntet.cs" Link="Ortak\CelikAntet.cs" />
+    <Compile Include="..\CelikCati\AnkrajVidaDetayi.cs" Link="Ortak\AnkrajVidaDetayi.cs" />
+    <Compile Include="..\CelikCati\Ruzgar.cs" Link="Ortak\Ruzgar.cs" />
+    <Compile Include="..\GesRaporu\PdfYazici.cs" Link="Ortak\PdfYazici.cs" />
+    <None Include="..\GesRaporu\Varliklar\beykent.png" Link="Varliklar\beykent.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Varliklar\**" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Varliklar\isiklik.ico" LogicalName="CelikIsiklik.Simge" Condition="Exists('Varliklar\isiklik.ico')" />
+    <EmbeddedResource Include="Varliklar\celik_antet.dwg" LogicalName="CelikCati.Antet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PDFsharp" Version="6.2.0" />
+    <PackageReference Include="ACadSharp" Version="3.1.12" />
+  </ItemGroup>
+
+  <!-- Masaüstü kısayolu bin\Uygulama\CelikIsiklik.exe'yi açar: her Release derlemesi oraya da kopyalanır. -->
+  <Target Name="UygulamaKlasorunuGuncelle" AfterTargets="Build"
+          Condition="'$(Configuration)' == 'Release' And '$([System.IO.Path]::GetFullPath($(OutDir)))' != '$([System.IO.Path]::GetFullPath($(MSBuildProjectDirectory)\bin\Uygulama\))'">
+    <ItemGroup>
+      <UygulamaDosyasi Include="$(OutDir)**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(UygulamaDosyasi)" DestinationFiles="@(UygulamaDosyasi->'$(MSBuildProjectDirectory)\bin\Uygulama\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" ContinueOnError="WarnAndContinue" Retries="0" />
+  </Target>
+
+</Project>

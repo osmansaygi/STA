@@ -23,6 +23,26 @@ namespace RaporBirlestir
                 return 0;
             }
 
+            // Proje kopyalama denetimi: RaporBirlestir.exe --kopyala <rapor.txt> <eski> <yeni> <hedefKlasor> <dosya1> [dosya2 …]
+            if (args.Length >= 6 && args[0] == "--kopyala")
+            {
+                var sb = new System.Text.StringBuilder();
+                foreach (var yol in args.Skip(5))
+                {
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    try
+                    {
+                        var hedef = Path.Combine(args[4], BlokAdiKurali.DosyaAdi(Path.GetFileName(yol), args[2], args[3], out _));
+                        var s = ProjeKopyala.DosyaKopyala(yol, hedef, args[2], args[3], null);
+                        sb.AppendLine($"== {Path.GetFileName(yol)} → {Path.GetFileName(hedef)} ({sw.ElapsedMilliseconds} ms)");
+                        sb.AppendLine(s.Rapor());
+                    }
+                    catch (Exception ex) { sb.AppendLine($"HATA {Path.GetFileName(yol)}: {ex}"); }
+                }
+                File.WriteAllText(args[1], sb.ToString());
+                return 0;
+            }
+
             // Arayüzsüz doğrulama: RaporBirlestir.exe --test <cikti.pdf> "Bölüm|Tür|yol|sayfalar" …
             if (args.Length >= 3 && args[0] == "--test")
             {

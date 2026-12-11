@@ -226,7 +226,9 @@ namespace ST4Yardimci
                     return;
                 }
                 double x0, x1;
-                if (ha == TextHorizontalMode.TextAlign || ha == TextHorizontalMode.TextFit) { x0 = Math.Min(ip.X, p.X); x1 = Math.Max(ip.X, p.X); }
+                if ((ha == TextHorizontalMode.TextAlign || ha == TextHorizontalMode.TextFit) && Math.Abs(p.X - ip.X) > 0.5 * h)
+                { x0 = Math.Min(ip.X, p.X); x1 = Math.Max(ip.X, p.X); }
+                else if (ha == TextHorizontalMode.TextAlign || ha == TextHorizontalMode.TextFit) { x0 = ip.X; x1 = x0 + w; } // ikinci nokta yok: genişlik sıfır çıkmasın
                 else
                 {
                     x0 = orta ? p.X - w / 2 : ha == TextHorizontalMode.TextRight ? p.X - w : p.X;
@@ -339,7 +341,7 @@ namespace ST4Yardimci
             new[] { AKullanim, "KULLANIMAMACI" },
             new[] { AM2, "MMALIYETI M2MALIYETI M2MALIYET MMALIYET M2BIRIMMALIYETI BIRIMMALIYET BIRIMMALIYETI" },
             new[] { AToplam, "TOPLAMMALIYETI TOPLAMMALIYET YAPIMALIYETI TOPLAMYAPIMALIYETI" },
-            new[] { ASinif, "YAPISINIFI MIMARISINIFI MIMARIHIZMETSINIFI MIMHIZSINORANI MIMHIZSNFORANI MIMHIZSINIFORANI MIMHIZSNFVEORANI MIMHIZSINORTAL YAPISINIFIVEGRUBU" },
+            new[] { ASinif, "YAPISINIFI MIMARISINIFI MIMARIHIZMETSINIFI MIMHIZSINORANI MIMHIZSNFORANI MIMHZSNFORANI MIMHZSINORANI MIMHIZSINIFORANI MIMHIZSNFVEORANI MIMHIZSINORTAL YAPISINIFIVEGRUBU" },
             new[] { ANitelik, "NITELIGI YAPININNITELIGI PROJENINNITELIGI INSAATINNITELIGI" },
             new[] { ABlok, "BLOKADI BLOK BLOKNO" },
             new[] { ASahip, "YAPISAHIBI PROJESAHIBI PROJENINSAHIBI SAHIBI MALSAHIBI ISSAHIBI ISVEREN MALIKI MALIK YAPISAHIBIVEKILI YAPISAHIPLERI " +
@@ -444,7 +446,14 @@ namespace ST4Yardimci
                             && !BosMu(c.Metin) && BoyUygun(lab, c))
                 .ToList();
             if (lab.Grup != 0 && adaylar.Any(c => c.Grup == lab.Grup)) adaylar = adaylar.Where(c => c.Grup == lab.Grup).ToList();
-            return adaylar.OrderBy(c => c.X0).FirstOrDefault();
+            KapakYazi en = adaylar.OrderBy(c => c.X0).FirstOrDefault();
+            if (en != null) return en;
+            // Geniş tablo (değer sütunu sağ kenarda): 60 h'ye kadar, arada ':' dışında yazı (ör. "--") yoksa
+            var satir = b.Bant(lab.Yc - 1.6 * h, lab.Yc + 1.6 * h)
+                .Where(c => !ReferenceEquals(c, lab) && AyniSatir(lab, c) && c.X0 > lab.X0 + 0.5 * gw && c.X0 - lab.X1 < 60 * h)
+                .OrderBy(c => c.X0).ToList();
+            KapakYazi ilk = satir.FirstOrDefault(c => !Regex.IsMatch(c.Metin, @"^\s*[:;]?\s*$"));
+            return ilk != null && !BosMu(ilk.Metin) && BoyUygun(lab, ilk) && (lab.Grup == 0 || ilk.Grup == lab.Grup) ? ilk : null;
         }
 
         /// <summary>Aynı satırdaki diğer etiketler (sütun başlıkları).</summary>
@@ -534,7 +543,10 @@ namespace ST4Yardimci
         private static void KapakOku(Bolge b, KapakYazi capa, Dictionary<string, string> kapak)
         {
             var ham = new Dictionary<string, string>();
-            var etiketler = b.Liste.Concat(b.Dikey).Select(y => new { y, Alan = AlanOf(y) }).Where(x => x.Alan != null)
+            // Kapak çapasından uzak yazılar (plandaki "NİTELİĞİ : MESKEN" bağımsız bölüm etiketleri vb.) kapak değildir
+            double rKapak = capa == null ? double.MaxValue : 250 * capa.H;
+            bool Yakin(KapakYazi y) => capa == null || (Math.Abs(y.Cx - capa.Cx) <= rKapak && Math.Abs(y.Yc - capa.Yc) <= rKapak);
+            var etiketler = b.Liste.Concat(b.Dikey).Where(Yakin).Select(y => new { y, Alan = AlanOf(y) }).Where(x => x.Alan != null)
                 .OrderBy(x => capa == null ? 0 : Math.Abs(x.y.Cx - capa.Cx) + Math.Abs(x.y.Yc - capa.Yc)).ToList();
 
             foreach (var e in etiketler)
@@ -569,7 +581,7 @@ namespace ST4Yardimci
                 if (kisi)
                 {
                     // Kişi kutusu: önce altta, yoksa üstte (kutunun alt kenarına yazılmış etiket)
-                    bulunan = SutunYazisi(lab, b, -1, 10, true) ?? (alan == ASahip ? SutunYazisi(lab, b, +1, 12, true) : null);
+                    bulunan = SutunYazisi(lab, b, -1, 10, true) ?? (alan == ASahip ? SutunYazisi(lab, b, +1, 12, true) ?? SutunYazisi(lab, b, -1, 22, true) : null);
                     if (bulunan != null)
                     {
                         string deger = bulunan.Metin.Trim();
@@ -592,7 +604,7 @@ namespace ST4Yardimci
             }
 
             // Tek yazıda "ETİKET: değer"
-            foreach (KapakYazi y in b.Liste)
+            foreach (KapakYazi y in b.Liste.Where(Yakin))
             {
                 int i = y.Metin.IndexOf(':');
                 if (i <= 0 || i >= y.Metin.Length - 1) continue;

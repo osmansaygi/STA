@@ -1,0 +1,277 @@
+[
+  {
+    "Time": "2026-10-23T16:35:06.4015700+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: acad.exe, sürüm: 32.0.118.0, zaman damgası: 0x6a506d0b\r\nHatalı modül adı: coreclr.dll, sürüm: 10.0.1226.42308, zaman damgası: 0x6a89b724\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x000000000008f12e\r\nHatalı işlem kimliği: 0x6830\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F33BF61156\r\nFaulting uygulama yolu: C:\\Program Files\\Autodesk\\AutoCAD 2027\\acad.exe\r\nFaulting modül yolu: C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App\\10.0.12\\coreclr.dll\r\nReport Kimliği: c984ef38-3b17-488a-8f2a-8535b499d1f1\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:34:20.8187467+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: acad.exe, sürüm: 32.0.118.0, zaman damgası: 0x6a506d0b\r\nHatalı modül adı: System.Private.CoreLib.dll, sürüm: 10.0.1226.42308, zaman damgası: 0xab8716d7\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x000000000044a2cc\r\nHatalı işlem kimliği: 0x4818\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F333D3C16B\r\nFaulting uygulama yolu: C:\\Program Files\\Autodesk\\AutoCAD 2027\\acad.exe\r\nFaulting modül yolu: C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App\\10.0.12\\System.Private.CoreLib.dll\r\nReport Kimliği: db099fc9-63ea-484f-9f32-8454311a61fa\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:34:20.6882812+03:00",
+    "Id": 1026,
+    "Message": "Application: acad.exe\nCoreCLR Version: 10.0.1226.42308\n.NET Version: 10.0.12\nDescription: The process was terminated due to an unhandled exception.\nException Info: System.AccessViolationException: Attempted to read or write protected memory. This is often an indication that other memory is corrupt.\nStack:\n   at System.Runtime.EH.DispatchEx(System.Runtime.StackFrameIterator ByRef, ExInfo ByRef)\n   at System.Runtime.CompilerServices.StaticsHelpers.GetGCThreadStaticBase(System.Runtime.CompilerServices.MethodTable*)\n"
+  },
+  {
+    "Time": "2026-10-23T16:32:06.5046630+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: csc.exe, sürüm: 5.900.26.42413, zaman damgası: 0x6a890000\r\nHatalı modül adı: System.Private.CoreLib.dll, sürüm: 10.0.1226.42308, zaman damgası: 0xab8716d7\r\nÖzel durum kodu: 0x80131623\r\nHata uzaklığı: 0x000000000041adf8\r\nHatalı işlem kimliği: 0x942C\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F2E3D203D0\r\nFaulting uygulama yolu: C:\\Program Files\\dotnet\\sdk\\10.0.401\\Roslyn\\bincore\\csc.exe\r\nFaulting modül yolu: C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App\\10.0.12\\System.Private.CoreLib.dll\r\nReport Kimliği: d37b2ad1-5b4b-4ad8-9795-be4760f69866\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:22:30.2084584+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: acad.exe, sürüm: 32.0.118.0, zaman damgası: 0x6a506d0b\r\nHatalı modül adı: coreclr.dll, sürüm: 10.0.1226.42308, zaman damgası: 0x6a89b724\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x00000000003596cf\r\nHatalı işlem kimliği: 0x96D0\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F1787E13D3\r\nFaulting uygulama yolu: C:\\Program Files\\Autodesk\\AutoCAD 2027\\acad.exe\r\nFaulting modül yolu: C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App\\10.0.12\\coreclr.dll\r\nReport Kimliği: c54020e3-6859-4c90-a9bd-760d81134069\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:22:29.9236841+03:00",
+    "Id": 1026,
+    "Message": "Application: acad.exe\nCoreCLR Version: 10.0.1226.42308\n.NET Version: 10.0.12\nDescription: The process was terminated due to an unhandled exception.\nStack:\n   at <Module>.AcDbImpTransaction.transactionManager(AcDbImpTransaction*)\n   at <Module>.AcDbImpTransaction.transactionManager(AcDbImpTransaction*)\n   at Autodesk.AutoCAD.DatabaseServices.Transaction.Commit()\n   at Autodesk.AutoCAD.ApplicationServices.AppTransaction.Commit()\n   at ST4PlanIdCiz.PlanIdDrawingManager.DrawSurekliTemelGorunusleri(Autodesk.AutoCAD.DatabaseServices.Database, Autodesk.AutoCAD.EditorInput.Editor, Autodesk.AutoCAD.Geometry.Point3d, System.String, ST4PlanIdCiz.KirisAcilimSecenekleri)\n   at ST4PlanIdCiz.PlanIdDrawingManager.DrawSurekliTemelAcilimlariSecenekli(Autodesk.AutoCAD.DatabaseServices.Database, Autodesk.AutoCAD.EditorInput.Editor, Autodesk.AutoCAD.Geometry.Point3d, System.String, ST4PlanIdCiz.KirisAcilimSecenekleri)\n   at ST4PlanIdCiz.SurekliTemelAcilimCommands.SurekliTemelAcilimlari()\n   at Autodesk.AutoCAD.Runtime.CommandClass.InvokeWorker(System.Reflection.MethodInfo, System.Object, Boolean)\n   at Autodesk.AutoCAD.Runtime.CommandClass.InvokeWorkerWithExceptionFilter(System.Reflection.MethodInfo, System.Object, Boolean)\n   at Autodesk.AutoCAD.Runtime.PerDocumentCommandClass.Invoke(System.Reflection.MethodInfo, Boolean)\n   at Autodesk.AutoCAD.Runtime.CommandClass+CommandThunk.Invoke()\n"
+  },
+  {
+    "Time": "2026-10-23T16:21:41.2999387+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: acad.exe, sürüm: 32.0.118.0, zaman damgası: 0x6a506d0b\r\nHatalı modül adı: clrjit.dll, sürüm: 10.0.1226.42308, zaman damgası: 0x6a89b728\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x00000000000a22ae\r\nHatalı işlem kimliği: 0x3C88\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F159FFCB08\r\nFaulting uygulama yolu: C:\\Program Files\\Autodesk\\AutoCAD 2027\\acad.exe\r\nFaulting modül yolu: C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App\\10.0.12\\clrjit.dll\r\nReport Kimliği: 10f4e8bc-93ca-4ed6-bf8f-2f9702372252\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:20:51.6389952+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0x4CD4\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F15331C914\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 059042a7-da59-41f7-b5bc-4547d56f929b\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:20:44.1613566+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0x272C\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F14EBD7B2F\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 2fbfbca7-0c15-40f3-81ea-f7ecd59f509b\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:20:37.8353447+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0x9330\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F14AC56ABA\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: aadefcaf-9a63-4e74-b2c3-648a8b0c0bf9\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:20:35.2054804+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x000463ea\r\nHatalı işlem kimliği: 0x9DAC\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F1496A9BBF\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: d15de417-e2dc-49f3-8ad6-fb2c93fc32a5\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:20:29.5366426+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x000421d1\r\nHatalı işlem kimliği: 0x82AC\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F145F15FC7\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 0a52897c-f8ea-46d8-b956-c9163dd9e4ce\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:20:24.5647856+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0x2BE8\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F1430C0133\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 1a31b372-1ae6-41e0-996e-d519c82f20e6\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:20:15.5402963+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0x90A0\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F13DB8FC62\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: aab49e89-1f49-40a5-ba6c-2ee45262abc2\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:20:11.6957886+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x00031d8c\r\nHatalı işlem kimliği: 0x5E74\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F13B709511\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 57f6909a-94eb-47ed-be7a-9625fa173cc4\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:20:07.4188769+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0x9690\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F138D16DD9\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 57588d92-bca1-49ef-a83e-0fb196597681\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:20:02.5737178+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0x8EE8\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F135BBF268\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 42d4833c-35f4-4dee-93d5-da734f8ba0b4\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:19:59.9499250+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0x6E1C\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F1346B627B\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: a4d9fca0-a705-486e-bb51-7569f7bfe0cb\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:19:55.7495569+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x000c99ef\r\nHatalı işlem kimliği: 0x5F28\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F131F52C04\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: dbe4b666-bfdd-4949-beaf-62982545083e\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:19:50.5814124+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x000c2b2d\r\nHatalı işlem kimliği: 0x8E60\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F12EC72BDC\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: a67bf7b6-b7fd-467e-840e-4a261fb385d7\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:19:45.2567096+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x000d5fa2\r\nHatalı işlem kimliği: 0x69AC\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F12B631075\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 987362f4-f107-46aa-9e5f-616adf25d345\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:19:42.6000935+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x00038878\r\nHatalı işlem kimliği: 0x71F8\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F12A0F4CA8\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 09ae7462-323a-423b-a7dd-703c6b4fb76b\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:19:37.7206518+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004f64d\r\nHatalı işlem kimliği: 0x37E4\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F126FBA64F\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 3f095923-fc90-4131-8744-5269abca6783\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:19:32.4856349+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0xF5C\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F123E2226C\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: a82693a2-41b9-45d1-b7c1-df8c755d8478\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:19:27.6943393+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x00031d8c\r\nHatalı işlem kimliği: 0x697C\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F12125AF4F\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 88ac2704-ce5c-4608-971b-a4a27ee8f911\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:19:24.8064157+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x000421d1\r\nHatalı işlem kimliği: 0x7074\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F11F6549FA\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: a7a07676-434b-4fdb-9ba2-ee3d3c5a3a2f\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:19:19.8997673+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0x4DD8\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F11C904382\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: b4b02063-6904-41fe-8210-e7f5103b860c\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:19:14.8870138+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0x958C\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F1198361AB\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: dd92cce0-edf2-4548-a0fb-3c563b593458\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:19:10.1903261+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0x3598\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F1169BC003\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 818cd1b8-c1f9-494f-9f65-9ead82e0f675\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:19:04.0459175+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0x941C\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F1131EABDB\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: c570fccf-f3af-434c-ad67-e95b6828333a\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:18:58.3376687+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x00031d7b\r\nHatalı işlem kimliği: 0x9768\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F10F9DCFBB\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: fcd51822-e6d7-487b-a4eb-16154daf0f93\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:18:53.5512183+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x000421ab\r\nHatalı işlem kimliği: 0x9490\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F10CC45538\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 190c3318-7386-425d-b850-82f0602d2dfa\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:18:48.2955786+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x000463ea\r\nHatalı işlem kimliği: 0x9484\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F109B78865\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: cc052c04-5522-42ae-a771-dd962839414d\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:18:45.8694171+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x00036b1b\r\nHatalı işlem kimliği: 0x1C14\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F1084643F6\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 74cff086-e560-4c0f-b52c-76df190ca29c\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:18:40.8116325+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: ntdll.dll, sürüm: 10.0.26100.9711, zaman damgası: 0xc96c22cb\r\nÖzel durum kodu: 0xc0000409\r\nHata uzaklığı: 0x000b6160\r\nHatalı işlem kimliği: 0x635C\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F10537A66C\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\WINDOWS\\SYSTEM32\\ntdll.dll\r\nReport Kimliği: 2acb68b5-1634-4bb8-b083-92001df7f6e2\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:18:38.4012182+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x000c99ef\r\nHatalı işlem kimliği: 0x4A78\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F103B5DFB4\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 214be4c4-e5db-4d7c-ac1e-6b1ccb3c31ae\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:18:30.1424244+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0x9744\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F0FEAB0305\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 9b717fd9-e8e6-4047-bfe7-6bfbd886fd5a\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:18:24.2284992+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0x40F4\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F0FB2453E8\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 18b20438-20ef-40c8-b258-75e2112261c4\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:18:18.7188035+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: ntdll.dll, sürüm: 10.0.26100.9711, zaman damgası: 0xc96c22cb\r\nÖzel durum kodu: 0xc0000409\r\nHata uzaklığı: 0x000b6160\r\nHatalı işlem kimliği: 0x8844\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F0F81FA7A8\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\WINDOWS\\SYSTEM32\\ntdll.dll\r\nReport Kimliği: 70632a5b-292d-4711-9ab3-8bc46879b819\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:18:13.0994502+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x00031d8c\r\nHatalı işlem kimliği: 0x7738\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F0F2AFA5DA\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: b3d66831-b06a-435c-b011-65b2534cf9c8\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:18:01.4324180+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x00036e07\r\nHatalı işlem kimliği: 0x9E20\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F0ECE60428\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: e5e5f8d7-bdb3-4e3d-b7b6-0d69b29524a4\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:17:54.8564923+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x000c99ef\r\nHatalı işlem kimliği: 0x9B3C\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F0E9D503BB\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: f9c5dcec-ba10-4e06-be14-30c322ccf037\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:17:49.3802999+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x0004206e\r\nHatalı işlem kimliği: 0x2B40\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F0E68C34F5\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: a6b4dcfc-af84-427d-b154-742dd16767c9\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:17:43.0071722+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x00036e07\r\nHatalı işlem kimliği: 0x6BB8\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F0E28034A3\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: cc8ad51e-2dac-4d24-8179-34d879bece7d\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:17:37.4034354+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x00031d8c\r\nHatalı işlem kimliği: 0x9D48\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F0DF6A0235\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: df535b88-000a-4a8e-9f99-08d6727ec7d4\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:17:31.1754981+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: mscorsvw.exe, sürüm: 4.8.10002.0, zaman damgası: 0x6a6c0318\r\nHatalı modül adı: clr.dll, sürüm: 4.8.10008.0, zaman damgası: 0x6ac80d28\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x00031d8c\r\nHatalı işlem kimliği: 0x8950\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F0DBBC6EE7\r\nFaulting uygulama yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\mscorsvw.exe\r\nFaulting modül yolu: C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\clr.dll\r\nReport Kimliği: 66c26eba-6a2c-4cde-8dc2-0bd91eb9b9d5\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:11:51.7599283+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: accoreconsole.exe, sürüm: 26.0.118.0, zaman damgası: 0x6a5063bd\r\nHatalı modül adı: coreclr.dll, sürüm: 10.0.1226.42308, zaman damgası: 0x6a89b724\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x000000000008f12e\r\nHatalı işlem kimliği: 0xAA0\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F0103F592B\r\nFaulting uygulama yolu: C:\\Program Files\\Autodesk\\AutoCAD 2027\\accoreconsole.exe\r\nFaulting modül yolu: C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App\\10.0.12\\coreclr.dll\r\nReport Kimliği: 54ed1489-a347-40e6-b212-11a407dda69d\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:11:29.0074466+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: csc.exe, sürüm: 5.900.26.42413, zaman damgası: 0x6a890000\r\nHatalı modül adı: Microsoft.CodeAnalysis.dll, sürüm: 5.900.26.42413, zaman damgası: 0x8f919b2d\r\nÖzel durum kodu: 0xc000001d\r\nHata uzaklığı: 0x000000000038fe31\r\nHatalı işlem kimliği: 0x543C\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F0033909C9\r\nFaulting uygulama yolu: C:\\Program Files\\dotnet\\sdk\\10.0.401\\Roslyn\\bincore\\csc.exe\r\nFaulting modül yolu: C:\\Program Files\\dotnet\\sdk\\10.0.401\\Roslyn\\bincore\\Microsoft.CodeAnalysis.dll\r\nReport Kimliği: 3cb5f32d-e307-445a-a9b0-6ebe5efd9941\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:11:24.4891228+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: csc.exe, sürüm: 5.900.26.42413, zaman damgası: 0x6a890000\r\nHatalı modül adı: System.Private.CoreLib.dll, sürüm: 10.0.1226.42308, zaman damgası: 0xab8716d7\r\nÖzel durum kodu: 0x80131623\r\nHata uzaklığı: 0x000000000041adf8\r\nHatalı işlem kimliği: 0x9788\r\nHatalı uygulama başlangıç zamanı: 0x1DD62F000780637\r\nFaulting uygulama yolu: C:\\Program Files\\dotnet\\sdk\\10.0.401\\Roslyn\\bincore\\csc.exe\r\nFaulting modül yolu: C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App\\10.0.12\\System.Private.CoreLib.dll\r\nReport Kimliği: 200a341b-2cea-488d-8eca-f4a6b616bb54\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:11:18.8959394+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: csc.exe, sürüm: 5.900.26.42413, zaman damgası: 0x6a890000\r\nHatalı modül adı: unknown, sürüm: 0.0.0.0, zaman damgası: 0x00000000\r\nÖzel durum kodu: 0xc0000409\r\nHata uzaklığı: 0x00007ffe85bb7249\r\nHatalı işlem kimliği: 0x9A00\r\nHatalı uygulama başlangıç zamanı: 0x1DD62EFFB75DD0F\r\nFaulting uygulama yolu: C:\\Program Files\\dotnet\\sdk\\10.0.401\\Roslyn\\bincore\\csc.exe\r\nFaulting modül yolu: unknown\r\nReport Kimliği: 6e49a0b1-5169-4ea0-8223-935884a2bb4e\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:11:11.1172374+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: csc.exe, sürüm: 5.900.26.42413, zaman damgası: 0x6a890000\r\nHatalı modül adı: Microsoft.CodeAnalysis.dll, sürüm: 5.900.26.42413, zaman damgası: 0x8f919b2d\r\nÖzel durum kodu: 0xc0000409\r\nHata uzaklığı: 0x0000000000287f79\r\nHatalı işlem kimliği: 0x6964\r\nHatalı uygulama başlangıç zamanı: 0x1DD62EFF7BC7909\r\nFaulting uygulama yolu: C:\\Program Files\\dotnet\\sdk\\10.0.401\\Roslyn\\bincore\\csc.exe\r\nFaulting modül yolu: C:\\Program Files\\dotnet\\sdk\\10.0.401\\Roslyn\\bincore\\Microsoft.CodeAnalysis.dll\r\nReport Kimliği: 19cbde5f-75fa-4956-84e5-624adcf7de00\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:09:59.6588161+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: accoreconsole.exe, sürüm: 26.0.118.0, zaman damgası: 0x6a5063bd\r\nHatalı modül adı: coreclr.dll, sürüm: 10.0.1226.42308, zaman damgası: 0x6a89b724\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x00000000003596cf\r\nHatalı işlem kimliği: 0x9E28\r\nHatalı uygulama başlangıç zamanı: 0x1DD62EFCD75E2E0\r\nFaulting uygulama yolu: C:\\Program Files\\Autodesk\\AutoCAD 2027\\accoreconsole.exe\r\nFaulting modül yolu: C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App\\10.0.12\\coreclr.dll\r\nReport Kimliği: 0b56dddf-f623-447e-9ae5-a6b44f54d792\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:09:59.5185144+03:00",
+    "Id": 1026,
+    "Message": "Application: accoreconsole.exe\nCoreCLR Version: 10.0.1226.42308\n.NET Version: 10.0.12\nDescription: The process was terminated due to an unhandled exception.\nStack:\n   at Autodesk.AutoCAD.ApplicationServices.TransactionManager.FlushGraphics()\n   at Autodesk.AutoCAD.ApplicationServices.AppTransaction.Commit()\n   at ST4PlanIdCiz.PlanIdDrawingManager.DrawSurekliTemelGorunusleri(Autodesk.AutoCAD.DatabaseServices.Database, Autodesk.AutoCAD.EditorInput.Editor, Autodesk.AutoCAD.Geometry.Point3d, System.String, ST4PlanIdCiz.KirisAcilimSecenekleri)\n   at ST4PlanIdCiz.PlanIdDrawingManager.DrawSurekliTemelAcilimlariSecenekli(Autodesk.AutoCAD.DatabaseServices.Database, Autodesk.AutoCAD.EditorInput.Editor, Autodesk.AutoCAD.Geometry.Point3d, System.String, ST4PlanIdCiz.KirisAcilimSecenekleri)\n   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(System.Object, IntPtr*)\n   at System.Reflection.MethodBaseInvoker.InvokeWithManyArgs(System.Object, System.Reflection.BindingFlags, System.Reflection.Binder, System.Object[], System.Globalization.CultureInfo)\n   at System.Reflection.RuntimeMethodInfo.Invoke(System.Object, System.Reflection.BindingFlags, System.Reflection.Binder, System.Object[], System.Globalization.CultureInfo)\n   at System.Reflection.MethodBase.Invoke(System.Object, System.Object[])\n   at FoundationViewSmoke.Run()\n   at Autodesk.AutoCAD.Runtime.CommandClass.InvokeWorker(System.Reflection.MethodInfo, System.Object, Boolean)\n   at Autodesk.AutoCAD.Runtime.CommandClass.InvokeWorkerWithExceptionFilter(System.Reflection.MethodInfo, System.Object, Boolean)\n   at Autodesk.AutoCAD.Runtime.PerDocumentCommandClass.Invoke(System.Reflection.MethodInfo, Boolean)\n   at Autodesk.AutoCAD.Runtime.CommandClass+CommandThunk.Invoke()\n"
+  },
+  {
+    "Time": "2026-10-23T16:09:47.6856475+03:00",
+    "Id": 1000,
+    "Message": "Hatalı uygulama adı: accoreconsole.exe, sürüm: 26.0.118.0, zaman damgası: 0x6a5063bd\r\nHatalı modül adı: coreclr.dll, sürüm: 10.0.1226.42308, zaman damgası: 0x6a89b724\r\nÖzel durum kodu: 0xc0000005\r\nHata uzaklığı: 0x00000000003596cf\r\nHatalı işlem kimliği: 0x9EC4\r\nHatalı uygulama başlangıç zamanı: 0x1DD62EFC48CC666\r\nFaulting uygulama yolu: C:\\Program Files\\Autodesk\\AutoCAD 2027\\accoreconsole.exe\r\nFaulting modül yolu: C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App\\10.0.12\\coreclr.dll\r\nReport Kimliği: e1977b6e-76dd-46dd-a130-048be03b1986\r\nFaulting paketi tam adı: \r\nFaulting paket göreli uygulama kimliği:  "
+  },
+  {
+    "Time": "2026-10-23T16:09:47.5263152+03:00",
+    "Id": 1026,
+    "Message": "Application: accoreconsole.exe\nCoreCLR Version: 10.0.1226.42308\n.NET Version: 10.0.12\nDescription: The process was terminated due to an unhandled exception.\nStack:\n   at <Module>.AcDbImpTransaction.transactionManager(AcDbImpTransaction*)\n   at <Module>.AcDbImpTransaction.transactionManager(AcDbImpTransaction*)\n   at Autodesk.AutoCAD.DatabaseServices.Transaction.Commit()\n   at Autodesk.AutoCAD.ApplicationServices.AppTransaction.Commit()\n   at ST4PlanIdCiz.PlanIdDrawingManager.DrawSurekliTemelGorunusleri(Autodesk.AutoCAD.DatabaseServices.Database, Autodesk.AutoCAD.EditorInput.Editor, Autodesk.AutoCAD.Geometry.Point3d, System.String, ST4PlanIdCiz.KirisAcilimSecenekleri)\n   at ST4PlanIdCiz.PlanIdDrawingManager.DrawSurekliTemelAcilimlariSecenekli(Autodesk.AutoCAD.DatabaseServices.Database, Autodesk.AutoCAD.EditorInput.Editor, Autodesk.AutoCAD.Geometry.Point3d, System.String, ST4PlanIdCiz.KirisAcilimSecenekleri)\n   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(System.Object, IntPtr*)\n   at System.Reflection.MethodBaseInvoker.InvokeWithManyArgs(System.Object, System.Reflection.BindingFlags, System.Reflection.Binder, System.Object[], System.Globalization.CultureInfo)\n   at System.Reflection.RuntimeMethodInfo.Invoke(System.Object, System.Reflection.BindingFlags, System.Reflection.Binder, System.Object[], System.Globalization.CultureInfo)\n   at System.Reflection.MethodBase.Invoke(System.Object, System.Object[])\n   at FoundationViewSmoke.Run()\n   at Autodesk.AutoCAD.Runtime.CommandClass.InvokeWorker(System.Reflection.MethodInfo, System.Object, Boolean)\n   at Autodesk.AutoCAD.Runtime.CommandClass.InvokeWorkerWithExceptionFilter(System.Reflection.MethodInfo, System.Object, Boolean)\n   at Autodesk.AutoCAD.Runtime.PerDocumentCommandClass.Invoke(System.Reflection.MethodInfo, Boolean)\n   at Autodesk.AutoCAD.Runtime.CommandClass+CommandThunk.Invoke()\n"
+  }
+]

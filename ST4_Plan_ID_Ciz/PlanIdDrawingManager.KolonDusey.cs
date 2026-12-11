@@ -386,6 +386,7 @@ namespace ST4PlanIdCiz
             _poligonCizilenDonatiImza.Clear();
             _poligonKatCizilenAdet.Clear();
             _perdeKatGirdi.Clear();
+            _perdeAltKatAlinTek.Clear();
             _kolonDuseyOturduguKiris.Clear();
             _kolonDuseyOlcek25 = olcek25;
             _kolonDuseyBenzerKatSayisi = 0;
@@ -414,6 +415,8 @@ namespace ST4PlanIdCiz
                     // Kolon betonarme: özel satır bayıt ayrıştırması (LoadGprFileLines) — tek ek okuma.
                     _kolonDuseyGpr = KolonDonatiTableDrawer.ParseKolonBetonarmeFromFile(gprPath, out _, out _kolonDuseyGprHcr);
                 }
+                // Yalnız KOLONDUSEY (aplikasyon değil): çizilen düşeyler sonra GPR'ye yazılır.
+                KolonDuseyGprYazBaslat(drawingFloorIndexes == null ? gprPath : null);
                 EnsureKapamaPerdeDonatiFromSwx(st4SourcePath);
                 ApplyRebarMaterialsFromSt4(st4SourcePath);
                 if (_model?.Floors == null || _model.Floors.Count == 0 || _model.Columns == null)
@@ -495,6 +498,8 @@ namespace ST4PlanIdCiz
 
                 if (katKatCiz)
                 {
+                    bool etriyeTiple = KolonDuseySettings.EtkinEtriyeFarkiTiple;
+                    _kolonDuseyEtriyeOlcu.Clear();
                     var floorZ = new Dictionary<int, double>();
                     foreach (var colZ in _model.Columns)
                     {
@@ -533,7 +538,7 @@ namespace ST4PlanIdCiz
                         for (int oi = 0; oi < onFloor.Count; oi++)
                         {
                             var colFi = onFloor[oi];
-                            string sigFi = KolonDuseyKatBenzerImza(colFi, fi);
+                            string sigFi = KolonDuseyKatBenzerImza(colFi, fi, etriyeGevsek: etriyeTiple);
                             if (string.IsNullOrEmpty(sigFi))
                                 sigFi = "U:" + colFi.ColumnNo.ToString(CultureInfo.InvariantCulture);
                             if (!groupsFi.TryGetValue(sigFi, out var listFi))
@@ -560,6 +565,37 @@ namespace ST4PlanIdCiz
                             groupsFi[sigMiss] = new List<ColumnAxisInfo> { onFloor[oi] };
                             placedNo.Add(noMiss);
                         }
+                        var temsilciFi = new Dictionary<List<ColumnAxisInfo>, ColumnAxisInfo>();
+                        if (etriyeTiple)
+                        {
+                            var bolunmus = new Dictionary<string, List<ColumnAxisInfo>>(StringComparer.Ordinal);
+                            foreach (var kvG in groupsFi)
+                            {
+                                bool olcuHepsi = kvG.Value.Count > 1
+                                    && kvG.Value.All(c => _kolonDuseyEtriyeOlcu.ContainsKey((c.ColumnNo, fi)));
+                                if (!olcuHepsi) { bolunmus[kvG.Key] = kvG.Value; continue; }
+                                var altGr = KolonDuseyEtriyeEmniyetliGruplar(kvG.Value, fi);
+                                for (int ag = 0; ag < altGr.Count; ag++)
+                                {
+                                    var lst = altGr[ag];
+                                    bolunmus[kvG.Key + "#" + ag.ToString(CultureInfo.InvariantCulture)] = lst;
+                                    if (lst.Count > 1)
+                                    {
+                                        temsilciFi[lst] = lst[0];
+                                        // Gerçekten birleşen (katı imzası farklı) kolonları komut satırına yaz.
+                                        var katiImza = new HashSet<string>(StringComparer.Ordinal);
+                                        foreach (var cK in lst) katiImza.Add(KolonDuseyKatBenzerImza(cK, fi) ?? "");
+                                        if (katiImza.Count > 1)
+                                            ed?.WriteMessage(
+                                                "\nKOLONDUSEY2 {0}: etriye farki tiplendi S-{1} (temsilci, en sik etriye) <- S-{2}.",
+                                                FormatKolonDuseyBenzerKatAdlari(katIdxs),
+                                                lst[0].ColumnNo.ToString("00", CultureInfo.InvariantCulture),
+                                                string.Join(",", lst.Skip(1).Select(c => c.ColumnNo.ToString("00", CultureInfo.InvariantCulture))));
+                                    }
+                                }
+                            }
+                            groupsFi = bolunmus;
+                        }
                         var groupListFi = groupsFi.OrderBy(g => g.Value.Min(c => c.ColumnNo)).ToList();
                         foreach (var kvFi in groupListFi)
                             kvFi.Value.Sort((a, b) => a.ColumnNo.CompareTo(b.ColumnNo));
@@ -578,6 +614,7 @@ namespace ST4PlanIdCiz
                             }
                         }
                         _kolonDuseyBenzerKatSayisi = katIdxs.Count;
+                        _kolonDuseyGprKatlar = katIdxs;
                         _kolonDuseyBenzerKatDzCm = BuildKolonDuseyBenzerKatDzCm(katIdxs, colNoDz);
                         var filizNotlari = CollectKolonDuseyFilizFarkNotlari(katIdxs);
                         string filizNotYazi = filizNotlari.Count > 0
@@ -622,12 +659,14 @@ namespace ST4PlanIdCiz
                                 double w;
                                 try
                                 {
+                                    _kolonDuseyTemsilciOverride = temsilciFi.TryGetValue(cols, out var tmsl) ? tmsl : null;
                                     w = DrawOneKolonDuseyGroup(
                                         tr, btr, db, cols, new Point3d(xRow, yRow, 0), s,
                                         onlyFloorIndex: fi);
                                 }
                                 finally
                                 {
+                                    _kolonDuseyTemsilciOverride = null;
                                     if (_kolonDuseyTakimCapture.Count > 0)
                                         takimBySheet[sheetKey] = _kolonDuseyTakimCapture.ToList();
                                     if (!string.IsNullOrEmpty(_kolonDuseyKesitEbat))
@@ -1203,6 +1242,69 @@ namespace ST4PlanIdCiz
                 Math.Round(t), Math.Round(h));
         }
 
+        /// <summary>«Yalnız etriyesi farklı kolonları tiple»: (kolon, kat) → net yükseklik ve çizilen etriye aralıkları.</summary>
+        private readonly Dictionary<(int colNo, int fi), (double net, int sMid, int sSik)> _kolonDuseyEtriyeOlcu =
+            new Dictionary<(int colNo, int fi), (double net, int sMid, int sSik)>();
+        private int _sonDonatiImzaSMid, _sonDonatiImzaSSik;
+        /// <summary>Poligon As koruması denemesinde As tamamlama alt sınırı (cm²; 0 = yalnız GPR).</summary>
+        private double _poligonAsEnAzCm2;
+        /// <summary>Grup çiziminde temel alınacak kolon (null = en küçük numara).</summary>
+        private ColumnAxisInfo _kolonDuseyTemsilciOverride;
+
+        private static double KolonDuseyNetImzaCm(string imza)
+        {
+            if (string.IsNullOrEmpty(imza) || imza[0] != 'n') return 0.0;
+            return double.TryParse(imza.Substring(1), NumberStyles.Float, CultureInfo.InvariantCulture, out double v) ? v : 0.0;
+        }
+
+        private int KolonDuseyBoyunaCapMm(int floorIndex, int colNo)
+        {
+            int dia = 14;
+            if (_kolonDuseyGpr != null && _model?.Floors != null
+                && KolonDonatiTableDrawer.TryGetKolonBetonarmeCell(
+                    _kolonDuseyGpr, _model.Floors, floorIndex, colNo, out _, out string donati, out _))
+            {
+                KolonDonatiTableDrawer.SumKolonKesitDuseyDonatiAdet(donati, out int d);
+                if (d >= 6) dia = d;
+            }
+            return dia;
+        }
+
+        /// <summary>
+        /// «Yalnız etriyesi farklı kolonları tiple»: boyuna donatısı aynı kolonlar (gevşek imza) arasında
+        /// emniyetli alt gruplar. Temsilci, üyelerin hepsinden daha kısa ya da eşit net yükseklikli
+        /// (daha uzun kiriş/birleşim bölgesi) ve sıklaştırma/orta aralığı daha küçük ya da eşit olandır;
+        /// yani her üyeden en az onun kadar sık etriyelidir. Temsilci listenin başına konur.
+        /// </summary>
+        private List<List<ColumnAxisInfo>> KolonDuseyEtriyeEmniyetliGruplar(List<ColumnAxisInfo> cols, int fi)
+        {
+            var sonuc = new List<List<ColumnAxisInfo>>();
+            if (cols == null || cols.Count == 0) return sonuc;
+            (double net, int sMid, int sSik) Olcu(ColumnAxisInfo c)
+                => _kolonDuseyEtriyeOlcu.TryGetValue((c.ColumnNo, fi), out var o) ? o : (double.NaN, 0, 0);
+            var kalan = cols.OrderBy(c => Olcu(c).net).ThenBy(c => Olcu(c).sSik).ThenBy(c => Olcu(c).sMid)
+                .ThenBy(c => c.ColumnNo).ToList();
+            while (kalan.Count > 0)
+            {
+                var r = kalan[0];
+                var or = Olcu(r);
+                var grp = new List<ColumnAxisInfo> { r };
+                for (int k = kalan.Count - 1; k >= 1; k--)
+                {
+                    var om = Olcu(kalan[k]);
+                    bool olcuVar = !double.IsNaN(or.net) && !double.IsNaN(om.net) && or.sMid > 0 && om.sMid > 0;
+                    if (olcuVar && or.net <= om.net + 0.5 && or.sMid <= om.sMid && or.sSik <= om.sSik)
+                    {
+                        grp.Add(kalan[k]);
+                        kalan.RemoveAt(k);
+                    }
+                }
+                kalan.RemoveAt(0);
+                sonuc.Add(grp);
+            }
+            return sonuc;
+        }
+
         private string BuildKolonDuseyGroupSignature(ColumnAxisInfo col)
         {
             var sb = new StringBuilder();
@@ -1299,7 +1401,8 @@ namespace ST4PlanIdCiz
         /// <paramref name="forKatTip"/> true ise mutlak kot yerine kat yüksekliği yazılır
         /// (aynı kolon düzenindeki katları birleştirmek için).
         /// </summary>
-        private string KolonDuseyKatBenzerImza(ColumnAxisInfo col, int floorIndex, bool forKatTip = false)
+        private string KolonDuseyKatBenzerImza(ColumnAxisInfo col, int floorIndex, bool forKatTip = false,
+            bool etriyeGevsek = false)
         {
             if (col == null || _model?.Floors == null
                 || floorIndex < 0 || floorIndex >= _model.Floors.Count)
@@ -1330,9 +1433,11 @@ namespace ST4PlanIdCiz
                 polyShort = Math.Min(pe0.Width, pe0.Height);
             }
             bool isPerde = !poligonKesit && IsDepremPerdeBoyOrani(polyLong, polyShort);
+            // «Yalnız etriyesi farklı kolonları tiple»: yalnız normal kolonda (perde / poligon hariç).
+            bool gevsek = etriyeGevsek && !forKatTip && !poligonKesit && !isPerde;
             string kirisH = "";
             // Deprem perdesinde kenar sap kirişleri imzaya girmez (kirişH gibi).
-            if (!poligonKesit && !isPerde)
+            if (!poligonKesit && !isPerde && !gevsek)
                 kirisH = KolonDuseyKatKenarKirisYukseklikImza(floor, effCol, poly);
             // Kat tipi: mutlak kot katları ayırır; yükseklik aynıysa tip olabilir.
             string kotImza = forKatTip
@@ -1340,7 +1445,7 @@ namespace ST4PlanIdCiz
                 : KolonDuseyKatKotImza(floor, effCol);
             // Kat tipi: alt/üst kat donatısı (filiz) imzaya girmez; yalnız boy farkı notla yazılır.
             string donatiImza = KolonDuseyKatDonatiImza(
-                floorIndex, col, poly, poligonKesit, ignoreFilizKomsu: forKatTip);
+                floorIndex, col, poly, poligonKesit, ignoreFilizKomsu: forKatTip, etriyeAralikYok: gevsek);
             // Bindirme TBDY 7.3.3.1 ile net yüksekliğin orta 1/3'üne oturur: sahanlık/ara kirişi
             // olan kolonun net yüksekliği farklıdır, bindirme ve üst kata çıkan filiz de farklı
             // olur. Üst katın net yüksekliği filiz boyunu belirlediği için çizim imzasına girer;
@@ -1366,6 +1471,35 @@ namespace ST4PlanIdCiz
                     string nu = KolonDuseyKatNetYukseklikImza(floorUst, colUst, polyUst);
                     if (!string.IsNullOrEmpty(nu)) netUstImza = "U" + nu;
                 }
+            }
+            if (gevsek)
+            {
+                // Net yükseklik / üst kat net yüksekliği yalnız etriye bölgelerini ve bindirme yerini
+                // belirler. Etriye farkı tiplenir; boyuna donatı düzeni (bu katın bindirme bandı ve üst
+                // kata çıkan filiz ucu) birebir aynı olmalı, imzaya onlar girer.
+                double netCm = KolonDuseyNetImzaCm(netImza);
+                double netUstCm = netUstImza.Length > 1 ? KolonDuseyNetImzaCm(netUstImza.Substring(1)) : 0.0;
+                int diaL = KolonDuseyBoyunaCapMm(floorIndex, effCol.ColumnNo);
+                double fckB = _rebarFckMPa > 16.0 ? _rebarFckMPa : 30.0;
+                double fykB = _rebarFykMPa > 200.0 ? _rebarFykMPa : 420.0;
+                double lapB = CeilTo5Cm(Math.Max(Ts500KenetlenmeLbCm(diaL, fckB, fykB), 30.0));
+                var bsb = new StringBuilder("B");
+                if (netCm > 1.0)
+                {
+                    KolonOrtUcdeBindirme(0.0, netCm, lapB, out double b0, out double b1);
+                    bsb.Append(Math.Round(b0).ToString(CultureInfo.InvariantCulture)).Append('-')
+                        .Append(Math.Round(b1).ToString(CultureInfo.InvariantCulture));
+                }
+                else bsb.Append('x');
+                if (netUstCm > 1.0)
+                {
+                    KolonOrtUcdeBindirme(0.0, netUstCm, lapB, out _, out double u1);
+                    bsb.Append('/').Append(Math.Round(u1).ToString(CultureInfo.InvariantCulture));
+                }
+                netImza = bsb.ToString();
+                netUstImza = "";
+                _kolonDuseyEtriyeOlcu[(col.ColumnNo, floorIndex)] =
+                    (netCm > 1.0 ? netCm : 1e6, _sonDonatiImzaSMid, _sonDonatiImzaSSik);
             }
             // Kesitte çizilen kol adedi (GPR X/Y kol tamamlaması dahil); uzun kenar boyunca / kısa kenar boyunca.
             string kolImza = "";
@@ -1452,7 +1586,7 @@ namespace ST4PlanIdCiz
         /// </summary>
         private string KolonDuseyKatDonatiImza(
             int floorIndex, ColumnAxisInfo col, Geometry poly, bool poligonKesit = false,
-            bool ignoreFilizKomsu = false)
+            bool ignoreFilizKomsu = false, bool etriyeAralikYok = false)
         {
             var sb = new StringBuilder();
             string donati = null, etriye = null;
@@ -1465,7 +1599,14 @@ namespace ST4PlanIdCiz
             if (!string.IsNullOrWhiteSpace(etLab))
             {
                 sb.Append('e');
-                sb.Append(etLab.Replace(" ", ""));
+                if (etriyeAralikYok)
+                {
+                    // Etriye aralığı tipi bölmez (en sık etriyeli temsilci seçilir); çap böler.
+                    TryParseEtriyeDiaMm(etriye, out int etDia);
+                    sb.Append(etDia.ToString(CultureInfo.InvariantCulture));
+                }
+                else
+                    sb.Append(etLab.Replace(" ", ""));
             }
             if (!poligonKesit)
             {
@@ -1519,8 +1660,8 @@ namespace ST4PlanIdCiz
                 if (!perde)
                 {
                     int nBox = 1;
-                    if (longCm >= KolonKesitIkinciEtriyeMinUzunCm - 0.01) nBox++;
-                    if (shortCm >= KolonKesitIkinciEtriyeMinUzunCm - 0.01) nBox++;
+                    if (KolonKesitIkinciEtriyeKenarYeter(longCm, shortCm)) nBox++;
+                    if (KolonKesitIkinciEtriyeKenarYeter(shortCm, longCm)) nBox++;
                     if (sb.Length > 0) sb.Append(':');
                     sb.Append('b');
                     sb.Append(nBox.ToString(CultureInfo.InvariantCulture));
@@ -1545,11 +1686,16 @@ namespace ST4PlanIdCiz
             }
             if (sb.Length > 0) sb.Append(':');
             sb.Append(tekCizim ? 't' : 's');
-            sb.Append(sMidCm.ToString(CultureInfo.InvariantCulture));
-            if (!tekCizim)
+            _sonDonatiImzaSMid = sMidCm;
+            _sonDonatiImzaSSik = tekCizim ? sMidCm : sSikCm;
+            if (!etriyeAralikYok)
             {
-                sb.Append('/');
-                sb.Append(sSikCm.ToString(CultureInfo.InvariantCulture));
+                sb.Append(sMidCm.ToString(CultureInfo.InvariantCulture));
+                if (!tekCizim)
+                {
+                    sb.Append('/');
+                    sb.Append(sSikCm.ToString(CultureInfo.InvariantCulture));
+                }
             }
 
             if (col != null)
@@ -2081,6 +2227,8 @@ namespace ST4PlanIdCiz
             }
             if (stories.Count == 0) return false;
             stories.Sort((a, b) => a.zBot.CompareTo(b.zBot));
+            try { CollectKolonAraKatSaplananKirisSpans(stories, rot, beamRuns); }
+            catch { }
             return true;
         }
 
@@ -2150,8 +2298,13 @@ namespace ST4PlanIdCiz
                 if (cols[ci] != null && cols[ci].ColumnNo < col.ColumnNo)
                     col = cols[ci];
             }
+            // «Yalnız etriyesi farklı kolonları tiple»: en sık etriyeli üye temel alınır.
+            if (_kolonDuseyTemsilciOverride != null && cols.Contains(_kolonDuseyTemsilciOverride))
+                col = _kolonDuseyTemsilciOverride;
             _kolonDuseyGrupColNos = cols.Select(c => c.ColumnNo).Distinct().OrderBy(n => n).ToArray();
             _kolonDuseyFloorColNo = BuildKolonDuseyFloorColMap(col);
+            _kolonDuseyGprGrupCols = cols;
+            _kolonDuseyGprGrupBase = col;
             var gf = _ntsDrawFactory;
             FloorInfo firstColFloor = null;
             Geometry firstPoly = null;
@@ -2424,6 +2577,9 @@ namespace ST4PlanIdCiz
             }
             if (stories.Count == 0) return 40.0 * s;
             stories.Sort((a, b) => a.zBot.CompareTo(b.zBot));
+            // Kolonun bulunmadığı ara katta (iki kat boyu tek kolon) bu kolona saplanan kirişler de net yüksekliği böler.
+            try { CollectKolonAraKatSaplananKirisSpans(stories, rot, sapKirisRuns); }
+            catch { }
             var acilimStories = stories;
             if (kolKesitDegisti && storiesAcilim.Count > 0)
             {
@@ -3364,7 +3520,7 @@ namespace ST4PlanIdCiz
                     kinds[i] = 2;
                 // Sahanlık gibi kotu düşük bir kiriş net yüksekliği kısaltınca bindirme orta
                 // 1/3'e sığmaz, ℓb tam verilemez: donatı perde düzeninde (alt kottan, 1,50 ℓb).
-                if (kinds[i] == 0 && KolonKatBindirmeYetersiz(stories, i, beamRuns, col, zDrawBot))
+                if (kinds[i] == 0 && KolonKatPerdeDuzeninde(stories, i, beamRuns, col, zDrawBot))
                 {
                     kinds[i] = 2;
                     bindirmeYetersiz[i] = true;
@@ -4143,7 +4299,7 @@ namespace ST4PlanIdCiz
                         && longCm < KolonKesitPerdeMinBoyOrani * shortCm - 0.01);
                 // Kotu düşük kiriş net yüksekliği kısaltıp bindirme orta 1/3'e sığmıyorsa
                 // görünüş donatısı da perde düzeninde (alt kottan, 1,50 ℓb) çizilir.
-                if (!isBaslik[i] && KolonKatBindirmeYetersiz(stories, i, beamRuns, col, zDrawBot))
+                if (!isBaslik[i] && KolonKatPerdeDuzeninde(stories, i, beamRuns, col, zDrawBot))
                     isBaslik[i] = yetersizKat[i] = true;
                 colTh[i] = Math.Max(8.0, shortCm > 1.0 ? shortCm : 25.0);
                 int dia = 14;
@@ -4864,10 +5020,12 @@ namespace ST4PlanIdCiz
                 KolonDonatiTableDrawer.TryParsePerdeUcGovdeDonati(donatiRaw, out int pUc, out int dUc, out int pGv, out int dGv))
             {
                 ucPerLayer = pUc;
-                ucDia = dUc;
+                ucDia = BaslikMinCapMm(dUc); // TBDY: perde ucunda en az Ø14
                 govdePerLayer = pGv;
                 govdeDia = dGv;
             }
+            // Kesit (DrawPerdeKesitUcBolgeleri) ile aynı: başlık geçiş katında ara değer uç donatısı.
+            TryInterpolatePerdeBaslikGecisUcDonati(lw, bw, floorIndex, colNo, ref ucPerLayer, ref ucDia);
             if (ucDia < 6) ucDia = 14;
             if (govdeDia < 6) govdeDia = 12;
             ApplyPerdeUstKatEnAz(lw, bw, floorIndex, colNo, ref ucPerLayer, ref ucDia, ref govdePerLayer, ref govdeDia);
@@ -4884,7 +5042,7 @@ namespace ST4PlanIdCiz
             double longSpan = lu - innerPas - pas - 2.0 * rad;
             if (sKenar < 1.0) sKenar = 1.0;
             if (longSpan < 1.0) longSpan = 1.0;
-            ResolvePerdeUcBarDagilim(nUcEnd, longSpan, sKenar, ucDia / 10.0, out int nLongUse, out _, out _);
+            ResolvePerdeUcBarDagilim(nUcEnd, longSpan, sKenar, ucDia / 10.0, PerdeAltKatAlinTek(lw, bw, floorIndex, colNo), out int nLongUse, out _, out _);
 
             bool longIsX = e.Width >= e.Height;
             if (longIsX)
@@ -5335,6 +5493,65 @@ namespace ST4PlanIdCiz
         }
 
         /// <summary>
+        /// Kat perde düzeninde mi (alt kottan, 1,50 ℓb): bindirme orta 1/3'e sığmıyor veya form
+        /// «Perdeye bağlı kolon filizi perde gibi» açık ve kolonun ilk katı perdeye bağlı.
+        /// </summary>
+        private bool KolonKatPerdeDuzeninde(
+            List<(double zBot, double zTop, Geometry poly, double majorDeg, double lo, double hi, int floorIndex)> stories,
+            int i,
+            List<(double x0, double x1, double zb, double zt)> beamRuns,
+            ColumnAxisInfo col,
+            double zDrawBot = double.NaN)
+        {
+            return KolonKatBindirmeYetersiz(stories, i, beamRuns, col, zDrawBot)
+                || KolonIlkKatPerdeyeBagli(stories, i, col);
+        }
+
+        /// <summary>İlk kat (i = 0) kolonu perdeye (kapama perdesi veya perde elemanı) değiyor mu? Seçenek kapalıysa false.</summary>
+        private bool KolonIlkKatPerdeyeBagli(
+            List<(double zBot, double zTop, Geometry poly, double majorDeg, double lo, double hi, int floorIndex)> stories,
+            int i,
+            ColumnAxisInfo col)
+        {
+            if (i != 0 || !KolonDuseySettings.EtkinPerdeBagliKolonFiliz) return false;
+            if (stories == null || stories.Count == 0 || col == null || _model?.Floors == null || _model.Columns == null) return false;
+            var gf = _ntsDrawFactory;
+            if (gf == null) return false;
+            int fi = stories[0].floorIndex;
+            if (fi < 0 || fi >= _model.Floors.Count) return false;
+            var fl = _model.Floors[fi];
+            var c0 = KdCol(col, fi);
+            Geometry poly;
+            try { poly = GetColumnPolygonForTable(fl, c0, 0, 0, gf); }
+            catch { return false; }
+            if (poly == null || poly.IsEmpty) return false;
+            var e = poly.EnvelopeInternal;
+            if (IsDepremPerdeBoyOrani(Math.Max(e.Width, e.Height), Math.Min(e.Width, e.Height))) return false;
+            bool hit = false;
+            ForEachKolonBagliKiris(fl, poly, includeWalls: true, (beam, p, zb, zt) =>
+            {
+                if (hit || p == null || p.IsEmpty) return;
+                if (PolygonsMostlyOverlap(p, poly)) return;
+                hit = true;
+            });
+            if (hit) return true;
+            foreach (var other in _model.Columns)
+            {
+                if (other == null || other.ColumnNo == c0.ColumnNo || !HasColumnOnFloor(fl, other)) continue;
+                Geometry po;
+                try { po = GetColumnPolygonForTable(fl, other, 0, 0, gf); }
+                catch { continue; }
+                if (po == null || po.IsEmpty) continue;
+                var eo = po.EnvelopeInternal;
+                if (eo.MaxX < e.MinX - 3.0 || eo.MinX > e.MaxX + 3.0 || eo.MaxY < e.MinY - 3.0 || eo.MinY > e.MaxY + 3.0) continue;
+                if (!IsDepremPerdeBoyOrani(Math.Max(eo.Width, eo.Height), Math.Min(eo.Width, eo.Height))) continue;
+                try { if (po.Distance(poly) < 2.0) return true; }
+                catch { }
+            }
+            return false;
+        }
+
+        /// <summary>
         /// TBDY 7.3.3.1 bindirmesi net yüksekliğin orta 1/3'üne sığıyor mu? Sahanlık gibi kotu
         /// düşük bir kiriş net yüksekliği kısaltınca ℓb tam verilemez; bu katın düşey donatıları
         /// perde düzeninde (kolon alt kotundan, 1,50 ℓb bindirme) atılır.
@@ -5441,8 +5658,8 @@ namespace ST4PlanIdCiz
             // Bindirme orta 1/3'e sığmayan kat perde düzenindedir (alt kottan, 1,50 ℓb).
             // Üst kat perde düzenindeyse alttan gelen çubuk 1,50 ℓb bindirir; bu kat perde
             // düzeninde ama üst kat normal ise çubuk üst katın ℓb bölgesi ucuna kadar çıkar.
-            bool yetBu = KolonKatBindirmeYetersiz(stories, i, beamRuns, col);
-            bool yetUst = KolonKatBindirmeYetersiz(stories, i + 1, beamRuns, col);
+            bool yetBu = KolonKatPerdeDuzeninde(stories, i, beamRuns, col);
+            bool yetUst = KolonKatPerdeDuzeninde(stories, i + 1, beamRuns, col);
             if (yetUst && kThis == 0) kThis = 2;
             else if (yetBu && kThis == 0 && kNext == 0) kThis = 1;
             int dia = 14;
@@ -5665,8 +5882,9 @@ namespace ST4PlanIdCiz
                 && (polygonArmKesit
                     || (shortCm < KolonKesitPerdeBasligiMaxKenarCm - 0.01
                         && longCm < KolonKesitPerdeMinBoyOrani * shortCm - 0.01));
-            DrawGeometryRingsAsPolylines(tr, btr, g, (isPerdeBasligi || isPerdeKesit) ? LayerPerde : LayerKolon, addHatch: false, applySmallTriangleTrim: false);
             bool isPoligonKesit = IsKolonKesitPoligonKesit(g, e);
+            // Kullanıcı kuralı: poligon kesitler (zarf oranından bağımsız) hep PERDE katmanında.
+            DrawGeometryRingsAsPolylines(tr, btr, g, (isPerdeBasligi || isPerdeKesit || isPoligonKesit) ? LayerPerde : LayerKolon, addHatch: false, applySmallTriangleTrim: false);
             if (!isPoligonKesit)
                 DrawKolonKesitKatBoyutEtiket(tr, btr, e, floorIndex, colNo, isPerdeKesit || isPerdeBasligi);
             var etriyeBoxes = new List<(double midX, double w, double h)>();
@@ -5691,7 +5909,8 @@ namespace ST4PlanIdCiz
                     DrawPerdeKesitUcBolgeleri(tr, btr, e, floorIndex, colNo, etriyeBoxes, cirozStems);
                 else
                     DrawKolonKesitEtriye(tr, btr, g, e, floorIndex, colNo, isPerdeBasligi, etriyeBoxes, cirozStems);
-                DrawKolonKesitDuseyDonatiYazisi(tr, btr, e, floorIndex, colNo, isPerdeBasligi, isPerdeKesit);
+                DrawKolonKesitDuseyDonatiYazisi(tr, btr, e, floorIndex, colNo, isPerdeBasligi, isPerdeKesit,
+                    gprKaydet: !polygonArmKesit);
             }
 
             if (overlayPoly != null && !overlayPoly.IsEmpty && moveT != null)
@@ -5991,7 +6210,7 @@ namespace ST4PlanIdCiz
                 KolonDonatiTableDrawer.TryParsePerdeUcGovdeDonati(donatiRaw, out int pUc, out int dUc, out int pGv, out int dGv))
             {
                 ucPerLayer = pUc;
-                ucDia = dUc;
+                ucDia = BaslikMinCapMm(dUc); // TBDY: perde ucunda en az Ø14
                 govdePerLayer = pGv;
                 govdeDia = dGv;
             }
@@ -6012,7 +6231,7 @@ namespace ST4PlanIdCiz
             double longSpan = lu - innerPas - pas - 2.0 * rad;
             if (sKenar < 1.0) sKenar = 1.0;
             if (longSpan < 1.0) longSpan = 1.0;
-            ResolvePerdeUcBarDagilim(nUcEnd, longSpan, sKenar, ucDia / 10.0, out int nLongUse, out int nEndUse, out bool useInner);
+            ResolvePerdeUcBarDagilim(nUcEnd, longSpan, sKenar, ucDia / 10.0, PerdeAltKatAlinTek(lw, bw, floorIndex, colNo), out int nLongUse, out int nEndUse, out bool useInner);
 
             void Add(double x, double y, int dia)
             {
@@ -6227,6 +6446,18 @@ namespace ST4PlanIdCiz
         private const double KolonKesitDuseyDonatiRadiusCm = 0.75;
         private const double KolonKesitDuseyDonatiCemberWidthCm = 1.5;
         private const double KolonKesitIkinciEtriyeMinUzunCm = 60.0;
+        private const double KolonKesitKareIcEtriyeMinCm = 50.0;
+
+        /// <summary>
+        /// Kenar boyunca iç etriye: kenar ≥ 60 cm; form «50 cm ve üstü kare kolonlarda iç etriye» açıksa
+        /// kare kesitte kenar ≥ 50 cm de yeter.
+        /// </summary>
+        private static bool KolonKesitIkinciEtriyeKenarYeter(double kenarCm, double digerKenarCm)
+        {
+            if (kenarCm >= KolonKesitIkinciEtriyeMinUzunCm - 0.01) return true;
+            return KolonDuseySettings.EtkinKareIcEtriye && Math.Abs(kenarCm - digerKenarCm) < 3.0
+                && kenarCm >= KolonKesitKareIcEtriyeMinCm - 0.01;
+        }
         private const double KolonKesitIkinciEtriyeBirUcCm = 120.0;
         private const double KolonKesitEtriyeAcilimGapCm = 30.0;
         /// <summary>Perde kesit başlık/etriye ölçüsü, perde yüzünden (cm).</summary>
@@ -6686,6 +6917,47 @@ namespace ST4PlanIdCiz
         /// <summary>
         /// Parça ebatına göre yalnız perde uç etriyesi / kolon 1. etriye.
         /// </summary>
+        /// <summary>-1 = formdaki «dengele» ayarı; 0 = kapalı; 1 = açık (As denetimi için).</summary>
+        private int _poligonDengeMod = -1;
+        /// <summary>Kolon formu segmentinde eski yerleşim (segment başına %1, perde aralığı): yeni yerleşim GPR'yi karşılamazsa.</summary>
+        private bool _poligonKolonFormRho;
+        private bool _poligonKolonFormDeneme;
+        private int _poligonDengeEkRest;
+        private bool _poligonDengeDenetimde;
+        /// <summary>0 = As korumalı; 1 = ham seçenekli yerleşim (denetimsiz); 2 = seçenekler kapalı yerleşim.</summary>
+        private int _poligonAsKoruMod;
+        /// <summary>Poligon kesitte dengele / alın / gövde en büyük aralık seçenekleri devre dışı (As koruması).</summary>
+        private static bool _poligonDigerSecenekKapali;
+        /// <summary>Poligon kesitte net aralık seçeneği devre dışı (As koruması).</summary>
+        private static bool _poligonNetSecenekKapali;
+        /// <summary>Net aralıkla As karşılanamayan (çap büyütme de yetmeyen) poligon kolonlar: (kat, kolon no).</summary>
+        private readonly HashSet<(int fi, int colNo)> _poligonNetKapaliKolonlar = new HashSet<(int fi, int colNo)>();
+
+        /// <summary>Poligon kesitte yerleşen düşey donatı: uç (başlık + kolon formu) ve toplam, adet x çap².</summary>
+        private (double uc, double top) PoligonYerlesenAsOlc(
+            List<(Envelope e, bool longIsX, double luLo, double luHi, double ipLo, double ipHi)> koller,
+            List<(double x, double y)> pts, int ucDia, int gvDia, double govdeSmax)
+        {
+            if (ucDia < 6) ucDia = 14;
+            if (gvDia < 6) gvDia = 12;
+            double uc = (pts?.Count ?? 0) * (double)ucDia * ucDia;
+            int nGv = 0;
+            if (koller != null && pts != null)
+            {
+                double sMin = PoligonDonatiMerkezMinCm(ucDia);
+                double sMax = govdeSmax > 2.0 ? govdeSmax : 20.0;
+                for (int i = 0; i < koller.Count; i++)
+                    ForEachPoligonGovdeDuseyKonumOnKol(koller[i], pts, sMin, (x, y) => nGv++, sMax);
+            }
+            return (uc, uc + nGv * (double)gvDia * gvDia);
+        }
+
+        /// <summary>
+        /// Poligon kesit: formdaki seçenekler (dengele, alın, gövde en büyük aralık, net aralık) açıkken
+        /// çizilen As, seçenekler kapalıyken yerleşen As'tan az olamaz (uç ve toplam ayrı ayrı).
+        /// Az kalırsa dengele ek çubukla yeniden denenir; yine az kalırsa o kesitte seçenekler uygulanmaz.
+        /// Net aralığın As kaybı önce çap büyütmeyle karşılanır (<see cref="ApplyPoligonKolonNetAralikCapBuyutme"/>).
+        /// </summary>
         private void DrawPoligonKolonKesitEtriyeler(
             Transaction tr,
             BlockTableRecord btr,
@@ -6703,6 +6975,132 @@ namespace ST4PlanIdCiz
             out double govdeSmax,
             out List<(double stem, bool govde)> cirozStems)
         {
+            if (_poligonDengeDenetimde)
+            {
+                DrawPoligonKolonKesitEtriyelerCore(tr, btr, g, rects, floorIndex, colNo, out koller, out pts, out nUc, out nGovde,
+                    out ucDia, out gvDia, out etBoxes, out govdeSmax, out cirozStems);
+                return;
+            }
+            bool netKolonKapali = _poligonNetKapaliKolonlar.Contains((floorIndex, colNo));
+            bool netAcik = KolonDuseySettings.NetAralikAktif && !netKolonKapali;
+            bool digerAcik = KolonDuseySettings.EtkinAralikDengele || KolonDuseySettings.EtkinPerdeAlinDonati
+                || KolonDuseySettings.GovdeMaxAralikAktif;
+            _poligonNetSecenekKapali = netKolonKapali || _poligonAsKoruMod == 2;
+            _poligonDigerSecenekKapali = _poligonAsKoruMod == 2;
+            if (_poligonAsKoruMod != 0 || (!netAcik && !digerAcik))
+            {
+                DrawPoligonKolonKesitEtriyelerCore(tr, btr, g, rects, floorIndex, colNo, out koller, out pts, out nUc, out nGovde,
+                    out ucDia, out gvDia, out etBoxes, out govdeSmax, out cirozStems);
+                return;
+            }
+            int mod = KolonDuseySettings.EtkinAralikDengele ? 1 : 0, ek = 0;
+            bool digerKapat = false;
+            _poligonDengeDenetimde = true;
+            try
+            {
+                // Taban: dengele / alın / gövde seçenekleri kapalı (net aralık açık kalır; onun kaybını çap büyütme karşılar).
+                _poligonDigerSecenekKapali = true;
+                _poligonDengeMod = 0;
+                _poligonDengeEkRest = 0;
+                DrawPoligonKolonKesitEtriyelerCore(null, null, g, rects, floorIndex, colNo, out var k0, out var p0, out _, out _,
+                    out int u0, out int gv0, out _, out double sm0, out _);
+                var a0 = PoligonYerlesenAsOlc(k0, p0, u0, gv0, sm0);
+                // Seçenek denemelerinde As tamamlama hedefi en az seçenekler kapalı yerleşim (GPR'ye
+                // tamamlama çubuk takımı yüzünden seçenekli yerleşim 1 çubuk eksik kalabiliyordu; ör. alın).
+                // Bu hedef yerleşimin ortasında (köşe/kesişim çubukları eklenmeden) gövdeyi sıkıştırır; son yerleşim
+                // gereğinden çok çubuk alabiliyor (MD_C_02 S24: 54 → 64 uç). Önce hedefsiz denenir, As yetmezse hedefli.
+                double asHedefTaban = a0.top * Math.PI / 400.0;
+                double asHedefSecilen = asHedefTaban;
+                _poligonDigerSecenekKapali = false;
+                bool bulundu = false;
+                int kMax = mod == 1 ? 6 : 0;
+                for (int k = 0; k <= kMax && !bulundu; k++)
+                {
+                    foreach (double asHedef in new[] { 0.0, asHedefTaban })
+                    {
+                        _poligonAsEnAzCm2 = asHedef;
+                        _poligonDengeMod = mod;
+                        _poligonDengeEkRest = k;
+                        DrawPoligonKolonKesitEtriyelerCore(null, null, g, rects, floorIndex, colNo, out var k1, out var p1, out _, out _,
+                            out int u1, out int gv1, out _, out double sm1, out _);
+                        var a1 = PoligonYerlesenAsOlc(k1, p1, u1, gv1, sm1);
+                        if (a1.uc >= a0.uc - 1e-6 && a1.top >= a0.top - 1e-6) { bulundu = true; ek = k; asHedefSecilen = asHedef; break; }
+                    }
+                }
+                _poligonAsEnAzCm2 = asHedefSecilen;
+                if (!bulundu && mod == 1)
+                {
+                    // Dengelenmiş yerleşim As tutturamadı: dengele olmadan diğer seçenekler.
+                    _poligonDengeMod = 0;
+                    _poligonDengeEkRest = 0;
+                    DrawPoligonKolonKesitEtriyelerCore(null, null, g, rects, floorIndex, colNo, out var k2, out var p2, out _, out _,
+                        out int u2, out int gv2, out _, out double sm2, out _);
+                    var a2 = PoligonYerlesenAsOlc(k2, p2, u2, gv2, sm2);
+                    if (a2.uc >= a0.uc - 1e-6 && a2.top >= a0.top - 1e-6) { bulundu = true; mod = 0; ek = 0; }
+                }
+                if (!bulundu) { digerKapat = true; mod = 0; ek = 0; }
+                if (digerKapat) _poligonAsEnAzCm2 = 0.0;
+                _poligonDigerSecenekKapali = digerKapat;
+                _poligonDengeMod = mod;
+                _poligonDengeEkRest = ek;
+                DrawPoligonKolonKesitEtriyelerCore(tr, btr, g, rects, floorIndex, colNo, out koller, out pts, out nUc, out nGovde,
+                    out ucDia, out gvDia, out etBoxes, out govdeSmax, out cirozStems);
+            }
+            finally
+            {
+                _poligonDengeDenetimde = false;
+                _poligonAsEnAzCm2 = 0.0;
+                _poligonDengeMod = -1;
+                _poligonDengeEkRest = 0;
+                // _poligonDigerSecenekKapali / _poligonNetSecenekKapali bilerek bırakılır: çağıran aynı kesitin
+                // gövde konumlarını hemen ardından aynı kuralla hesaplar; sonraki poligon çağrısı yeniden kurar.
+            }
+        }
+
+        private void DrawPoligonKolonKesitEtriyelerCore(
+            Transaction tr,
+            BlockTableRecord btr,
+            Geometry g,
+            List<(double x0, double y0, double x1, double y1)> rects,
+            int floorIndex,
+            int colNo,
+            out List<(Envelope e, bool longIsX, double luLo, double luHi, double ipLo, double ipHi)> koller,
+            out List<(double x, double y)> pts,
+            out int nUc,
+            out int nGovde,
+            out int ucDia,
+            out int gvDia,
+            out List<(double x0, double y0, double x1, double y1, bool longIsX, bool hasInnerCut, bool innerIsMax)> etBoxes,
+            out double govdeSmax,
+            out List<(double stem, bool govde)> cirozStems)
+        {
+            // Kolon formu segmenti yapısal yerleşimle (köşe + ≤20 cm, segment başına %1 yok) önce çizmeden denenir;
+            // toplam As GPR'nin (üst kat dahil) altında kalırsa bu kesit eski yerleşimle çizilir — As GPR'nin altına inmez.
+            if (!_poligonKolonFormRho && !_poligonKolonFormDeneme)
+            {
+                bool gprAlti;
+                _poligonKolonFormDeneme = true;
+                try
+                {
+                    DrawPoligonKolonKesitEtriyelerCore(null, null, g, rects, floorIndex, colNo, out _, out var pD, out _, out int ngD,
+                        out int uD, out int gvD, out _, out _, out _);
+                    double cizilen = ((pD?.Count ?? 0) * (double)uD * uD + ngD * (double)gvD * gvD) * Math.PI / 400.0;
+                    double hedef = Math.Max(PoligonKesitHedefAs(floorIndex, colNo, out _), _poligonAsEnAzCm2);
+                    gprAlti = hedef > 0.05 && cizilen < hedef - 0.01;
+                }
+                finally { _poligonKolonFormDeneme = false; }
+                if (gprAlti)
+                {
+                    _poligonKolonFormRho = true;
+                    try
+                    {
+                        DrawPoligonKolonKesitEtriyelerCore(tr, btr, g, rects, floorIndex, colNo, out koller, out pts, out nUc, out nGovde,
+                            out ucDia, out gvDia, out etBoxes, out govdeSmax, out cirozStems);
+                    }
+                    finally { _poligonKolonFormRho = false; }
+                    return;
+                }
+            }
             koller = new List<(Envelope e, bool longIsX, double luLo, double luHi, double ipLo, double ipHi)>();
             pts = new List<(double x, double y)>();
             etBoxes = new List<(double x0, double y0, double x1, double y1, bool longIsX, bool hasInnerCut, bool innerIsMax)>();
@@ -6710,7 +7108,7 @@ namespace ST4PlanIdCiz
             nGovde = 0;
             ucDia = 14;
             gvDia = 12;
-            govdeSmax = 20.0;
+            govdeSmax = PoligonGovdeSmaxTavanCm;
             cirozStems = new List<(double stem, bool govde)>();
             _poligonAraBaslikSpans = new List<(Envelope arm, bool longIsX, double s0, double s1)>();
             _poligonAraBaslikPierceEdges = new List<(bool longIsX, double edge)>();
@@ -6739,16 +7137,20 @@ namespace ST4PlanIdCiz
                 KolonDonatiTableDrawer.TryGetKolonBetonarmeCell(
                     _kolonDuseyGpr, _model.Floors, floorIndex, colNo, out _, out donati0, out _);
             KolonDonatiTableDrawer.SumKolonKesitDuseyDonatiAdet(donati0, out ucDia);
-            if (ucDia < 6) ucDia = 14;
+            ucDia = BaslikMinCapMm(ucDia); // TBDY: perde başlığı / kolon boyuna donatısı en az Ø14
             gvDia = KolonDonatiTableDrawer.MinKolonKesitDuseyDonatiCapMm(donati0);
             if (gvDia < 6) gvDia = 12;
             double sMin = PoligonDonatiMerkezMinCm(ucDia);
             FillPoligonEtriyeKenarMaxAralik(etBoxes, pts, overlapAnchors, 20.0, sMin);
             EnsurePoligonKoseBaslikAdet(pts, etBoxes, rects, floorIndex, colNo, sMin);
             BalancePoligonBenzerBaslikAraliklariAfterEnsure(etBoxes, pts, sMin);
-            PlacePoligonKolonFormatDuseyDonati(rects, pts, floorIndex, colNo, sMin, etBoxes);
+            // Kolon formu segmenti normal kolon kuralıyla: net aralık belirlenmediyse 4 cm (perde kolu 5 cm kalır).
+            // Eski yerleşime dönüşte (GPR karşılanmadı) segment de eski aralıkla.
+            double sMinKolon = _poligonKolonFormRho ? sMin : PoligonKolonFormMerkezMinCm(ucDia);
+            var sMinAt = PoligonSegmentMinCcFn(rects, sMin, sMinKolon);
+            PlacePoligonKolonFormatDuseyDonati(rects, pts, floorIndex, colNo, sMinKolon, etBoxes);
             govdeSmax = EnsurePoligonKesitAsEnAzGpr(pts, etBoxes, koller, rects, floorIndex, colNo, sMin);
-            EnforcePoligonDonatiNetMinAralik(etBoxes, pts, sMin);
+            EnforcePoligonDonatiNetMinAralik(etBoxes, pts, sMin, sMinAt);
             PlacePoligonEtriyeKoseDonati(etBoxes, pts);
             EqualizePoligonKolonFormatKenarlari(rects, pts, etBoxes, overlapAnchors);
             PlacePoligonEtriyeKoseDonati(etBoxes, pts);
@@ -6770,15 +7172,16 @@ namespace ST4PlanIdCiz
             }
             // As gereğinden fazla olmasın: Ensure aşamasında köşe/kesişim donatısı henüz yokken
             // sıkıştırılan gövde aralığı, son yerleşimde As hedefi ve üst kat adedi korunarak gevşetilir.
-            if (govdeSmax < 20.0 - 1e-6)
+            if (govdeSmax < PoligonGovdeSmaxTavanCm - 1e-6)
             {
                 double hedefAs = PoligonKesitHedefAs(floorIndex, colNo, out _);
+                if (_poligonAsEnAzCm2 > hedefAs) hedefAs = _poligonAsEnAzCm2;
                 double aUcF = Math.PI * ucDia * ucDia / 400.0;
                 double aGvF = Math.PI * gvDia * gvDia / 400.0;
                 int guardG = 0;
-                while (govdeSmax < 20.0 - 1e-6 && guardG++ < 40)
+                while (govdeSmax < PoligonGovdeSmaxTavanCm - 1e-6 && guardG++ < 40)
                 {
-                    double t = Math.Min(20.0, govdeSmax + 1.0);
+                    double t = Math.Min(PoligonGovdeSmaxTavanCm, govdeSmax + 1.0);
                     int nGvT = CountPoligonGovdeDusey(koller, pts, sMin, t);
                     if (hedefAs > 0.05 && pts.Count * aUcF + nGvT * aGvF + 1e-6 < hedefAs) break;
                     if (pts.Count + nGvT < ustAdet) break;
@@ -7102,7 +7505,7 @@ namespace ST4PlanIdCiz
                 KolonDonatiTableDrawer.TryGetKolonBetonarmeCell(
                     _kolonDuseyGpr, _model.Floors, floorIndex, colNo, out _, out donati, out _);
             KolonDonatiTableDrawer.SumKolonKesitDuseyDonatiAdet(donati, out diaMm);
-            if (diaMm < 6) diaMm = 14;
+            diaMm = BaslikMinCapMm(diaMm); // TBDY: perde başlığı / kolon boyuna donatısı en az Ø14
             double rho = ResolvePerdeBaslikRho(e, floorIndex, colNo);
             // Ag = ara başlık alanı (ℓu_ara × bw); tüm kol alanı değil.
             double ag = Math.Max(1.0, luUse * Math.Max(1.0, bw));
@@ -7763,6 +8166,70 @@ namespace ST4PlanIdCiz
                         acilimStems.Add((CirozAcilimStemCm(Math.Abs(x1c - x0c)), govde));
                 }
             }
+            if (!govde && KolonDuseySettings.EtkinCirozIz && string.IsNullOrEmpty(_kolonKesitLayerOverride))
+                DrawPoligonCirozIzInBarBox(tr, btr, xLo, yLo, xHi, yHi, xs, ys, pts, hook135,
+                    drawAlongX, drawAlongY, overlaps, etBoxes, aMax, tol, endTol);
+        }
+
+        /// <summary>
+        /// Form «Açıkta kalan donatıya çiroz izi»: poligonun kolon formatı kutusunda köşe, etriye kolu
+        /// veya çirozla tutulmayan, iki ucunda karşılıklı donatı bulunan düşeylere kesikli iz. Adede girmez.
+        /// </summary>
+        private void DrawPoligonCirozIzInBarBox(
+            Transaction tr, BlockTableRecord btr,
+            double xLo, double yLo, double xHi, double yHi,
+            List<double> xs, List<double> ys,
+            List<(double x, double y)> pts,
+            double hook135, bool drawAlongX, bool drawAlongY,
+            List<(double x0, double y0, double x1, double y1)> overlaps,
+            List<(double x0, double y0, double x1, double y1, bool longIsX, bool hasInnerCut, bool innerIsMax)> etBoxes,
+            double aMax, double tol, double endTol)
+        {
+            double cr = KolonKesitCirozRadiusCm;
+            double hook90 = KolonKesitCirozHook90CizimCm;
+            double midX = 0.5 * (xLo + xHi);
+            double midY = 0.5 * (yLo + yHi);
+            _donatiPlineIzLtScale = CirozIzHazirla(tr, btr);
+            try
+            {
+                if (drawAlongY)
+                {
+                    var tut = PickCirozBarCenters(xs, new List<double> { xLo, xHi }, aMax, tol);
+                    tut.Add(xLo);
+                    tut.Add(xHi);
+                    int izNo = 0;
+                    foreach (double bx in xs)
+                    {
+                        if (tut.Any(h => Math.Abs(h - bx) < tol)) continue;
+                        tut.Add(bx);
+                        double y0c = yLo, y1c = yHi;
+                        if (!TryClipPoligonCirozSpanAgainstOverlaps(true, bx, ref y0c, ref y1c, overlaps)) continue;
+                        if (!HasPoligonCirozEndBar(pts, bx, y0c, endTol) || !HasPoligonCirozEndBar(pts, bx, y1c, endTol)) continue;
+                        if (PoligonEtriyeKoluCirozHizasinda(false, bx, y0c, y1c, etBoxes)) continue;
+                        DrawKolonKesitCirozC(tr, btr, bx, y0c, y1c, cr, hook90, hook135,
+                            leftLeg: bx <= midX, hook135OnTop: izNo++ % 2 == 0, cirozLayer: LayerCirozIz);
+                    }
+                }
+                if (drawAlongX)
+                {
+                    var tut = PickCirozBarCenters(ys, new List<double> { yLo, yHi }, aMax, tol);
+                    tut.Add(yLo);
+                    tut.Add(yHi);
+                    int izNo = 0;
+                    foreach (double by in ys)
+                    {
+                        if (tut.Any(h => Math.Abs(h - by) < tol)) continue;
+                        tut.Add(by);
+                        double x0c = xLo, x1c = xHi;
+                        if (!TryClipPoligonCirozSpanAgainstOverlaps(false, by, ref x0c, ref x1c, overlaps)) continue;
+                        if (!HasPoligonCirozEndBar(pts, x0c, by, endTol) || !HasPoligonCirozEndBar(pts, x1c, by, endTol)) continue;
+                        if (PoligonEtriyeKoluCirozHizasinda(true, by, x0c, x1c, etBoxes)) continue;
+                        DrawKolonKesitCirozCHorizontal(tr, btr, x0c, x1c, by, cr, hook90, hook135,
+                            bottomLeg: by <= midY, hook135OnRight: izNo++ % 2 == 0, cirozLayer: LayerCirozIz);
+                    }
+                }
+            }
+            finally { _donatiPlineIzLtScale = 0.0; }
         }
 
         /// <summary>Gövde düşey konumları (uç etriye iç yüzleri arası, s ≤ 20 cm). Ara başlık delikleri atlanır.</summary>
@@ -7783,6 +8250,7 @@ namespace ST4PlanIdCiz
         {
             if (onBar == null || k.e == null) return;
             if (minCc < 2.0) minCc = 2.0;
+            if (sMax > PoligonGovdeSmaxTavanCm) sMax = PoligonGovdeSmaxTavanCm;
             if (sMax < minCc) sMax = minCc;
             double pas = KolonKesitPaspayiCm;
             double rad = KolonKesitEtriyeRadiusCm;
@@ -7911,14 +8379,16 @@ namespace ST4PlanIdCiz
             int colNo,
             double sMinCc = 0)
         {
-            double govdeSmax = 20.0;
+            double govdeSmax = PoligonGovdeSmaxTavanCm;
             if (pts == null || etBoxes == null || etBoxes.Count == 0) return govdeSmax;
             double gprAs = PoligonKesitHedefAs(floorIndex, colNo, out string donati);
             if (gprAs < 0.05) return govdeSmax;
+            // As koruması denemesi: hedef en az seçenekler kapalı yerleşimin As'ı.
+            if (_poligonAsEnAzCm2 > gprAs) gprAs = _poligonAsEnAzCm2;
 
             int ucDia = 14;
             KolonDonatiTableDrawer.SumKolonKesitDuseyDonatiAdet(donati, out ucDia);
-            if (ucDia < 6) ucDia = 14;
+            ucDia = BaslikMinCapMm(ucDia); // TBDY: perde başlığı / kolon boyuna donatısı en az Ø14
             int gvDia = KolonDonatiTableDrawer.MinKolonKesitDuseyDonatiCapMm(donati);
             if (gvDia < 6) gvDia = 12;
             double aUc = Math.PI * ucDia * ucDia / 400.0;
@@ -8355,7 +8825,7 @@ namespace ST4PlanIdCiz
                 KolonDonatiTableDrawer.TryGetKolonBetonarmeCell(
                     _kolonDuseyGpr, _model.Floors, floorIndex, colNo, out _, out donati, out _);
             KolonDonatiTableDrawer.SumKolonKesitDuseyDonatiAdet(donati, out diaMm);
-            if (diaMm < 6) diaMm = 14;
+            diaMm = BaslikMinCapMm(diaMm); // TBDY: perde başlığı / kolon boyuna donatısı en az Ø14
             double rho = ResolvePerdeBaslikRho(e, floorIndex, colNo);
             double ag = Math.Max(1.0, Math.Abs(e.Width * e.Height));
             double aBar = Math.PI * diaMm * diaMm / 400.0;
@@ -8378,6 +8848,9 @@ namespace ST4PlanIdCiz
             int nEndMax = MaxPoligonKenarDonatiAdet(sKenar, sMinKenar);
             if (nLongUse > nLongMax) nLongUse = nLongMax;
             if (nEndUse > nEndMax) nEndUse = nEndMax;
+            // Form «Perde alnına donatı ekle»: serbest alında ara çubuk yoksa ortaya 1 adet (net 5 cm sağlanıyorsa).
+            if (!outerIsJunction && nEndUse == 2 && nEndMax >= 3 && KolonDuseySettings.EtkinPerdeAlinDonati && !_poligonDigerSecenekKapali)
+                nEndUse = 3;
             if (!outerIsJunction)
             {
                 int OuterEndExtras() => Math.Max(0, nEndUse - 2);
@@ -8574,7 +9047,8 @@ namespace ST4PlanIdCiz
             }
         }
 
-        private static void DedupPoligonDonatiPts(List<(double x, double y)> pts, double same)
+        private static void DedupPoligonDonatiPts(List<(double x, double y)> pts, double same,
+            Func<double, double, double> sameAt = null)
         {
             if (pts == null || pts.Count < 2) return;
             double s2 = same * same;
@@ -8582,6 +9056,7 @@ namespace ST4PlanIdCiz
             for (int i = 0; i < pts.Count; i++)
             {
                 bool dup = false;
+                if (sameAt != null) { double s = sameAt(pts[i].x, pts[i].y); s2 = s * s; }
                 for (int j = 0; j < keep.Count; j++)
                 {
                     double dx = keep[j].x - pts[i].x, dy = keep[j].y - pts[i].y;
@@ -8605,7 +9080,50 @@ namespace ST4PlanIdCiz
         private static double PoligonDonatiMerkezMinCm(int diaMm)
         {
             double phi = Math.Max(6, diaMm) / 10.0;
-            return PoligonDonatiNetAralikMinCm + phi;
+            // Form «Net aralık sınırı» açıksa formdaki değer; kapalıysa eski sabit 5 cm.
+            double net = KolonDuseySettings.NetAralikAktif && !_poligonNetSecenekKapali ? KolonDuseySettings.EtkinNetAralikCm : PoligonDonatiNetAralikMinCm;
+            return net + phi;
+        }
+
+        /// <summary>
+        /// Poligonun kolon formundaki segmenti: normal kolonla aynı kural — net aralık formda belirlendiyse o
+        /// değer, belirlenmediyse 4 cm (perde kolları <see cref="PoligonDonatiMerkezMinCm"/> ile kalır).
+        /// </summary>
+        /// <summary>
+        /// Perde başlığı / uç bölgesi ve poligonun kolon formu çubukları: TBDY 2018 gereği en az Ø14
+        /// (GPR'de daha küçük çap yazsa da; gövde çapı GPR'deki gibi kalır).
+        /// </summary>
+        private static int BaslikMinCapMm(int diaMm) => diaMm < 14 ? 14 : diaMm;
+
+        private static double PoligonKolonFormMerkezMinCm(int diaMm)
+        {
+            double phi = Math.Max(6, diaMm) / 10.0;
+            double net = KolonDuseySettings.NetAralikAktif && !_poligonNetSecenekKapali ? KolonDuseySettings.EtkinNetAralikCm : 4.0;
+            return net + phi;
+        }
+
+        /// <summary>Nokta poligonun kolon formundaki bir dörtgen segmentinin içindeyse onun en küçük merkez aralığı.</summary>
+        private static Func<double, double, double> PoligonSegmentMinCcFn(
+            List<(double x0, double y0, double x1, double y1)> rects, double sMinPerde, double sMinKolon)
+        {
+            var kol = new List<(double x0, double y0, double x1, double y1)>();
+            if (rects != null && sMinKolon < sMinPerde - 1e-6)
+            {
+                foreach (var r in rects)
+                {
+                    double x0 = Math.Min(r.x0, r.x1), x1 = Math.Max(r.x0, r.x1), y0 = Math.Min(r.y0, r.y1), y1 = Math.Max(r.y0, r.y1);
+                    double w = x1 - x0, h = y1 - y0;
+                    if (w < 8.0 || h < 8.0 || IsDepremPerdeBoyOrani(Math.Max(w, h), Math.Min(w, h))) continue;
+                    kol.Add((x0, y0, x1, y1));
+                }
+            }
+            return (x, y) =>
+            {
+                for (int i = 0; i < kol.Count; i++)
+                    if (x >= kol[i].x0 - 0.5 && x <= kol[i].x1 + 0.5 && y >= kol[i].y0 - 0.5 && y <= kol[i].y1 + 0.5)
+                        return sMinKolon;
+                return sMinPerde;
+            };
         }
 
         /// <summary>Net 5 cm için kenarda en fazla çubuk (köşeler dahil).</summary>
@@ -9187,7 +9705,7 @@ namespace ST4PlanIdCiz
                 KolonDonatiTableDrawer.TryGetKolonBetonarmeCell(
                     _kolonDuseyGpr, _model.Floors, floorIndex, colNo, out _, out donati, out _);
             KolonDonatiTableDrawer.SumKolonKesitDuseyDonatiAdet(donati, out diaMm);
-            if (diaMm < 6) diaMm = 14;
+            diaMm = BaslikMinCapMm(diaMm); // TBDY: perde başlığı / kolon boyuna donatısı en az Ø14
             double rho = 0.001;
             if (rects != null && rects.Count > 0)
             {
@@ -9405,7 +9923,7 @@ namespace ST4PlanIdCiz
                 KolonDonatiTableDrawer.TryGetKolonBetonarmeCell(
                     _kolonDuseyGpr, _model.Floors, floorIndex, colNo, out _, out donati, out _);
             KolonDonatiTableDrawer.SumKolonKesitDuseyDonatiAdet(donati, out diaMm);
-            if (diaMm < 6) diaMm = 14;
+            diaMm = BaslikMinCapMm(diaMm); // TBDY: perde başlığı / kolon boyuna donatısı en az Ø14
             double aBar = Math.PI * diaMm * diaMm / 400.0;
             if (aBar < 0.05) aBar = 1.54;
             const double rho = 0.01;
@@ -9484,7 +10002,11 @@ namespace ST4PlanIdCiz
                 FaceExtrasRange(Lx, minCc, maxCc, out int minX, out int maxX);
                 FaceExtrasRange(Ly, minCc, maxCc, out int minY, out int maxY);
                 int nCc = 4 + 2 * minX + 2 * minY;
-                int nUse = Math.Max(nMin, nCc);
+                // Segmente ayrıca %1 konmaz: TBDY 7.3.4.1 ρ ≥ 0,01 tüm kesit içindir ve GPR As'ında var; bindiren
+                // segmentlerde %1 üst üste sayılıp GPR çok aşılıyordu (MD_C_02 S24 36ø12 → 66ø12). Toplamı
+                // EnsurePoligonKesitAsEnAzGpr GPR'ye tamamlar.
+                // Yapısal yerleşim GPR'yi karşılamazsa (Core içinde deneme) eski %1 yerleşimine dönülür.
+                int nUse = _poligonKolonFormRho ? Math.Max(nMin, nCc) : nCc;
                 int nCap = 4 + 2 * maxX + 2 * maxY;
                 if (nUse > nCap) nUse = nCap;
 
@@ -9509,16 +10031,69 @@ namespace ST4PlanIdCiz
                 if (nHave < nUse)
                 {
                     int rest = nUse - 4;
+                    void Kirp(ref int t, ref int b, ref int l, ref int r)
+                    {
+                        if (t > maxX) t = maxX;
+                        if (b > maxX) b = maxX;
+                        if (l > maxY) l = maxY;
+                        if (r > maxY) r = maxY;
+                        if (t < b) t = b; else b = t;
+                        if (l < r) l = r; else r = l;
+                    }
                     if (Math.Abs(Lx - Ly) < 3.0)
                         AllocateSquareFaceExtras(rest, Lx, minCc, maxCc, out top, out bot, out left, out right);
                     else
                         AllocateRectFaceExtras(rest, Lx, Ly, minCc, minCc, maxCc, out top, out bot, out left, out right);
-                    if (top > maxX) top = maxX;
-                    if (bot > maxX) bot = maxX;
-                    if (left > maxY) left = maxY;
-                    if (right > maxY) right = maxY;
-                    if (top < bot) top = bot; else bot = top;
-                    if (left < right) left = right; else right = left;
+                    Kirp(ref top, ref bot, ref left, ref right);
+                    // Form «Donatı aralıklarını dengele»: kolon kesitiyle aynı kural (iki yönde aralıklar yakın).
+                    // Birleşim bölgesine düşüp adet kaybettirirse eski dağılım kalır.
+                    bool dengele = _poligonDigerSecenekKapali ? false : _poligonDengeMod < 0 ? KolonDuseySettings.EtkinAralikDengele : _poligonDengeMod == 1;
+                    if (dengele)
+                    {
+                        int hedef = KenarEklenecekAdet(top, bot, left, right);
+                        int capRest = 2 * maxX + 2 * maxY;
+                        int ilkRest = Math.Min(capRest, rest + Math.Max(0, _poligonDengeEkRest));
+                        // Dengele çubukları yalnız yeniden dağıtır, sade dağılımdan fazla çubuk eklemez; uymazsa sade
+                        // dağılım kalır. Bindirmeye düşen çubuğun yerine serbest yüze ek çubuk yığılıp aralık
+                        // sıklaşıyordu (MD_C_02 S24: 55×55 yan yüzde net ~3,7 cm).
+                        int sadeToplam = top + bot + left + right;
+                        for (int dRest = ilkRest; dRest <= Math.Min(capRest, ilkRest + 8); dRest++)
+                        {
+                            AllocateDengeliFaceExtras(dRest, Lx, Ly, minCc, out int dT, out int dB, out int dL, out int dR);
+                            Kirp(ref dT, ref dB, ref dL, ref dR);
+                            if (dT + dB + dL + dR > sadeToplam) break;
+                            if (KenarEklenecekAdet(dT, dB, dL, dR) >= hedef)
+                            {
+                                top = dT; bot = dB; left = dL; right = dR;
+                                break;
+                            }
+                        }
+                    }
+                }
+                int KenarEklenecekAdet(int t, int b, int l, int r)
+                {
+                    var tmp = new List<(double x, double y)>();
+                    int n = 0;
+                    void Say(Point2d a, Point2d c, int ex)
+                    {
+                        for (int k = 1; k <= ex; k++)
+                        {
+                            double tt = k / (double)(ex + 1);
+                            double x = a.X + tt * (c.X - a.X), y = a.Y + tt * (c.Y - a.Y);
+                            if (SkipInOverlap(x, y) || NearPts(x, y)) continue;
+                            bool yakin = false;
+                            for (int q = 0; q < tmp.Count; q++)
+                            {
+                                double dx = tmp[q].x - x, dy = tmp[q].y - y;
+                                if (dx * dx + dy * dy < minCc * minCc) { yakin = true; break; }
+                            }
+                            if (yakin) continue;
+                            tmp.Add((x, y));
+                            n++;
+                        }
+                    }
+                    Say(cTl, cTr, t); Say(cBl, cBr, b); Say(cBl, cTl, l); Say(cBr, cTr, r);
+                    return n;
                 }
                 AddEdge(cTl, cTr, top);
                 AddEdge(cBl, cBr, bot);
@@ -9693,17 +10268,21 @@ namespace ST4PlanIdCiz
         private static void EnforcePoligonDonatiNetMinAralik(
             List<(double x0, double y0, double x1, double y1, bool longIsX, bool hasInnerCut, bool innerIsMax)> etBoxes,
             List<(double x, double y)> pts,
-            double minCc)
+            double minCc,
+            Func<double, double, double> minCcAt = null)
         {
             if (pts == null || minCc < 0.5) return;
-            DedupPoligonDonatiPts(pts, minCc);
+            double minCcGenel = minCc;
+            double M(double x, double y) => minCcAt != null ? minCcAt(x, y) : minCcGenel;
+            DedupPoligonDonatiPts(pts, minCcGenel, minCcAt);
             if (etBoxes == null || etBoxes.Count == 0) return;
             double rad = KolonKesitEtriyeRadiusCm;
             const double same = 2.0;
 
             bool Near(double x, double y)
             {
-                double m2 = minCc * minCc;
+                double mc = M(x, y);
+                double m2 = mc * mc;
                 for (int i = 0; i < pts.Count; i++)
                 {
                     double dx = pts[i].x - x, dy = pts[i].y - y;
@@ -9717,6 +10296,7 @@ namespace ST4PlanIdCiz
                 double lx = bx - ax, ly = by - ay;
                 double len = Math.Sqrt(lx * lx + ly * ly);
                 if (len < 4.0) return;
+                double minCc = M((ax + bx) * 0.5, (ay + by) * 0.5);
                 double ux = lx / len, uy = ly / len;
                 var ts = new List<double> { 0, len };
                 for (int i = 0; i < pts.Count; i++)
@@ -9795,19 +10375,20 @@ namespace ST4PlanIdCiz
                     continue;
                 var st = CollectPoligonCiftSiraStations(pts, b.longIsX, a0, a1, c0, c1);
                 if (st.Count < 2) continue;
+                double minCcB = M((b.x0 + b.x1) * 0.5, (b.y0 + b.y1) * 0.5);
                 bool tight = false;
                 for (int s = 0; s < st.Count - 1; s++)
                 {
-                    if (st[s + 1] - st[s] < minCc - 1e-6) { tight = true; break; }
+                    if (st[s + 1] - st[s] < minCcB - 1e-6) { tight = true; break; }
                 }
-                int nMax = MaxPoligonKenarDonatiAdet(a1 - a0, minCc);
+                int nMax = MaxPoligonKenarDonatiAdet(a1 - a0, minCcB);
                 if (!tight && st.Count <= nMax) continue;
                 int n = st.Count;
                 if (n > nMax) n = nMax;
                 if (n < 2) n = 2;
                 EqualizePoligonCiftSira(pts, b.longIsX, a0, a1, c0, c1, n);
             }
-            DedupPoligonDonatiPts(pts, minCc);
+            DedupPoligonDonatiPts(pts, minCcGenel, minCcAt);
         }
 
         /// <summary>
@@ -11191,8 +11772,15 @@ namespace ST4PlanIdCiz
             }
         }
 
-        /// <summary>GPR φ8/[13]/8: köşeli parantez gövde aralığı; çap sonrası ilk sayı gövde yatay, son sayı uç etriye.</summary>
+        /// <summary>GPR gövde/uç aralığı; form «Gövde yatay en büyük aralık» açıksa gövde yatay o değere sınırlanır.</summary>
         private static void ParsePerdeEtriyeAralikCm(string etriye, out double sGovde, out double sUc)
+        {
+            ParsePerdeEtriyeAralikHamCm(etriye, out sGovde, out sUc);
+            sGovde = KolonDuseySettings.EtkinGovdeYatayMaxCm(sGovde);
+        }
+
+        /// <summary>GPR φ8/[13]/8: köşeli parantez gövde aralığı; çap sonrası ilk sayı gövde yatay, son sayı uç etriye.</summary>
+        private static void ParsePerdeEtriyeAralikHamCm(string etriye, out double sGovde, out double sUc)
         {
             sGovde = 15.0;
             sUc = 8.0;
@@ -11432,7 +12020,7 @@ namespace ST4PlanIdCiz
             if (nT < 4) nT = 4;
             if ((nT & 1) != 0) nT++;
             ucPerLayer = nT;
-            ucDia = diaT;
+            ucDia = BaslikMinCapMm(diaT);
             return true;
         }
 
@@ -11812,7 +12400,7 @@ namespace ST4PlanIdCiz
                 KolonDonatiTableDrawer.TryParsePerdeUcGovdeDonati(donatiRaw, out int pUc, out int dUc, out int pGv, out int dGv))
             {
                 ucPerLayer = pUc;
-                ucDia = dUc;
+                ucDia = BaslikMinCapMm(dUc); // TBDY: perde ucunda en az Ø14
                 govdePerLayer = pGv;
                 govdeDia = dGv;
             }
@@ -11928,7 +12516,7 @@ namespace ST4PlanIdCiz
             double longSpan = lu - innerPas - pas - 2.0 * rad;
             if (sKenar < 1.0) sKenar = 1.0;
             if (longSpan < 1.0) longSpan = 1.0;
-            ResolvePerdeUcBarDagilim(nUcEnd, longSpan, sKenar, ucDia / 10.0, out int nLongUse, out int nEndUse, out bool useInner);
+            ResolvePerdeUcBarDagilim(nUcEnd, longSpan, sKenar, ucDia / 10.0, PerdeAltKatAlinTek(lw, bw, floorIndex, colNo), out int nLongUse, out int nEndUse, out bool useInner);
             int nDrawn = 2 * nLongUse + Math.Max(0, nEndUse - 2) + (useInner ? Math.Max(0, nEndUse - 2) : 0);
             if (nDrawn < 4) nDrawn = nUcEnd;
             string ucLab = nDrawn.ToString(CultureInfo.InvariantCulture) + "\u00F8" + ucDia.ToString(CultureInfo.InvariantCulture);
@@ -12007,6 +12595,9 @@ namespace ST4PlanIdCiz
 
         private const int KolonKesitGovdeYuzAdetMax = 80;
 
+        /// <summary>Poligon perde gövde düşey aralık tavanı: 20 cm; form «Gövde en büyük aralık» daha küçükse o.</summary>
+        private static double PoligonGovdeSmaxTavanCm => _poligonDigerSecenekKapali ? 20.0 : KolonDuseySettings.EtkinGovdeMaxAralikCm(20.0);
+
         /// <summary>
         /// Perde gövde yüz adedi: GPR 2xN(govde) taban; TBDY 7.6.3.1 s≤25 için Cap ayrı uygulanır.
         /// </summary>
@@ -12029,8 +12620,10 @@ namespace ST4PlanIdCiz
         /// TBDY 2018 §7.6.3.1: perde gövdesinde boyuna/enine donatı aralığı ≤250 mm.
         /// GPR adedini azaltmaz; span/(n+1) &gt; sMax ise sıra ekler.
         /// </summary>
-        private static int CapGovdeYuzAdet(int nFace, double spanCm, double sMaxCm = 25.01)
+        private static int CapGovdeYuzAdet(int nFace, double spanCm, double sMaxCm = -1.0)
         {
+            // Varsayılan: TBDY 25 cm; form «Gövde en büyük aralık» açıksa o değer.
+            if (sMaxCm < 0.0) sMaxCm = KolonDuseySettings.EtkinGovdeMaxAralikCm(25.0) + 0.01;
             if (nFace < 1) return nFace;
             if (!IsFiniteCoord(spanCm) || spanCm < 0.5 || !IsFiniteCoord(sMaxCm) || sMaxCm < 0.5)
                 return Math.Min(nFace, KolonKesitGovdeYuzAdetMax);
@@ -12107,16 +12700,17 @@ namespace ST4PlanIdCiz
         /// (2) iki uzun yüzde aynı konum (karşılıklı),
         /// (3) TBDY 2018 7.6.4 s≤25 cm sağlanmıyorsa araya çubuk,
         /// (4) perde ucu merkezler arası &gt; 20 cm ise kenara çubuk,
-        /// (5) 3 kenarda net aralık &lt; 5 cm ise 4. kenar (iç uç) kullanılır.
+        /// (5) iç kenara (gövde tarafı) ara donatı konmaz; dağılım hep 3 kenarda.
         /// nLong = her uzun yüz, nEnd = her kısa kenar (köşeler dahil).
         /// 3 kenar toplam = 2*nLong+(nEnd-2); 4 kenar = 2*nLong+2*(nEnd-2).
         /// </summary>
         private static void ResolvePerdeUcBarDagilim(
-            int nUcEnd, double longSpan, double sKenar, double diaCm,
+            int nUcEnd, double longSpan, double sKenar, double diaCm, bool alinTek,
             out int nLongUse, out int nEndUse, out bool useInner)
         {
-            const double sMax = 25.0;
-            const double sKenarMaxCm = 20.0;
+            // Form «Başlık düşey en büyük aralık»: açıksa uzun yüz ve alın aralığı o değeri geçmez.
+            double sMax = KolonDuseySettings.EtkinBaslikMaxAralikCm(25.0);
+            double sKenarMaxCm = KolonDuseySettings.EtkinBaslikMaxAralikCm(20.0);
             const double sNetMinCm = 5.0;
             useInner = false;
             nLongUse = Math.Max(2, nUcEnd / 2);
@@ -12129,15 +12723,25 @@ namespace ST4PlanIdCiz
             PickBestUc3Kenar(nUcEnd, longSpan, sKenar, sMax, ref nLongUse, ref nEndUse);
             ApplyUcAralikEkleri(longSpan, sKenar, sMax, sKenarMaxCm, ref nLongUse, ref nEndUse);
             double phi = diaCm > 0.4 ? diaCm : 1.4;
-            double sL = nLongUse > 1 ? longSpan / (nLongUse - 1) : longSpan;
-            double sE = nEndUse > 1 ? sKenar / (nEndUse - 1) : sKenar;
-            if (sL - phi >= sNetMinCm - 0.01 && sE - phi >= sNetMinCm - 0.01)
-                return;
-            useInner = true;
-            int n3 = 2 * nLongUse + Math.Max(0, nEndUse - 2);
-            if (n3 < nUcEnd) n3 = nUcEnd;
-            PickBestUc4Kenar(n3, longSpan, sKenar, sMax, ref nLongUse, ref nEndUse);
-            ApplyUcAralikEkleri(longSpan, sKenar, sMax, sKenarMaxCm, ref nLongUse, ref nEndUse);
+            // Form «Perde alnına donatı ekle»: alında (kısa kenar) ara çubuk yoksa ortaya 1 adet;
+            // net aralık 5 cm'nin altına düşecekse eklenmez.
+            bool alinEk = KolonDuseySettings.EtkinPerdeAlinDonati && sKenar * 0.5 - phi >= sNetMinCm - 0.01;
+            if (alinEk && nEndUse == 2) nEndUse = 3;
+            // Form «Perde alnına donatı ekle» + alt katta alında tek ara çubuk: üst katta da tek kalır,
+            // artan çubuklar uzun yüzlere gider (çizilen adet azalmaz). Alın aralığı ya da uzun yüz
+            // net aralığı sağlanmıyorsa kural uygulanmaz.
+            if (alinTek && alinEk && nEndUse > 3 && sKenar * 0.5 <= sKenarMaxCm + 0.01)
+            {
+                int eskiToplam = 2 * nLongUse + (nEndUse - 2);
+                int nL = Math.Max(nLongUse, (eskiToplam - 1 + 1) / 2);
+                if (nL < 2 || longSpan / (nL - 1) - phi >= sNetMinCm - 0.01)
+                {
+                    nLongUse = nL;
+                    nEndUse = 3;
+                }
+            }
+            // Kullanıcı kuralı: perde başlığının iç kenarına (gövde tarafı) ara düşey donatı konmaz;
+            // tüm uç donatısı uzun yüzler ve alın (3 kenar) arasında dağıtılır, toplam GPR adedinden az olmaz.
         }
 
         private static void PickBestUc3Kenar(
@@ -12617,9 +13221,9 @@ namespace ST4PlanIdCiz
             if (e == null) return;
             double colW = e.Width, colH = e.Height;
             bool kare = Math.Abs(colW - colH) < 3.0;
-            bool ucEtriye = colW >= KolonKesitIkinciEtriyeMinUzunCm - 0.01
-                && colH >= KolonKesitIkinciEtriyeMinUzunCm - 0.01;
-            if (colW >= KolonKesitIkinciEtriyeMinUzunCm - 0.01)
+            bool ucEtriye = KolonKesitIkinciEtriyeKenarYeter(colW, colH)
+                && KolonKesitIkinciEtriyeKenarYeter(colH, colW);
+            if (KolonKesitIkinciEtriyeKenarYeter(colW, colH))
             {
                 IkinciEtriyeHedefKesir(colW, kare, ucEtriye, out double fLo, out double fHi);
                 var xs = CollectEdgeCoords(cTl, cTr, Math.Max(top, bot), horizontal: true);
@@ -12634,7 +13238,7 @@ namespace ST4PlanIdCiz
                     }
                 }
             }
-            if (colH >= KolonKesitIkinciEtriyeMinUzunCm - 0.01)
+            if (KolonKesitIkinciEtriyeKenarYeter(colH, colW))
             {
                 IkinciEtriyeHedefKesir(colH, kare, ucEtriye, out double fLo, out double fHi);
                 var ys = CollectEdgeCoords(cBl, cTl, Math.Max(left, right), horizontal: false);
@@ -12679,10 +13283,12 @@ namespace ST4PlanIdCiz
             double midY = (e.MinY + e.MaxY) * 0.5;
             const double tol = 1.0;
             double cr = KolonKesitCirozRadiusCm;
+            List<double> izPickX = null, izPickY = null;
 
             if (drawAlongY)
             {
-                var xs = CollectEdgeCoords(cTl, cTr, Math.Max(top, bot), horizontal: true);
+                // Yalnız iki karşı yüzde de çubuk olan hizalara çiroz (tek sayıda donatıda bir yüzde fazla çubuk kalabilir).
+                var xs = KarsilikliYuzKoordinatlari(cTl, cTr, top, cBl, cBr, bot, horizontal: true);
                 var heldX = new List<double> { cTl.X, cTr.X };
                 if (hasInnerX)
                 {
@@ -12695,6 +13301,7 @@ namespace ST4PlanIdCiz
                     xsPick.AddRange(PickCirozBarCentersToCount(xs, heldX.Concat(xsPick).ToList(), eksikX, tol));
                 xsPick = PickCirozBarCentersBalanced(xs, heldX, xsPick.Count, midX, tol, xsPick);
                 xsPick.Sort();
+                izPickX = xsPick;
                 duseyKol += xsPick.Count;
                 for (int i = 0; i < xsPick.Count && tr != null; i++)
                 {
@@ -12708,7 +13315,7 @@ namespace ST4PlanIdCiz
 
             if (drawAlongX)
             {
-                var ys = CollectEdgeCoords(cBl, cTl, Math.Max(left, right), horizontal: false);
+                var ys = KarsilikliYuzKoordinatlari(cBl, cTl, left, cBr, cTr, right, horizontal: false);
                 var heldY = new List<double> { cBl.Y, cTl.Y };
                 if (hasInnerY)
                 {
@@ -12721,6 +13328,7 @@ namespace ST4PlanIdCiz
                     ysPick.AddRange(PickCirozBarCentersToCount(ys, heldY.Concat(ysPick).ToList(), eksikY, tol));
                 ysPick = PickCirozBarCentersBalanced(ys, heldY, ysPick.Count, midY, tol, ysPick);
                 ysPick.Sort();
+                izPickY = ysPick;
                 yatayKol += ysPick.Count;
                 for (int j = 0; j < ysPick.Count && tr != null; j++)
                 {
@@ -12731,7 +13339,61 @@ namespace ST4PlanIdCiz
                         acilimStems.Add((CirozAcilimStemCm(Math.Abs(cBr.X - cBl.X)), govde));
                 }
             }
+            if (tr != null && btr != null && KolonDuseySettings.EtkinCirozIz
+                && string.IsNullOrEmpty(_kolonKesitLayerOverride))
+            {
+                // Form «Açıkta kalan donatıya çiroz izi»: etriye köşesi / çirozla tutulmayan her düşey donatıya
+                // kesikli iz. Adet, açılım ve metraja girmez (dönüş değeri ve acilimStems değişmez).
+                _donatiPlineIzLtScale = CirozIzHazirla(tr, btr);
+                try
+                {
+                var tutX = new List<double> { cTl.X, cTr.X };
+                if (hasInnerX) { tutX.Add(innerXLo); tutX.Add(innerXHi); }
+                if (izPickX != null) tutX.AddRange(izPickX);
+                var tumX = KarsilikliYuzKoordinatlari(cTl, cTr, top, cBl, cBr, bot, horizontal: true);
+                int izNo = 0;
+                foreach (double bx in tumX)
+                {
+                    if (tutX.Any(h => Math.Abs(h - bx) < tol)) continue;
+                    tutX.Add(bx);
+                    DrawKolonKesitCirozC(tr, btr, bx, cBl.Y, cTl.Y, cr, hook90, hook135,
+                        leftLeg: bx <= midX, hook135OnTop: izNo++ % 2 == 0, cirozLayer: LayerCirozIz);
+                }
+                var tutY = new List<double> { cBl.Y, cTl.Y };
+                if (hasInnerY) { tutY.Add(innerYLo); tutY.Add(innerYHi); }
+                if (izPickY != null) tutY.AddRange(izPickY);
+                var tumY = KarsilikliYuzKoordinatlari(cBl, cTl, left, cBr, cTr, right, horizontal: false);
+                izNo = 0;
+                foreach (double by in tumY)
+                {
+                    if (tutY.Any(h => Math.Abs(h - by) < tol)) continue;
+                    tutY.Add(by);
+                    DrawKolonKesitCirozCHorizontal(tr, btr, cBl.X, cBr.X, by, cr, hook90, hook135,
+                        bottomLeg: by <= midY, hook135OnRight: izNo++ % 2 == 0, cirozLayer: LayerCirozIz);
+                }
+                }
+                finally { _donatiPlineIzLtScale = 0.0; }
+            }
             return (duseyKol, yatayKol);
+        }
+
+        /// <summary>Çiroz izi katmanını kurar; kesik boyu çizgi tipi dosyasından (acad.lin 0,75 / acadiso.lin 19 birim) bağımsız ≈ 3 cm olacak ölçeği döndürür.</summary>
+        private double CirozIzHazirla(Transaction tr, BlockTableRecord btr)
+        {
+            EnsurePlanLayer(tr, btr.Database, LayerCirozIz, 8, LineWeight.LineWeight015, useDashed: true);
+            double izLt = 1.0;
+            try
+            {
+                var lttIz = (LinetypeTable)tr.GetObject(btr.Database.LinetypeTableId, OpenMode.ForRead);
+                if (lttIz.Has("DASHED"))
+                {
+                    var ltrIz = (LinetypeTableRecord)tr.GetObject(lttIz["DASHED"], OpenMode.ForRead);
+                    double gIz = btr.Database.Ltscale > 1e-6 ? btr.Database.Ltscale : 1.0;
+                    if (ltrIz.PatternLength > 1e-6) izLt = 3.0 / (ltrIz.PatternLength * gIz);
+                }
+            }
+            catch { }
+            return izLt;
         }
 
         /// <summary>Tutulu merkezler arası &gt; 25φ ise aradaki mevcut donatıya minimum çiroz.</summary>
@@ -12740,7 +13402,9 @@ namespace ST4PlanIdCiz
             var result = new List<double>();
             if (allBars == null || held == null || aMax < 1.0) return result;
             var live = new List<double>(held);
-            for (int n = 0; n < 24; n++)
+            // Seçim sınırı çubuk sayısı: uzun perde gövdesinde 24 sınırı son çirozları düşürüyordu.
+            int nSinir = Math.Max(24, allBars.Count + 2);
+            for (int n = 0; n < nSinir; n++)
             {
                 live.Sort();
                 double bestGap = 0, gapLo = 0, gapHi = 0;
@@ -12892,7 +13556,7 @@ namespace ST4PlanIdCiz
         private void DrawKolonKesitCirozC(
             Transaction tr, BlockTableRecord btr,
             double bx, double yBot, double yTop, double rad, double hook90, double hook135,
-            bool leftLeg, bool hook135OnTop)
+            bool leftLeg, bool hook135OnTop, string cirozLayer = null)
         {
             double c45 = Math.Cos(Math.PI / 4.0);
             double b90 = Math.Tan(Math.PI / 8.0);
@@ -12909,7 +13573,7 @@ namespace ST4PlanIdCiz
                     new Point2d(bx - rad, yTop),
                     p45,
                     tip135
-                }, new[] { 0.0, -b90, 0.0, -b135, 0.0, 0.0 }, LayerCirozBeykent);
+                }, new[] { 0.0, -b90, 0.0, -b135, 0.0, 0.0 }, cirozLayer ?? LayerCirozBeykent);
             }
             else if (leftLeg)
             {
@@ -12923,7 +13587,7 @@ namespace ST4PlanIdCiz
                     new Point2d(bx - rad, yBot),
                     p45,
                     tip135
-                }, new[] { 0.0, b90, 0.0, b135, 0.0, 0.0 }, LayerCirozBeykent);
+                }, new[] { 0.0, b90, 0.0, b135, 0.0, 0.0 }, cirozLayer ?? LayerCirozBeykent);
             }
             else if (hook135OnTop)
             {
@@ -12937,7 +13601,7 @@ namespace ST4PlanIdCiz
                     new Point2d(bx + rad, yTop),
                     p135,
                     tip135
-                }, new[] { 0.0, b90, 0.0, b135, 0.0, 0.0 }, LayerCirozBeykent);
+                }, new[] { 0.0, b90, 0.0, b135, 0.0, 0.0 }, cirozLayer ?? LayerCirozBeykent);
             }
             else
             {
@@ -12951,14 +13615,14 @@ namespace ST4PlanIdCiz
                     new Point2d(bx + rad, yBot),
                     p45,
                     tip135
-                }, new[] { 0.0, -b90, 0.0, -b135, 0.0, 0.0 }, LayerCirozBeykent);
+                }, new[] { 0.0, -b90, 0.0, -b135, 0.0, 0.0 }, cirozLayer ?? LayerCirozBeykent);
             }
         }
 
         private void DrawKolonKesitCirozCHorizontal(
             Transaction tr, BlockTableRecord btr,
             double xLeft, double xRight, double by, double rad, double hook90, double hook135,
-            bool bottomLeg, bool hook135OnRight)
+            bool bottomLeg, bool hook135OnRight, string cirozLayer = null)
         {
             double c45 = Math.Cos(Math.PI / 4.0);
             double b90 = Math.Tan(Math.PI / 8.0);
@@ -12975,7 +13639,7 @@ namespace ST4PlanIdCiz
                     new Point2d(xRight, by - rad),
                     p45,
                     tip135
-                }, new[] { 0.0, b90, 0.0, b135, 0.0, 0.0 }, LayerCirozBeykent);
+                }, new[] { 0.0, b90, 0.0, b135, 0.0, 0.0 }, cirozLayer ?? LayerCirozBeykent);
             }
             else if (bottomLeg)
             {
@@ -12989,7 +13653,7 @@ namespace ST4PlanIdCiz
                     new Point2d(xLeft, by - rad),
                     p45,
                     tip135
-                }, new[] { 0.0, -b90, 0.0, -b135, 0.0, 0.0 }, LayerCirozBeykent);
+                }, new[] { 0.0, -b90, 0.0, -b135, 0.0, 0.0 }, cirozLayer ?? LayerCirozBeykent);
             }
             else if (hook135OnRight)
             {
@@ -13003,7 +13667,7 @@ namespace ST4PlanIdCiz
                     new Point2d(xRight, by + rad),
                     p45,
                     tip135
-                }, new[] { 0.0, -b90, 0.0, -b135, 0.0, 0.0 }, LayerCirozBeykent);
+                }, new[] { 0.0, -b90, 0.0, -b135, 0.0, 0.0 }, cirozLayer ?? LayerCirozBeykent);
             }
             else
             {
@@ -13017,7 +13681,7 @@ namespace ST4PlanIdCiz
                     new Point2d(xLeft, by + rad),
                     p45,
                     tip135
-                }, new[] { 0.0, b90, 0.0, b135, 0.0, 0.0 }, LayerCirozBeykent);
+                }, new[] { 0.0, b90, 0.0, b135, 0.0, 0.0 }, cirozLayer ?? LayerCirozBeykent);
             }
         }
 
@@ -13033,6 +13697,22 @@ namespace ST4PlanIdCiz
                 fLo = 0.25;
                 fHi = 0.75;
             }
+        }
+
+        /// <summary>
+        /// İki karşı yüzün (a1-b1 ve a2-b2) ortak çubuk hizaları. Adetler eşitse CollectEdgeCoords ile aynı;
+        /// değilse yalnız iki yüzde de çubuk bulunan hizalar (karşısı boş donatıya çiroz çizilmez).
+        /// </summary>
+        private static List<double> KarsilikliYuzKoordinatlari(Point2d a1, Point2d b1, int extras1,
+            Point2d a2, Point2d b2, int extras2, bool horizontal)
+        {
+            var l1 = CollectEdgeCoords(a1, b1, extras1, horizontal);
+            if (extras1 == extras2) return l1;
+            var l2 = CollectEdgeCoords(a2, b2, extras2, horizontal);
+            var ortak = new List<double>();
+            foreach (double v in l1)
+                if (l2.Any(u => Math.Abs(u - v) < 1.0)) ortak.Add(v);
+            return ortak;
         }
 
         private static List<double> CollectEdgeCoords(Point2d a, Point2d b, int extras, bool horizontal)
@@ -13371,10 +14051,10 @@ namespace ST4PlanIdCiz
             double pas = KolonKesitPaspayiCm;
             double w0 = e.Width - 2.0 * pas;
             if (w0 < 4.0) return 0.0;
-            if (e.Width < KolonKesitIkinciEtriyeMinUzunCm - 0.01)
+            if (!KolonKesitIkinciEtriyeKenarYeter(e.Width, e.Height))
                 return 0.0;
-            bool uc = e.Width >= KolonKesitIkinciEtriyeMinUzunCm - 0.01
-                && e.Height >= KolonKesitIkinciEtriyeMinUzunCm - 0.01;
+            bool uc = KolonKesitIkinciEtriyeKenarYeter(e.Width, e.Height)
+                && KolonKesitIkinciEtriyeKenarYeter(e.Height, e.Width);
             bool kare = Math.Abs(e.Width - e.Height) < 3.0;
             double spanFrac = (uc || kare || e.Width >= KolonKesitIkinciEtriyeBirUcCm - 0.01)
                 ? (1.0 / 3.0) : 0.5;
@@ -13408,7 +14088,7 @@ namespace ST4PlanIdCiz
                 KolonDonatiTableDrawer.TryParsePerdeUcGovdeDonati(donatiRaw, out int pUc, out int dUc, out int pGv, out int dGv))
             {
                 ucPerLayer = pUc;
-                ucDia = dUc;
+                ucDia = BaslikMinCapMm(dUc); // TBDY: perde ucunda en az Ø14
                 govdePerLayer = pGv;
                 gvDia = dGv;
             }
@@ -13416,13 +14096,14 @@ namespace ST4PlanIdCiz
             if (ucDia < 6) ucDia = 14;
             if (gvDia < 6) gvDia = 12;
             ApplyPerdeUstKatEnAz(lw, bw, floorIndex, colNo, ref ucPerLayer, ref ucDia, ref govdePerLayer, ref gvDia);
-            return PerdeCizilenAdet(e, lu, ucPerLayer, ucDia, govdePerLayer, out nUcToplam, out nGvToplam);
+            return PerdeCizilenAdet(e, lu, ucPerLayer, ucDia, govdePerLayer, out nUcToplam, out nGvToplam,
+                PerdeAltKatAlinTek(lw, bw, floorIndex, colNo));
         }
 
         /// <summary>Perde kesitte verilen uç/gövde katman adedinden çizilen toplam uç ve gövde düşey adedi.</summary>
         private bool PerdeCizilenAdet(
             Envelope e, double lu, int ucPerLayer, int ucDia, int govdePerLayer,
-            out int nUcToplam, out int nGvToplam)
+            out int nUcToplam, out int nGvToplam, bool alinTek = false)
         {
             nUcToplam = 0;
             nGvToplam = 0;
@@ -13444,7 +14125,7 @@ namespace ST4PlanIdCiz
             double longSpan = lu - innerPas - pas - 2.0 * rad;
             if (sKenar < 1.0) sKenar = 1.0;
             if (longSpan < 1.0) longSpan = 1.0;
-            ResolvePerdeUcBarDagilim(nUcEnd, longSpan, sKenar, ucDia / 10.0, out int nLongUse, out int nEndUse, out bool useInner);
+            ResolvePerdeUcBarDagilim(nUcEnd, longSpan, sKenar, ucDia / 10.0, alinTek, out int nLongUse, out int nEndUse, out bool useInner);
             int nDrawn = 2 * nLongUse + Math.Max(0, nEndUse - 2) + (useInner ? Math.Max(0, nEndUse - 2) : 0);
             if (nDrawn < 4) nDrawn = nUcEnd;
             nUcToplam = 2 * nDrawn;
@@ -14686,6 +15367,15 @@ namespace ST4PlanIdCiz
                 double luThis = ResolvePerdeUcBolgeLuCm(lw, bw, floorIndex, colNo);
                 var env = new Envelope(0.0, lw, 0.0, bw);
                 if (!PerdeCizilenAdet(env, luUp, up.uc, up.ucD, up.gv, out int uUc, out int uGv)) break;
+                // «Alında tek» kuralı üst katın çizilen adedini bu kata bağlar; döngüye girmemek için
+                // üst kat iki durumdan büyüğüyle alınır (alt kat ≥ üst kat emniyetli yönde).
+                if (KolonDuseySettings.EtkinPerdeAlinDonati
+                    && PerdeCizilenAdet(env, luUp, up.uc, up.ucD, up.gv, out int uUc2, out int uGv2, alinTek: true)
+                    && uUc2 + uGv2 > uUc + uGv)
+                {
+                    uUc = uUc2;
+                    uGv = uGv2;
+                }
                 int nUp = uUc + uGv;
                 double asUp = (double)uUc * up.ucD * up.ucD + (double)uGv * up.gvD * up.gvD;
                 if (ucPerLayer < 0) ucPerLayer = 0;
@@ -14693,6 +15383,14 @@ namespace ST4PlanIdCiz
                 for (int guard = 0; guard < 120; guard++)
                 {
                     if (!PerdeCizilenAdet(env, luThis, ucPerLayer, ucDia, govdePerLayer, out int tUc, out int tGv)) break;
+                    // Bu katın «alında tek» durumu alt kata bağlı: iki durumdan küçüğü (emniyetli yönde).
+                    if (KolonDuseySettings.EtkinPerdeAlinDonati
+                        && PerdeCizilenAdet(env, luThis, ucPerLayer, ucDia, govdePerLayer, out int tUc2, out int tGv2, alinTek: true)
+                        && tUc2 + tGv2 < tUc + tGv)
+                    {
+                        tUc = tUc2;
+                        tGv = tGv2;
+                    }
                     double asThis = (double)tUc * ucDia * ucDia + (double)tGv * govdeDia * govdeDia;
                     if (tUc + tGv >= nUp && asThis + 0.5 >= asUp) break;
                     if (ucPerLayer < up.uc) ucPerLayer++;
@@ -14700,6 +15398,45 @@ namespace ST4PlanIdCiz
                 }
                 break; // hemen üstteki kat kendi üstünü zaten kapsıyor
             }
+        }
+
+        private readonly Dictionary<string, bool> _perdeAltKatAlinTek = new Dictionary<string, bool>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Form «Perde alnına donatı ekle» açıkken: aynı kesitli alt katta perde başlığı alnında tek ara
+        /// düşey donatı (3 kenar dağılımında nEnd = 3) varsa true; üst kat da alında tek çubukla devam eder.
+        /// Alt katta çift varsa üst kat teke dönebilir (kural yok).
+        /// </summary>
+        private bool PerdeAltKatAlinTek(double lw, double bw, int floorIndex, int colNo)
+        {
+            if (!KolonDuseySettings.EtkinPerdeAlinDonati || _model?.Floors == null) return false;
+            var col = FindKolonByNo(colNo);
+            if (col == null || floorIndex <= 0) return false;
+            string key = floorIndex.ToString(CultureInfo.InvariantCulture) + "#" + colNo.ToString(CultureInfo.InvariantCulture)
+                + "#" + Math.Round(lw).ToString(CultureInfo.InvariantCulture) + "x" + Math.Round(bw).ToString(CultureInfo.InvariantCulture);
+            if (_perdeAltKatAlinTek.TryGetValue(key, out bool tek)) return tek;
+            tek = false;
+            int fiDn = floorIndex - 1;
+            if (HasColumnOnFloor(_model.Floors[fiDn], col) && KolonKatEbatAyni(floorIndex, fiDn, colNo)
+                && TryPerdeKatGirdi(lw, bw, fiDn, colNo, out var dn))
+            {
+                double luDn = ResolvePerdeUcBolgeLuCm(lw, bw, fiDn, colNo);
+                double pas = KolonKesitPaspayiCm;
+                double rad = KolonKesitEtriyeRadiusCm;
+                double minInner = 2.0 * rad + 2.0;
+                double innerPas = pas;
+                if (luDn - 2.0 * pas < minInner)
+                    innerPas = Math.Max(0.0, (luDn - minInner) * 0.5);
+                double barLo = pas + rad;
+                double sKenar = Math.Max(1.0, bw - 2.0 * barLo);
+                double longSpan = Math.Max(1.0, luDn - innerPas - pas - 2.0 * rad);
+                int nUcEnd = Math.Max(4, dn.uc);
+                ResolvePerdeUcBarDagilim(nUcEnd, longSpan, sKenar, dn.ucD / 10.0,
+                    PerdeAltKatAlinTek(lw, bw, fiDn, colNo), out _, out int nEndDn, out _);
+                tek = nEndDn == 3;
+            }
+            _perdeAltKatAlinTek[key] = tek;
+            return tek;
         }
 
         /// <summary>Perde katman girdisi: GPR + kademeli geçiş + üst kat kuralı (önbellekli).</summary>
@@ -14861,13 +15598,49 @@ namespace ST4PlanIdCiz
             if (rest <= 0) return;
 
             double phiCm = diaMm / 10.0;
-            double minCcLong = Math.Max(1.5 * phiCm, 4.0) + phiCm;
-            double minCcShort = Math.Max(1.5 * phiCm, 4.0) + phiCm;
+            double netMin = KolonDuseyMinNetAralikCm;
+            double minCcLong = Math.Max(1.5 * phiCm, netMin) + phiCm;
+            double minCcShort = Math.Max(1.5 * phiCm, netMin) + phiCm;
             const double maxCc = 20.0;
-            if (Math.Abs(Lx - Ly) < 3.0)
+            if (KolonDuseySettings.EtkinAralikDengele)
+                AllocateDengeliFaceExtras(rest, Lx, Ly, minCcLong, out top, out bot, out left, out right);
+            else if (Math.Abs(Lx - Ly) < 3.0)
                 AllocateSquareFaceExtras(rest, Lx, minCcLong, maxCc, out top, out bot, out left, out right);
             else
                 AllocateRectFaceExtras(rest, Lx, Ly, minCcLong, minCcShort, maxCc, out top, out bot, out left, out right);
+        }
+
+        /// <summary>
+        /// Form «Donatı aralıklarını dengele»: köşe dışı çubuklar karşılıklı yüz çiftleri hâlinde, her adımda
+        /// merkez aralığı en büyük olan yüz çiftine eklenir; uzun ve kısa yüz aralıkları birbirine yaklaşır.
+        /// Yüz, en küçük merkez aralığına (minCc) göre dolduysa öbür çifte geçilir.
+        /// </summary>
+        private static void AllocateDengeliFaceExtras(int rest, double Lx, double Ly, double minCc,
+            out int top, out int bot, out int left, out int right)
+        {
+            top = bot = left = right = 0;
+            if (rest <= 0) return;
+            int capX = Lx < minCc * 1.01 ? 0 : Math.Max(0, (int)Math.Floor(Lx / minCc) - 1);
+            int capY = Ly < minCc * 1.01 ? 0 : Math.Max(0, (int)Math.Floor(Ly / minCc) - 1);
+            int ex = 0, ey = 0;
+            double Sx(int e) => Lx / (e + 1);
+            double Sy(int e) => Ly / (e + 1);
+            int pairs = rest / 2;
+            for (int i = 0; i < pairs; i++)
+            {
+                bool xDolu = ex >= capX, yDolu = ey >= capY;
+                bool xe;
+                if (xDolu != yDolu) xe = yDolu;
+                else xe = Sx(ex) >= Sy(ey) - 1e-9;
+                if (xe) ex++; else ey++;
+            }
+            top = bot = ex;
+            left = right = ey;
+            if (rest % 2 != 0)
+            {
+                if (Sx(ex) >= Sy(ey) - 1e-9) top++;
+                else left++;
+            }
         }
 
         private void DrawKolonKesitDuseyDonatiCemberleri(
@@ -15101,7 +15874,8 @@ namespace ST4PlanIdCiz
             int floorIndex,
             int colNo,
             bool isPerdeBasligi = false,
-            bool isPerdeKesit = false)
+            bool isPerdeKesit = false,
+            bool gprKaydet = false)
         {
             if (tr == null || btr == null || e == null || _model?.Floors == null) return;
             if (isPerdeKesit) return;
@@ -15121,6 +15895,8 @@ namespace ST4PlanIdCiz
             {
                 DrawBeamLabel(tr, btr, btr.Database, new Point3d(e.MinX, y, 0),
                     donText, h, 0.0, LayerDonatiYazisiPerde, bottomLeftAligned: true);
+                if (gprKaydet)
+                    KolonDuseyGprCizilenKaydet(floorIndex, colNo, donText);
             }
         }
 
@@ -15172,6 +15948,7 @@ namespace ST4PlanIdCiz
             {
                 DrawBeamLabel(tr, btr, btr.Database, new Point3d(x, yDon, 0),
                     donText, hDon, 0.0, LayerDonatiYazisiPerde, bottomLeftAligned: true);
+                KolonDuseyGprCizilenKaydet(floorIndex, colNo, donText);
             }
             if (string.IsNullOrWhiteSpace(nameText)) return;
             double yName = yDon + (!string.IsNullOrWhiteSpace(donText) ? hDon + ara : 0.0) + 5.0;
@@ -16324,6 +17101,9 @@ namespace ST4PlanIdCiz
                 string dia = m.Groups[1].Value.Replace(" ", "");
                 string sGv = m.Groups[2].Value;
                 string sUc = m.Groups[3].Success && m.Groups[3].Value.Length > 0 ? m.Groups[3].Value : sGv;
+                if (KolonDuseySettings.GovdeYatayMaxAktif
+                    && int.TryParse(sGv, NumberStyles.Integer, CultureInfo.InvariantCulture, out int sGvSayi))
+                    sGv = ((int)Math.Round(KolonDuseySettings.EtkinGovdeYatayMaxCm(sGvSayi))).ToString(CultureInfo.InvariantCulture);
                 etUc = KolonDonatiTableDrawer.NormalizeDiameterSymbol(dia + "/" + sUc);
                 etGovde = KolonDonatiTableDrawer.NormalizeDiameterSymbol(dia + "/" + sGv);
                 return;
@@ -16598,6 +17378,32 @@ namespace ST4PlanIdCiz
         /// Görünüşe girmeyen (kısa kenar / perde arkasındaki) saplanan kirişler dahil;
         /// etriye ℓn ve birleşim için. Çizilmez.
         /// </summary>
+        /// <summary>
+        /// Kolonun olmadığı katın döşemesi bir kolon katının içinde kalıyorsa (iki kat boyu çıkan kolon),
+        /// o katta bu kolona saplanan kirişler de eklenir: TBDY net yükseklik ve orta 1/3 bindirme bu kirişe göre.
+        /// </summary>
+        private void CollectKolonAraKatSaplananKirisSpans(
+            List<(double zBot, double zTop, Geometry poly, double majorDeg, double lo, double hi, int floorIndex)> stories,
+            AffineTransformation rot,
+            List<(double x0, double x1, double zb, double zt)> dest)
+        {
+            if (stories == null || stories.Count == 0 || dest == null || _model?.Floors == null) return;
+            var katlar = new HashSet<int>(stories.Select(st => st.floorIndex));
+            for (int fi = 0; fi < _model.Floors.Count; fi++)
+            {
+                if (katlar.Contains(fi)) continue;
+                var fl = _model.Floors[fi];
+                double seviye = (_model.BuildingBaseKotu + fl.ElevationM) * 100.0;
+                foreach (var st in stories)
+                {
+                    if (st.poly == null || st.poly.IsEmpty) continue;
+                    if (seviye <= st.zBot + 50.0 || seviye >= st.zTop - 50.0) continue;
+                    CollectKolonSaplananKirisSpans(fl, st.poly, rot, dest);
+                    break;
+                }
+            }
+        }
+
         private void CollectKolonSaplananKirisSpans(
             FloorInfo floor,
             Geometry colPoly,

@@ -118,9 +118,22 @@ namespace ST4PlanIdCiz
                     var nrm = IskelePlanGeometry.VUnit(new Point3d(-dir.Y, dir.X, 0));
                     if (IskelePlanGeometry.SignedArea(pts) > 0)
                         nrm = IskelePlanGeometry.VScale(nrm, -1);
+
+                    // İç bahçe/avlu: bina sınırı referans poligonun dışında ve onu çevreliyorsa
+                    // iskele poligonun içine (bahçe tarafına) kurulur.
+                    bool icBahce = buildPl != null && buildPl.Closed &&
+                                   IskelePlanGeometry.IsCourtyardCase(pts, IskelePlanGeometry.LwPolyVertices(buildPl));
+                    double side = icBahce ? -1.0 : 1.0;
+                    if (icBahce)
+                    {
+                        nrm = IskelePlanGeometry.VScale(nrm, -1);
+                        ed.WriteMessage("\nIc bahce algilandi: iskele poligonun icine kuruluyor.");
+                    }
                     var outPt = IskelePlanGeometry.VAdd(pOn, IskelePlanGeometry.VScale(nrm, 1000.0));
 
-                    using var outerPl = IskelePlanGeometry.OffsetOutside(innerPl, DFar, outPt);
+                    using var outerPl = icBahce
+                        ? IskelePlanGeometry.OffsetInside(innerPl, DFar)
+                        : IskelePlanGeometry.OffsetOutside(innerPl, DFar, outPt);
                     if (outerPl == null)
                     {
                         ed.WriteMessage("\nOffset basarisiz!");
@@ -235,7 +248,7 @@ namespace ST4PlanIdCiz
                                 while (rem < 0) rem += totalLen;
                                 while (rem >= totalLen) rem -= totalLen;
                                 var newPt = IskelePlanGeometry.PtAtDistOnPoly(rem, pts);
-                                var nrm2 = IskelePlanGeometry.OutwardNormalAt(newPt, pts, cen);
+                                var nrm2 = IskelePlanGeometry.VScale(IskelePlanGeometry.OutwardNormalAt(newPt, pts, cen), side);
                                 var outerPt = IskelePlanGeometry.VAdd(newPt, IskelePlanGeometry.VScale(nrm2, DFar));
                                 IskelePlanDrawing.DrawDikme(tr, ms, newPt, LayerFlans);
                                 IskelePlanDrawing.DrawDikme(tr, ms, outerPt, LayerFlans);
@@ -311,7 +324,7 @@ namespace ST4PlanIdCiz
 
                         var dirU = IskelePlanGeometry.VUnit(IskelePlanGeometry.VSub(pOut, p));
                         var perp = new Point3d(-dirU.Y, dirU.X, 0);
-                        if (outerSA > 0) perp = IskelePlanGeometry.VScale(perp, -1);
+                        if (outerSA * side > 0) perp = IskelePlanGeometry.VScale(perp, -1);
                         var midPt = new Point3d((p.X + pOut.X) * 0.5, (p.Y + pOut.Y) * 0.5, 0);
                         var txtPt = IskelePlanGeometry.VAdd(midPt, IskelePlanGeometry.VScale(perp, 10.0));
                         double ang = Math.Atan2(dirU.Y, dirU.X);
@@ -326,7 +339,7 @@ namespace ST4PlanIdCiz
                         var midPt = new Point3d((p.X + pOut.X) * 0.5, (p.Y + pOut.Y) * 0.5, 0);
                         var dirU = IskelePlanGeometry.VUnit(IskelePlanGeometry.VSub(pOut, p));
                         var perp = new Point3d(-dirU.Y, dirU.X, 0);
-                        if (outerSA > 0) perp = IskelePlanGeometry.VScale(perp, -1);
+                        if (outerSA * side > 0) perp = IskelePlanGeometry.VScale(perp, -1);
                         var dimLinePt = IskelePlanGeometry.VAdd(midPt, IskelePlanGeometry.VScale(perp, 40.0));
                         var dim = new AlignedDimension(p, pOut, dimLinePt, "", dimPlanId) { Layer = LayerOlcu };
                         IskelePlanDrawing.Append(tr, ms, dim);
@@ -454,7 +467,7 @@ namespace ST4PlanIdCiz
             }
         }
 
-        private static void EnsureLayers(Transaction tr, Database db)
+        internal static void EnsureLayers(Transaction tr, Database db)
         {
             EnsureLayer(tr, db, LayerYazi, 4, "Continuous", LineWeight.LineWeight020);
             BeykentCizgiLayer.Ensure(tr, db);
@@ -522,7 +535,7 @@ namespace ST4PlanIdCiz
             return id;
         }
 
-        private static ObjectId EnsureYaziTextStyle(Transaction tr, Database db)
+        internal static ObjectId EnsureYaziTextStyle(Transaction tr, Database db)
         {
             var ts = (TextStyleTable)tr.GetObject(db.TextStyleTableId, OpenMode.ForRead);
             if (ts.Has(TextStyleYazi)) return ts[TextStyleYazi];
@@ -542,7 +555,7 @@ namespace ST4PlanIdCiz
             return id;
         }
 
-        private static ObjectId EnsurePlanOlcuDimStyle(Transaction tr, Database db, ObjectId yaziStyleId)
+        internal static ObjectId EnsurePlanOlcuDimStyle(Transaction tr, Database db, ObjectId yaziStyleId)
         {
             BeykentOrtak.OlcuStilAdlari.CizimiTasi(tr, db);
             var dst = (DimStyleTable)tr.GetObject(db.DimStyleTableId, OpenMode.ForRead);
@@ -583,7 +596,7 @@ namespace ST4PlanIdCiz
             return id;
         }
 
-        private static ObjectId EnsurePlanOlcuDetayDimStyle(Transaction tr, Database db, ObjectId yaziStyleId)
+        internal static ObjectId EnsurePlanOlcuDetayDimStyle(Transaction tr, Database db, ObjectId yaziStyleId)
         {
             BeykentOrtak.OlcuStilAdlari.CizimiTasi(tr, db);
             var dst = (DimStyleTable)tr.GetObject(db.DimStyleTableId, OpenMode.ForRead);

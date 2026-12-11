@@ -1,0 +1,131 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "Native/1.0.0": {
+        "dependencies": {
+          "NetTopologySuite": "2.0.0.0",
+          "ST4_Plan_ID_Ciz_20261022_190719": "1.0.0.0"
+        },
+        "runtime": {
+          "Native.dll": {}
+        }
+      },
+      "NetTopologySuite/2.0.0.0": {
+        "runtime": {
+          "NetTopologySuite.dll": {
+            "assemblyVersion": "2.0.0.0",
+            "fileVersion": "2.0.0.0"
+          }
+        }
+      },
+      "ST4_Plan_ID_Ciz_20261022_190719/1.0.0.0": {
+        "runtime": {
+          "ST4_Plan_ID_Ciz_20261022_190719.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "UglyToad.PdfPig/0.1.10.0": {
+        "runtime": {
+          "UglyToad.PdfPig.dll": {
+            "assemblyVersion": "0.1.10.0",
+            "fileVersion": "0.1.10.0"
+          }
+        }
+      },
+      "UglyToad.PdfPig.Core/0.1.10.0": {
+        "runtime": {
+          "UglyToad.PdfPig.Core.dll": {
+            "assemblyVersion": "0.1.10.0",
+            "fileVersion": "0.1.10.0"
+          }
+        }
+      },
+      "UglyToad.PdfPig.Tokens/0.1.10.0": {
+        "runtime": {
+          "UglyToad.PdfPig.Tokens.dll": {
+            "assemblyVersion": "0.1.10.0",
+            "fileVersion": "0.1.10.0"
+          }
+        }
+      },
+      "UglyToad.PdfPig.Fonts/0.1.10.0": {
+        "runtime": {
+          "UglyToad.PdfPig.Fonts.dll": {
+            "assemblyVersion": "0.1.10.0",
+            "fileVersion": "0.1.10.0"
+          }
+        }
+      },
+      "UglyToad.PdfPig.Tokenization/0.1.10.0": {
+        "runtime": {
+          "UglyToad.PdfPig.Tokenization.dll": {
+            "assemblyVersion": "0.1.10.0",
+            "fileVersion": "0.1.10.0"
+          }
+        }
+      },
+      "Microsoft.Bcl.HashCode/6.0.0.0": {
+        "runtime": {
+          "Microsoft.Bcl.HashCode.dll": {
+            "assemblyVersion": "6.0.0.0",
+            "fileVersion": "6.0.24.56208"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "Native/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "NetTopologySuite/2.0.0.0": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "ST4_Plan_ID_Ciz_20261022_190719/1.0.0.0": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "UglyToad.PdfPig/0.1.10.0": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "UglyToad.PdfPig.Core/0.1.10.0": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "UglyToad.PdfPig.Tokens/0.1.10.0": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "UglyToad.PdfPig.Fonts/0.1.10.0": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "UglyToad.PdfPig.Tokenization/0.1.10.0": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Microsoft.Bcl.HashCode/6.0.0.0": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

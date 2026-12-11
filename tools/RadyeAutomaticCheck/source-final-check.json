@@ -1,0 +1,26 @@
+{
+  "N_ULK_02.GPR": {
+    "same_as_original": true,
+    "sha256": "9156b08dcd95066d6b3c909175bfec5894958790f392919f8991d224a88dbf4d"
+  },
+  "N_ULK_02.MATBQF": {
+    "same_as_original": true,
+    "sha256": "93db82fc11edb6d591a674f35a8f380785017635a6f5744c7aa4306a6f75c126"
+  },
+  "N_ULK_02.RAD": {
+    "same_as_original": true,
+    "sha256": "b59b598e69aa01538decb305b86602f891c2b8489942a50e32476cf93bf41595"
+  },
+  "N_ULK_02.SO1": {
+    "same_as_original": true,
+    "sha256": "0d623d97ceac325f0796f20d5ed86e95c93a608656f0b0957d10f0c39c52dbc1"
+  },
+  "N_ULK_02.ST4": {
+    "same_as_original": true,
+    "sha256": "ab731fa31a25bc12cce645db1e685b020b82ac97bbc4eae8b9b60ef1aa4be8a3"
+  },
+  "N_ULK_02_MatTem.dwg": {
+    "same_as_original": true,
+    "sha256": "d70c02f55bf32a48e2c3fafd674739c87f83c5d9d27ace569dacc963063288ba"
+  }
+}

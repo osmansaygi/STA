@@ -1,0 +1,80 @@
+ÖNERİ (0,2 s): Aşık: RH80x60x3 → R50x2 | Kemer / mertek: RH120x80x4 → R60x3 | Alın dikmesi: RH80x60x3 → R50x2 | Taban levhası: 15 → 10 mm
+GEOMETRİ: Biçim Tonoz (beşik kemer), Lx 4.00 m × Ly 12.00 m, alt kot 23.78, tepe 24.98 (H 1.20 m), kemer yüksekliği f 1.13 m
+Profil (7 düğüm): (0,000,0,040*) (0,521,0,642*) (1,215,1,034*) (2,000,1,170*) (2,785,1,034*) (3,479,0,642*) (4,000,0,040*)
+Kemer y (11): 0.000 1.200 2.400 3.600 4.800 6.000 7.200 8.400 9.600 10.800 12.000 | R 2.335 alfa 29.5 dikme 0.00/0.00 | alın dikme 3 kayıt 0 | kısa mertek 0+0
+Yükler: GKap 0.400 tutucu 0.100 aşık 0.040 → 0.540 kN/m² | Sk 1.540 μ1 0.80 μ3 2.00 | qp 1.148 (ze 24.98) cp+ 0.67 cp− -1.38 | cE 0.480
+   cp W1 (basınç, cpi −0,3) rüzgâr üstü: 0.67
+   cp W1 (basınç, cpi −0,3) orta / tepe: -0.88
+   cp W1 (basınç, cpi −0,3) rüzgâr altı: -0.10
+   cp W3 (emme, cpi +0,2) rüzgâr üstü: -0.40
+   cp W3 (emme, cpi +0,2) orta / tepe: -1.38
+   cp W3 (emme, cpi +0,2) rüzgâr altı: -0.60
+   cp W2 (rüzgâr uzun doğrultuda, cpi +0,2) tüm çatı: -1.38
+   tepki G: H 1.35 V 1.68 kN | 1.13 / 1.40 kN/m
+   tepki S: H 2.57 V 2.96 kN | 2.14 / 2.46 kN/m
+   tepki SL: H 4.81 V 4.62 kN | 4.01 / 3.85 kN/m
+   tepki W1L: H -2.02 V -0.75 kN | -1.69 / -0.63 kN/m
+   tepki W2: H -2.40 V -3.79 kN | -2.00 / -3.16 kN/m
+   tepki W3L: H -2.57 V -2.67 kN | -2.14 / -2.23 kN/m
+   tepki E: H -0.81 V -0.29 kN | -0.67 / -0.24 kN/m
+Ankraj düzeni: 2 M10 hef 80 (aralık 100 mm) | gergi 0.00 kN
+[Kaplama camı] Lamine temperli cam 8+8 mm (ESG-VSG, PVB 1,52) oran=0,213 YETERLİ
+    Cam: gerilme σ = β·q·b²/tef,σ² ≤ fd (tef,σ = 11,3 mm): 13,351 / 80 MPa (1,2G + 1,6S) → 0,167
+    Cam: sehim (tef,w = 10,1 mm) ≤ b/100: 1,694 / 7,966 mm (servis) → 0,213
+    Yatay / eğik camda alt (iç) cam lamine olmalı (DIN 18008-2): 0 / 0,5  (—) → 0,000
+    Düşey yüz camı (1200 × 1130 mm) rüzgâr gerilmesi: 8,08 / 80 MPa (0,9G + 1,6W) → 0,101
+    not: Panel 1200 × 797 mm, 4 kenar mesnetli (Roark Tablo 11.4, β = 0.487, α = 0.084). Doğrusal levha teorisi; büyük sehim etkisi ihmal (güvenli yönde). Tasarım dayanımı fd = fk/γM = 120/1,5 = 80.0 MPa.
+    not: Tasarım yükü: aşağı 5.53 kN/m², emme -2.08 kN/m²; servis 3.58 kN/m² (kaplama ağırlığı 0.40 + tutucu 0.10 kN/m²).
+[Kemer] R60x3 oran=1,000 YETERLİ
+    Eğilme + eksenel kuvvet (ÇYTHYE 11.1, B1 büyütmeli) — kemer: 0,595 / 1  (Y4) → 0,595
+    Kesme Vu ≤ φVn: 3,047 / 38,831 kN (Y3) → 0,078
+    Cam oturma genişliği: kemer genişliği ≥ 60 mm (2 × 20 mm cam payı + baskı profili vidası): 60 / 60 mm (—) → 1,000
+    Et kalınlığı ≥ 3 mm (kaynak, bükme): 3 / 3 mm (—) → 1,000
+    Düşey sehim ≤ L/250: 3,45 / 16 mm (S2) → 0,216
+    N=-11,656 M=-1,284 KLx=2,868 KLy=0,797 phiMn=2,951 phiPn=64,66
+    not: Düzlem çerçeve (rijitlik yöntemi), ayaklar mafsallı. Düzlem içi burkulma boyu KLx = 2.87 m (0,6 × gelişim boyu, iki mafsallı kemer), düzlem dışı KLy = 0.80 m (aşık aralığı). Kesit sınıfı: kompakt.
+[Aşık] R50x2 oran=1,000 YETERLİ
+    Çift eksenli eğilme Mn/φMnx + Mt/φMny ≤ 1 (basit kiriş, L = 1,20 m) — 2. düğüm (eğim 20°): 0,688 / 1  (Y4) → 0,688
+    Yüzeye dik sehim ≤ L/200: 2,752 / 6 mm (servis) → 0,459
+    Cam oturma genişliği: aşık genişliği ≥ 50 mm (2 × cam payı + conta): 50 / 50 mm (—) → 1,000
+    L=1,2 Mn=0,714 Mt=0,255 phiMnx=1,409 phiMny=1,409
+    not: Aşık kemerler arasında, üst yüzü kemer üstüyle aynı hizada, iki ucundan çevre köşe kaynağıyla bağlı (hesapta basit mesnetli). Güçlü ekseni kaplamaya dik.
+[Alın yüzü dikmesi] R50x2 oran=1,000 YETERLİ
+    Eğilme + eksenel (rüzgâr, basit kiriş h = 1,13 m): 0,296 / 1  (1,2G + 1,6W) → 0,296
+    Sehim ≤ h/200: 1,206 / 5,65 mm (G + W) → 0,213
+    Kaplama oturma genişliği: dikme genişliği ≥ 50 mm: 50 / 50 mm (—) → 1,000
+    not: Alın (uç) kemeri ile çevre kirişi arasında, aralık 1.00 m; net basınç katsayısı ±1.4 (düşey yüz D / A bölgesi + iç basınç). Üst tepkisi uç kemere düzlem dışı etkir, uç kemer aşıklarla tutulur.
+[Kemer ayağı – taban levhası kaynağı] çevre köşe kaynağı a3 oran=0,114 YETERLİ
+    Kaynak bileşke gerilmesi ≤ φ·0,6·FEXX·a: 64,527 / 567 N/mm (Y4) → 0,114
+    not: Ayak taban levhasına çevresinden köşe kaynağıyla bağlanır; hesapta mafsal kabul edilmiştir (moment kaynağa verilmez).
+[Aşık – kemer kaynağı] çevre köşe kaynağı a3 oran=0,022 YETERLİ
+    Kaynak kesme gerilmesi V/lw ≤ φ·0,6·FEXX·a: 12,64 / 567 N/mm (zarf) → 0,022
+[Kimyasal ankraj (kemer ayağı)] 2 M10 hef 80 (aralık 100 mm), epoksi enjeksiyon harcı oran=0,634 YETERLİ
+    Ankraj çeliği – çekme Nua ≤ φ·Ase·futa (ACI 17.6.1): 2,278 / 36,757 kN (Y10) → 0,062
+    Ankraj çeliği – kesme Vua ≤ φ·0,6·Ase·futa (ACI 17.7.1): 4,661 / 19,113 kN (Y4) → 0,244
+    Ankraj çeliği – çekme + kesme etkileşimi: 0,095 / 1  (Y4) → 0,095
+    Beton koni kopması ΣN ≤ φNcbg (parapet kenarı etkili): 0,228 / 1  (Y10) → 0,228
+    Aderans ΣN ≤ φNag (ACI 17.6.5): 0,262 / 1  (Y10) → 0,262
+    Parapet yüzüne doğru kesme kopması (ACI 17.7.2): 0,634 / 1  (Y4) → 0,634
+    Kaldıraçlı kopma (ACI 17.7.3): 0,249 / 1  (Y4) → 0,249
+    Beton çekme + kesme etkileşimi (ACI 17.8): 0,634 / 1  (Y4) → 0,634
+    Parapet yüzüne uzaklık c ≥ 6d (ACI 17.9.2): 60 / 100 mm (—) → 0,600
+    Gömme derinliği ≤ parapet yüksekliği − 50 mm: 80 / 650 mm (—) → 0,123
+    Ncbg=30,768 Nag=26,759 Vcbg=21,002 Vcp=53,517 T=2,278 V=4,661 c1=100
+    not: Her ayakta 2 ankraj taban levhası ekseninde, ayağın iki yanında; parapet ortası, iki yüze 100 mm. Ayak mafsallı: çekme emmeden, kesme itki ve uzun doğrultu kuvvetlerinden. Deprem kombinasyonlarında beton dayanımları 0,75 ile azaltılmıştır; çatlamış beton.
+[Kemer ayağı taban levhası] PL100×170×10 oran=1,000 YETERLİ
+    Ankraj çekmesiyle levha eğilmesi (kol 20 mm) Mu ≤ φ·Fy·t²/4: 455,626 / 5287,5 N·mm/mm (Y10) → 0,086
+    Levha altı beton basıncı ≤ φ·0,85·fc (φ = 0,65): 0,727 / 16,575 MPa (zarf) → 0,044
+    Ayak izi levhaya sığar (dikme / kemer kesiti kaynak payıyla): 79,368 / 100 mm (—) → 0,794
+    Levha kalınlığı ≥ 10 mm ve ≥ dikme eti: 10 / 10 mm (—) → 1,000
+    Levha parapete sığar (x boyu + 2 × 15 mm ≤ parapet kalınlığı): 130 / 200 mm (—) → 0,650
+    not: Levha altına 10–20 mm rötresiz harç; iki ankraj levha ekseninde, kemerin iki yanında (aralık 100 mm). Gerekli kalınlık 2.9 mm.
+Süre 1 ms
+DWG: ornek/ISIKLIK_tonoz.dwg
+Metraj: çelik 560 kg
+   K: Kemer (bükülmüş) □ 60x60x3 × 11, boy 4780 mm, 272,7 kg
+   A: Aşık (kemerler arası parçalar) □ 50x50x2 × 7, boy 11340 mm, 232,9 kg
+   AD: Alın dikmesi □ 50x50x2 × 6, boy 958 mm, 16,9 kg
+   TL: Ayak taban levhası PL100×170×10 × 22, boy 0 mm, 29,4 kg
+   AL: Alın dikmesi taban levhası PL110×150×10 × 6, boy 0 mm, 7,8 kg
+PDF: ornek/ISIKLIK_tonoz.pdf

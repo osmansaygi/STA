@@ -1,0 +1,10 @@
+exit=127
+Plan=C:\Users\BEYKENT\Documents\CURSOR\Osman_donusum\NETLOAD\GUNCEL_2027\ST4_Plan_ID_Ciz_2027_20261030_152926.dll
+TryHesapla=True hata=
+Hesap genel: X ust ø16/20, X alt ø16/20, Y ust ø16/20, Y alt ø16/20
+GPR genel: X ust ø16/20, X alt ø16/20, Y ust ø16/20, Y alt ø16/20
+AsXAlt: ±0.25 2563/2960; ilave GPR 265 hesap 312 yalniz GPR 10 yalniz hesap 57
+AsXUst: ±0.25 2772/2960; ilave GPR 86 hesap 92 yalniz GPR 6 yalniz hesap 12
+AsYAlt: ±0.25 2529/2960; ilave GPR 316 hesap 357 yalniz GPR 7 yalniz hesap 48
+AsYUst: ±0.25 2752/2960; ilave GPR 530 hesap 541 yalniz GPR 6 yalniz hesap 17
+CizTakim GPR=True kapsam 0..10500 x 50..33482

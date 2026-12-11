@@ -248,6 +248,8 @@ namespace ST4PlanIdCiz
             bool ciz = true)
         {
             bool yatay = face.Ad.EndsWith("X", StringComparison.Ordinal);
+            KontrolNoktaEkle(isaretler, copy, nodes, face, yatay);
+            _guvenlikAdimlar = adimlar;
             var gorunen = new List<DonatiAdim>();
             for (int k = 0; k < adimlar.Count; k++)
             {
@@ -453,6 +455,17 @@ namespace ST4PlanIdCiz
             double m = YaziCarpani, s = 56.0 * m;
             double x = copy.Envelope != null ? copy.Envelope.MinX + 80.0 * m : copy.OffsetX + 80.0 * m;
             double y = copy.Envelope != null ? copy.Envelope.MinY + 80.0 * m : copy.OffsetY + 80.0 * m;
+            if (copy.LejantVar)
+            {
+                // Temiz yer: aks balonlarının altında, sol balon hizasında (plan altı başlık/yazılar ortada kalır).
+                // Satırlar aşağıdan yukarı dizildiği için alt satırın Y'si, bloğun üstü balon altında kalacak şekilde bulunur.
+                double blokH = (Math.Max(1, adimlar.Count) + (yetmezYazi == null ? 0 : 1)) * s + 22.0 * m;
+                x = copy.LejantX;
+                y = copy.LejantY - 40.0 * m - blokH;
+                // Radye: ortadaki plan altı özet yazılarına (AltYaziX − 150) yatayda yaklaşırsa onların altına iner.
+                if (copy.AltYaziX != 0 && x + 320.0 * m > copy.AltYaziX - 150.0 * m)
+                    y -= 160.0 * m;
+            }
             var baslik = new DBText
             {
                 TextString = "ILAVE",
@@ -723,11 +736,15 @@ namespace ST4PlanIdCiz
             MetrajBaslat();
             try
             {
+                _kontrolKutular = new List<KutuKayit>();
                 CizYonKutulariIc(db, isaretler, dy);
                 MetrajRapor(ed, komut ?? "ZARF");
+                GuvenlikKontrol(isaretler, _kontrolKutular, ed, komut ?? "ZARF");
+                _sonKutular = _kontrolKutular;
             }
             finally
             {
+                _kontrolKutular = null;
                 _metraj = null;
             }
         }
@@ -771,6 +788,7 @@ namespace ST4PlanIdCiz
                 birlesik.Add(false);
             }
             _hizaLog = new System.Text.StringBuilder();
+            _tumKutular = new List<KutuKayit>();
             try
             {
                 using (var tr = db.TransactionManager.StartTransaction())
@@ -788,6 +806,14 @@ namespace ST4PlanIdCiz
                             i, gruplar[i].Count, gruplar[i][0].Yatay, birlesik[i], ge.MinX, ge.MaxX, ge.MinY, ge.MaxY);
                         GrupCiz(tr, btr, gf, gruplar[i], birlesik[i], dy);
                     }
+                    // Güvenlik: her düğümün ilave ihtiyacı kutuyla karşılanır (yükselt/uzat), sonra yazılır.
+                    List<KutuKayit> tum = _tumKutular;
+                    _tumKutular = null;
+                    GuvenlikDuzelt(isaretler, tum);
+                    // Mantar: ikinci tur, sonradan açılan kutuların içinde kalan büyük ihtiyaçlı düğümleri de yükseltir.
+                    if (GuvenlikYeniKutuAcik) GuvenlikDuzelt(isaretler, tum);
+                    foreach (KutuKayit k in tum)
+                        KutuYaz(tr, btr, k, dy);
                     tr.Commit();
                 }
             }
@@ -801,6 +827,7 @@ namespace ST4PlanIdCiz
                 {
                 }
                 _hizaLog = null;
+                _tumKutular = null;
             }
         }
 
@@ -831,12 +858,40 @@ namespace ST4PlanIdCiz
                     CizBirlestirBol(tr, btr, gf, grup, dy);
                 else
                     CizSeritler(tr, btr, gf, grup, dy);
+                // Mantar kipi: eğik / çentikli plak kenarında kırpılan kutular sadeleştirmeye girmezse kenar boyunca merdiven
+                // biçimli dar kutular kalır. Kırpım sona bırakılır: kutular kırpılmamış dikdörtgenleriyle birleştirilir, sonra kırpılır.
+                Geometry sonKirpSinir = null;
+                if (SonKirpim && _kutuSinir != null)
+                {
+                    sonKirpSinir = _kutuSinir;
+                    foreach (KutuKayit k in _kutuBekle)
+                    {
+                        if (k.Halkalar == null || k.OrjX1 - k.OrjX0 < 5.0) continue;
+                        k.X0 = k.OrjX0; k.Y0 = k.OrjY0; k.X1 = k.OrjX1; k.Y1 = k.OrjY1;
+                        k.Halkalar = null; k.YaziNokta = null;
+                    }
+                    _kutuSinir = null;
+                }
                 // Akıllı zarf: grupta tek çap/aralık, ortak boy, bitişik aynı kutular tek kutu.
                 if (!_sadeKapali) AkilliSadelestir(_kutuBekle, grup);
                 // Grubun kutuları birlikte netleştirilip çizilir: ortak kenar, aralık katı, küçük kaçıklık yok.
                 Netlestir(_kutuBekle);
+                if (sonKirpSinir != null)
+                {
+                    _kutuSinir = sonKirpSinir;
+                    foreach (KutuKayit k in _kutuBekle.ToList())
+                    {
+                        double x0 = k.X0, y0 = k.Y0, x1 = k.X1, y1 = k.Y1;
+                        if (!KutuSinirdaKirp(ref x0, ref y0, ref x1, ref y1, out List<Coordinate[]> halkalar, out Coordinate yaziNokta)) { _kutuBekle.Remove(k); continue; }
+                        k.X0 = x0; k.Y0 = y0; k.X1 = x1; k.Y1 = y1; k.Halkalar = halkalar; k.YaziNokta = yaziNokta;
+                    }
+                }
                 foreach (KutuKayit k in _kutuBekle)
-                    KutuYaz(tr, btr, k, dy);
+                {
+                    // Güvenlik düzeltmesi için tüm grupların kutuları toplanır, sonra birlikte yazılır.
+                    if (_kutuTopla == null && _tumKutular != null) _tumKutular.Add(k);
+                    else KutuYaz(tr, btr, k, dy);
+                }
             }
             finally
             {
@@ -2021,6 +2076,8 @@ namespace ST4PlanIdCiz
             /// <summary>Aralık yönünde paspay/temel kırpımıyla içeri çekilen kenarlar.</summary>
             public bool Kesik0, Kesik1;
             public double IstenenB0, IstenenB1;
+            /// <summary>Sınırla kırpılmadan önceki dikdörtgen (mantar kipinde kırpım sadeleştirmeden sonra yapılır).</summary>
+            public double OrjX0, OrjY0, OrjX1, OrjY1;
 
             public double A0 { get => Yatay ? Y0 : X0; set { if (Yatay) Y0 = value; else X0 = value; } }
             public double A1 { get => Yatay ? Y1 : X1; set { if (Yatay) Y1 = value; else X1 = value; } }
@@ -2030,6 +2087,9 @@ namespace ST4PlanIdCiz
 
         /// <summary>GrupCiz süresince KutuCiz kutuları buraya toplar; grup sonunda netleştirilip çizilir.</summary>
         private static List<KutuKayit> _kutuBekle;
+
+        /// <summary>Mantar kipi: sınır kırpımı akıllı zarf sadeleştirmesinden sonra yapılır.</summary>
+        internal static bool SonKirpim;
 
         private static void KutuCiz(
             Transaction tr,
@@ -2059,13 +2119,14 @@ namespace ST4PlanIdCiz
             }
             PaspayCek(paspay, ref x0, ref y0, ref x1, ref y1);
             if (x1 - x0 < 5.0 || y1 - y0 < 5.0) return;
+            double ox0 = x0, oy0 = y0, ox1 = x1, oy1 = y1;
             // Son kapı: kutu temel poligonunun paspay içinden taşamaz. Taşan kutu kırpılır;
             // kırpılan dikdörtgen kalırsa dikdörtgen, çentikli temelde kırpılmış poligon çizilir.
             if (!KutuSinirdaKirp(ref x0, ref y0, ref x1, ref y1, out List<Coordinate[]> halkalar, out Coordinate yaziNokta)) return;
             var kayit = new KutuKayit
             {
                 X0 = x0, Y0 = y0, X1 = x1, Y1 = y1, Yatay = yataySerit, Yazi = _kutuYazi,
-                Halkalar = halkalar, YaziNokta = yaziNokta, IstenenB0 = b0, IstenenB1 = b1
+                Halkalar = halkalar, YaziNokta = yaziNokta, IstenenB0 = b0, IstenenB1 = b1, OrjX0 = ox0, OrjY0 = oy0, OrjX1 = ox1, OrjY1 = oy1
             };
             kayit.Kesik0 = kayit.A0 > a0 + 0.5;
             kayit.Kesik1 = kayit.A1 < a1 - 0.5;
@@ -2088,6 +2149,7 @@ namespace ST4PlanIdCiz
             }
             MetrajEkle(k);
             if (_kuruCalisma) return;
+            _kontrolKutular?.Add(k);
             HizaLog("    KUTU x {0}..{1} y {2}..{3} (istenen b {4}..{5}){6}", k.X0, k.X1, k.Y0, k.Y1, k.IstenenB0, k.IstenenB1, k.Halkalar != null ? " kirpik" : "");
             string katman = KutuKatman(k.Yatay);
             var orta = new Point3d((k.X0 + k.X1) * 0.5, (k.Y0 + k.Y1) * 0.5 + dy, 0);

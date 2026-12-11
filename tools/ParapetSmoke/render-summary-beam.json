@@ -1,0 +1,223 @@
+{
+  "counts": {
+    "LINE": 21,
+    "LWPOLYLINE": 11,
+    "DIMENSION": 6,
+    "TEXT": 16,
+    "CIRCLE": 8
+  },
+  "layers": {
+    "DOSEME (BEYKENT)": 4,
+    "PARAPET (BEYKENT)": 6,
+    "KIRIS (BEYKENT)": 4,
+    "OLCU (BEYKENT)": 6,
+    "KESIT SINIRI (BEYKENT)": 2,
+    "KOT CIZGI (BEYKENT)": 9,
+    "KOT YAZI (BEYKENT)": 3,
+    "DONATI (BEYKENT)": 6,
+    "DONATI IZI (BEYKENT)": 8,
+    "ETIKET CIZGISI (BEYKENT)": 1,
+    "DONATI YAZISI (BEYKENT)": 11,
+    "YAZI (BEYKENT)": 2
+  },
+  "texts": [
+    {
+      "type": "DIMENSION",
+      "layer": "OLCU (BEYKENT)",
+      "text": "",
+      "name": "*D1",
+      "x": 50.0,
+      "y": -150.0,
+      "measurement": 30.0
+    },
+    {
+      "type": "DIMENSION",
+      "layer": "OLCU (BEYKENT)",
+      "text": "",
+      "name": "*D2",
+      "x": 270.0000000000001,
+      "y": -120.0,
+      "measurement": 60.00000000000001
+    },
+    {
+      "type": "TEXT",
+      "layer": "KOT YAZI (BEYKENT)",
+      "text": "+3.00",
+      "name": "",
+      "x": -251.0,
+      "y": 22.0,
+      "measurement": 0.0
+    },
+    {
+      "type": "TEXT",
+      "layer": "KOT YAZI (BEYKENT)",
+      "text": "+3.50",
+      "name": "",
+      "x": -251.0,
+      "y": 122.0,
+      "measurement": 0.0
+    },
+    {
+      "type": "TEXT",
+      "layer": "KOT YAZI (BEYKENT)",
+      "text": "+2.10",
+      "name": "",
+      "x": -251.0,
+      "y": -158.0,
+      "measurement": 0.0
+    },
+    {
+      "type": "DIMENSION",
+      "layer": "OLCU (BEYKENT)",
+      "text": "",
+      "name": "*D3",
+      "x": 40.0,
+      "y": 124.0,
+      "measurement": 20.0
+    },
+    {
+      "type": "DIMENSION",
+      "layer": "OLCU (BEYKENT)",
+      "text": "",
+      "name": "*D4",
+      "x": 80.0,
+      "y": 100.0,
+      "measurement": 50.00000000000001
+    },
+    {
+      "type": "DIMENSION",
+      "layer": "OLCU (BEYKENT)",
+      "text": "",
+      "name": "*D5",
+      "x": -295.0000000000001,
+      "y": -30.00000000000002,
+      "measurement": 15.0
+    },
+    {
+      "type": "DIMENSION",
+      "layer": "OLCU (BEYKENT)",
+      "text": "",
+      "name": "*D6",
+      "x": 110.0000000000001,
+      "y": -180.0,
+      "measurement": 75.0
+    },
+    {
+      "type": "TEXT",
+      "layer": "DONATI YAZISI (BEYKENT)",
+      "text": "2x4%%c10/15 YATAY",
+      "name": "",
+      "x": 140.0,
+      "y": 9.0,
+      "measurement": 0.0
+    },
+    {
+      "type": "TEXT",
+      "layer": "DONATI YAZISI (BEYKENT)",
+      "text": "%%c12/15 U L=285",
+      "name": "",
+      "x": 310.0,
+      "y": -199.0,
+      "measurement": 0.0
+    },
+    {
+      "type": "TEXT",
+      "layer": "DONATI YAZISI (BEYKENT)",
+      "text": "135",
+      "name": "",
+      "x": 280.0,
+      "y": -40.0,
+      "measurement": 0.0
+    },
+    {
+      "type": "TEXT",
+      "layer": "DONATI YAZISI (BEYKENT)",
+      "text": "%%c12/15 L=200 DÝKEY 1",
+      "name": "",
+      "x": 676.0,
+      "y": -35.0,
+      "measurement": 0.0
+    },
+    {
+      "type": "TEXT",
+      "layer": "DONATI YAZISI (BEYKENT)",
+      "text": "125",
+      "name": "",
+      "x": 535.0,
+      "y": -45.0,
+      "measurement": 0.0
+    },
+    {
+      "type": "TEXT",
+      "layer": "DONATI YAZISI (BEYKENT)",
+      "text": "60",
+      "name": "",
+      "x": 670.0,
+      "y": 35.0,
+      "measurement": 0.0
+    },
+    {
+      "type": "TEXT",
+      "layer": "DONATI YAZISI (BEYKENT)",
+      "text": "15",
+      "name": "",
+      "x": 660.0,
+      "y": 101.0,
+      "measurement": 0.0
+    },
+    {
+      "type": "TEXT",
+      "layer": "DONATI YAZISI (BEYKENT)",
+      "text": "%%c12/15 L=150 DÝKEY 2",
+      "name": "",
+      "x": 746.0,
+      "y": 5.0,
+      "measurement": 0.0
+    },
+    {
+      "type": "TEXT",
+      "layer": "DONATI YAZISI (BEYKENT)",
+      "text": "75",
+      "name": "",
+      "x": 655.0,
+      "y": -5.0,
+      "measurement": 0.0
+    },
+    {
+      "type": "TEXT",
+      "layer": "DONATI YAZISI (BEYKENT)",
+      "text": "60",
+      "name": "",
+      "x": 740.0,
+      "y": 75.0,
+      "measurement": 0.0
+    },
+    {
+      "type": "TEXT",
+      "layer": "DONATI YAZISI (BEYKENT)",
+      "text": "15",
+      "name": "",
+      "x": 700.0,
+      "y": 141.0,
+      "measurement": 0.0
+    },
+    {
+      "type": "TEXT",
+      "layer": "YAZI (BEYKENT)",
+      "text": "%%U(20/50) PARAPET DETAYI",
+      "name": "",
+      "x": 0.0,
+      "y": 190.0,
+      "measurement": 0.0
+    },
+    {
+      "type": "TEXT",
+      "layer": "YAZI (BEYKENT)",
+      "text": "ÖLÇEK: 1/25",
+      "name": "",
+      "x": 580.0,
+      "y": -290.0,
+      "measurement": 0.0
+    }
+  ]
+}

@@ -358,7 +358,9 @@ namespace ST4Yardimci
                 // gerçek boy (eğik aks): uç kesişimleri arası; eğimsizde aks farkı
                 float L = Math.Abs((float)kn.Pe - (float)k0.Ps) * (float)Egiklik(k0, kn);
                 var (ta, tb) = UcTasma(g, grp);
-                float Ln = L - ta - tb;
+                // Tek destek (kolon/perde ya da dik kiriş bandı) kirişi baştan sona örterse iki uç taşması da tüm boy olur: kiriş yok sayılır (net boy 0).
+                // İki ayrı desteğin taşmaları üst üste binerse STA4 keşfi gibi fark aynen kalır.
+                float Ln = ta >= L - E || tb >= L - E ? 0f : L - ta - tb;
                 double s1 = Math.Min(k0.Ps, kn.Pe), s2 = Math.Max(k0.Ps, kn.Pe);
                 int d1 = k0.H - (k0.Mantar ? YanKalinlik(g, k0, -1) : YanDoseme(g, k0, -1, s1, s2));
                 int d2 = k0.H - (k0.Mantar ? YanKalinlik(g, k0, +1) : YanDoseme(g, k0, +1, s1, s2));

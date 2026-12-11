@@ -82,6 +82,13 @@ namespace ST4Yardimci
             new BaTool("Mantar İlave Donatı", "MANTARILAVE", "ST4Yardimci.Icons.ba_mantarilave.png"),
             // Statik proje kapağı (A4); simge kaynağı tools/Kapak20261124/Arac ikon.
             new BaTool("Proje Kapağı", "KAPAK", "ST4Yardimci.Icons.ba_kapak.png"),
+            // Kalıp planında çizilen hattan kesit; simge kaynağı tools/KalipKesit20261203/Ikon.
+            new BaTool("Kalıp Kesiti", "KALIPKESIT", "ST4Yardimci.Icons.ba_kalipkesit.png"),
+            new BaTool("Kalıp İskele Metrajı", "KALIPISKELEMETRAJ", "ST4Yardimci.Icons.ba_kalipiskelemetraj.png"),
+            // Kat kat demir + beton/kalıp + iş iskelesi özeti, Excel; simge kaynağı tools/GenelMetraj20261206/Ikon.
+            new BaTool("Genel Metraj", "GENELMETRAJ", "ST4Yardimci.Icons.ba_genelmetraj.png"),
+            // KALIPDUZELT komutu Plan ID'de (Kalıp Deneme 2 planını elle düzeltme); simge kaynağı tools/KalipDuzelt20261207/Ikon.
+            new BaTool("Kalıp Düzelt", "KALIPDUZELT", "ST4Yardimci.Icons.ba_kalipduzelt.png"),
         };
 
         public static Image Load(string cmd, string resourceName)

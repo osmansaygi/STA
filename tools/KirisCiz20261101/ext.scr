@@ -1,0 +1,5 @@
+_.ZOOM
+_E
+(progn (setq a (getvar "EXTMIN") b (getvar "EXTMAX")) (setq f (open "C:/Users/BEYKENT/Documents/CURSOR/Osman_donusum/tools/KirisCiz20261101/out/ext.txt" "w")) (write-line (strcat (rtos (car a) 2 0) "," (rtos (cadr a) 2 0) " " (rtos (car b) 2 0) "," (rtos (cadr b) 2 0)) f) (close f) (princ))
+_.QUIT
+_Y

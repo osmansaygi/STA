@@ -20,5 +20,11 @@ namespace ST4AksCizCSharp
         public double GuseLaCm { get; set; }
         /// <summary>2. nokta (EndAxis) ucundaki guse boyu Lb (cm), mesnet yüzünden. Beams Data 11. sütun (p[10]).</summary>
         public double GuseLbCm { get; set; }
+        /// <summary>Yatayda yaylı kiriş/perde: yay oku (cm, işaretli). Beams Data 16. sütun (p[15], mm). 0 = düz.</summary>
+        public double ArcSagittaCm { get; set; }
+        /// <summary>Yayın tepe yönü (plan, birim vektör); PlanIdDrawingManager kurulurken hesaplanır.</summary>
+        public double ArcApexDirX { get; set; }
+        public double ArcApexDirY { get; set; }
+        public bool IsArc => System.Math.Abs(ArcSagittaCm) > 1.0 && (ArcApexDirX != 0.0 || ArcApexDirY != 0.0);
     }
 }

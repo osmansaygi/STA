@@ -22,6 +22,17 @@
     <PackageReference Include="PdfPig" Version="0.1.11" />
   </ItemGroup>
 
+  <!-- Proje Kopyala: DWG'ler AutoCAD 2027 Core Console + RaporBirlestirAcad.dll ile işlenir; DLL exe'nin yanına kopyalanır. -->
+  <ItemGroup Condition="Exists('C:\Program Files\Autodesk\AutoCAD 2027\acdbmgd.dll')">
+    <ProjectReference Include="..\RaporBirlestirAcad\RaporBirlestirAcad.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+  <Target Name="AcadYardimcisiniKopyala" AfterTargets="CopyFilesToOutputDirectory" Condition="Exists('C:\Program Files\Autodesk\AutoCAD 2027\acdbmgd.dll')">
+    <MSBuild Projects="..\RaporBirlestirAcad\RaporBirlestirAcad.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="AcadYardimciDll" />
+    </MSBuild>
+    <Copy SourceFiles="@(AcadYardimciDll)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+
   <!-- Masaüstü kısayolu bin\Uygulama\RaporBirlestir.exe dosyasını açar: her Release derlemesi oraya da kopyalanır. -->
   <Target Name="UygulamaKlasorunuGuncelle" AfterTargets="Build"
           Condition="'$(Configuration)' == 'Release' And '$([System.IO.Path]::GetFullPath($(OutDir)))' != '$([System.IO.Path]::GetFullPath($(MSBuildProjectDirectory)\bin\Uygulama\))'">

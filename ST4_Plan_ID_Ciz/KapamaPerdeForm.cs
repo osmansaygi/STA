@@ -61,10 +61,26 @@ namespace ST4PlanIdCiz
             }
         }
 
-        private KapamaPerdeForm()
+        /// <summary>
+        /// KOLONST4 «Kapama perde ayarları»: hatıl ve benzer perdeler kaydedilir, çizim yapılmaz.
+        /// Pafta ölçeği aplikasyon planından gelir.
+        /// </summary>
+        internal static bool ShowAplikasyonAyar(IWin32Window owner)
         {
             KapamaPerdeSettings.EnsureLoaded();
-            Text = "Kapama Perde";
+            using (var f = new KapamaPerdeForm(true))
+            {
+                f.StartPosition = FormStartPosition.CenterParent;
+                return f.ShowDialog(owner) == DialogResult.OK;
+            }
+        }
+
+        private KapamaPerdeForm() : this(false) { }
+
+        private KapamaPerdeForm(bool aplikasyonAyari)
+        {
+            KapamaPerdeSettings.EnsureLoaded();
+            Text = aplikasyonAyari ? "Kapama Perde — Aplikasyon Ayarları" : "Kapama Perde";
             FormBorderStyle = FormBorderStyle.FixedToolWindow;
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = false;
@@ -91,7 +107,7 @@ namespace ST4PlanIdCiz
             Controls.Add(_chkBenzer);
             y += 30;
 
-            var btnCiz = MkButton("Çiz", 12, y, 100, true);
+            var btnCiz = MkButton(aplikasyonAyari ? "Kaydet" : "Çiz", 12, y, 100, true);
             btnCiz.Click += (s, e) =>
             {
                 PushSettings();
@@ -127,7 +143,10 @@ namespace ST4PlanIdCiz
             ui.Tip(_hatil, "Temel hatılı olsun / olmasın");
             ui.Section("Benzer perdeler").Options(_chkBenzer);
             ui.Tip(_chkBenzer, "Birebir aynı perde hatları tek antette çizilir; donatı yazılarına adet çarpanı (2x…) eklenir.");
-            ui.Section("Pafta ölçeği · detay 1/25").Control(_pafta);
+            if (aplikasyonAyari)
+                ui.Section(null).Hint("Detay 1/25; pafta ölçeği aplikasyon\nplanından alınır (ilk paftanın sağına).");
+            else
+                ui.Section("Pafta ölçeği · detay 1/25").Control(_pafta);
             ui.Footer(btnCiz, btnIptal);
             ui.Finish();
         }

@@ -54,6 +54,85 @@ namespace ST4PlanIdCiz
         /// </summary>
         public static bool TumKolonSiklastir { get; set; }
 
+        /// <summary>
+        /// Kat kat çizimde yalnız etriye düzeni (kiriş bölgesi / net yükseklik / GPR etriye aralığı) yüzünden
+        /// ayrılan kolonlar tek tipte toplanır; tip en sık etriyeli kolonla çizilir. Boyuna donatı düzeni aynı olmalı.
+        /// </summary>
+        public static bool EtriyeFarkiTiple { get; set; }
+
+        /// <summary>Dikdörtgen kolon kesitinde düşey donatı aralıkları dört yüzde birbirine yakın dağıtılır.</summary>
+        public static bool AralikDengele { get; set; }
+
+        /// <summary>true = düşey donatı net aralık sınırı <see cref="NetAralikCm"/>; false = eski sabit 4 cm.</summary>
+        public static bool NetAralikAktif { get; set; }
+        public static double NetAralikCm { get; set; } = 4.0;
+
+        /// <summary>true = perde / poligon perde gövde düşey donatı aralığı <see cref="GovdeMaxAralikCm"/> değerini geçmez.</summary>
+        public static bool GovdeMaxAralikAktif { get; set; }
+        public static double GovdeMaxAralikCm { get; set; } = 20.0;
+
+        /// <summary>Kolon / perde başlığı kesitinde çirozsuz düşey donatılara kesikli çiroz izi (adede girmez).</summary>
+        public static bool CirozIzGoster { get; set; }
+
+        /// <summary>Perde / poligon perde alnında düşey donatı yoksa 1 adet başlık donatısı eklenir.</summary>
+        public static bool PerdeAlinDonati { get; set; }
+
+        /// <summary>50 cm ve üstü kare kolonda 2. ve 3. (iç) etriyeler çizilir (kapalı: yalnız ≥60 cm).</summary>
+        public static bool KareIcEtriye { get; set; }
+
+        /// <summary>İlk katta perdeye bağlı kolonların filizi perde düzeninde (temelden kolon altı + bindirme); üst katlar normal.</summary>
+        public static bool PerdeBagliKolonFiliz { get; set; }
+
+        /// <summary>true = perde gövde yatay donatı aralığı <see cref="GovdeYatayMaxCm"/> değerini geçmez.</summary>
+        public static bool GovdeYatayMaxAktif { get; set; }
+        public static double GovdeYatayMaxCm { get; set; } = 20.0;
+
+        /// <summary>true = perde başlığı düşey donatı aralığı <see cref="BaslikMaxAralikCm"/> değerini geçmez.</summary>
+        public static bool BaslikMaxAralikAktif { get; set; }
+        public static double BaslikMaxAralikCm { get; set; } = 15.0;
+
+        /// <summary>Perde başlığı düşey en büyük aralık (cm): seçenek kapalıysa <paramref name="varsayilan"/>; açıksa onu aşmayan değer.</summary>
+        public static double EtkinBaslikMaxAralikCm(double varsayilan)
+        {
+            EnsureLoaded();
+            if (!BaslikMaxAralikAktif) return varsayilan;
+            return Math.Min(varsayilan, Math.Max(5.0, Math.Min(25.0, BaslikMaxAralikCm)));
+        }
+
+        /// <summary>Kesitte aranan en küçük net aralık (cm): seçenek kapalıysa 4.</summary>
+        public static double EtkinNetAralikCm
+        {
+            get
+            {
+                EnsureLoaded();
+                if (!NetAralikAktif) return 4.0;
+                return Math.Max(2.0, Math.Min(15.0, NetAralikCm));
+            }
+        }
+
+        /// <summary>Gövde düşey en büyük aralık (cm): seçenek kapalıysa <paramref name="varsayilan"/>; açıksa onu aşmayan değer.</summary>
+        public static double EtkinGovdeMaxAralikCm(double varsayilan)
+        {
+            EnsureLoaded();
+            if (!GovdeMaxAralikAktif) return varsayilan;
+            return Math.Min(varsayilan, Math.Max(5.0, Math.Min(25.0, GovdeMaxAralikCm)));
+        }
+
+        public static bool EtkinAralikDengele { get { EnsureLoaded(); return AralikDengele; } }
+        public static bool EtkinCirozIz { get { EnsureLoaded(); return CirozIzGoster; } }
+        public static bool EtkinPerdeAlinDonati { get { EnsureLoaded(); return PerdeAlinDonati; } }
+        public static bool EtkinKareIcEtriye { get { EnsureLoaded(); return KareIcEtriye; } }
+        public static bool EtkinPerdeBagliKolonFiliz { get { EnsureLoaded(); return PerdeBagliKolonFiliz; } }
+        public static bool EtkinEtriyeFarkiTiple { get { EnsureLoaded(); return EtriyeFarkiTiple; } }
+
+        /// <summary>Gövde yatay en büyük aralık (cm): seçenek kapalıysa <paramref name="varsayilan"/>; açıksa onu aşmayan değer.</summary>
+        public static double EtkinGovdeYatayMaxCm(double varsayilan)
+        {
+            EnsureLoaded();
+            if (!GovdeYatayMaxAktif) return varsayilan;
+            return Math.Min(varsayilan, Math.Max(5.0, Math.Min(30.0, GovdeYatayMaxCm)));
+        }
+
         public static bool KatKatCiz => KatModu == 1 || KatModu == 2;
         public static bool BenzerKatBirlestir => KatModu == 2;
 
@@ -73,6 +152,20 @@ namespace ST4PlanIdCiz
             BaslikGecisKatSayisi = saved.Int("BaslikGecisKatSayisi", BaslikGecisKatSayisi, 1, 10);
             KirisBolgesiSiklastir = saved.Bool("KirisBolgesiSiklastir", KirisBolgesiSiklastir);
             TumKolonSiklastir = saved.Bool("TumKolonSiklastir", TumKolonSiklastir);
+            AralikDengele = saved.Bool("AralikDengele", AralikDengele);
+            NetAralikAktif = saved.Bool("NetAralikAktif", NetAralikAktif);
+            NetAralikCm = saved.Int("NetAralikCm10", (int)Math.Round(NetAralikCm * 10.0), 20, 150) / 10.0;
+            GovdeMaxAralikAktif = saved.Bool("GovdeMaxAralikAktif", GovdeMaxAralikAktif);
+            GovdeMaxAralikCm = saved.Int("GovdeMaxAralikCm10", (int)Math.Round(GovdeMaxAralikCm * 10.0), 50, 250) / 10.0;
+            CirozIzGoster = saved.Bool("CirozIzGoster", CirozIzGoster);
+            PerdeAlinDonati = saved.Bool("PerdeAlinDonati", PerdeAlinDonati);
+            KareIcEtriye = saved.Bool("KareIcEtriye", KareIcEtriye);
+            PerdeBagliKolonFiliz = saved.Bool("PerdeBagliKolonFiliz", PerdeBagliKolonFiliz);
+            GovdeYatayMaxAktif = saved.Bool("GovdeYatayMaxAktif", GovdeYatayMaxAktif);
+            GovdeYatayMaxCm = saved.Int("GovdeYatayMaxCm10", (int)Math.Round(GovdeYatayMaxCm * 10.0), 50, 300) / 10.0;
+            BaslikMaxAralikAktif = saved.Bool("BaslikMaxAralikAktif", BaslikMaxAralikAktif);
+            EtriyeFarkiTiple = saved.Bool("EtriyeFarkiTiple", EtriyeFarkiTiple);
+            BaslikMaxAralikCm = saved.Int("BaslikMaxAralikCm10", (int)Math.Round(BaslikMaxAralikCm * 10.0), 50, 250) / 10.0;
         }
 
         public static void Save()
@@ -83,7 +176,21 @@ namespace ST4PlanIdCiz
                 .Set("BaslikGecisAktif", BaslikGecisAktif)
                 .Set("BaslikGecisKatSayisi", BaslikGecisKatSayisi)
                 .Set("KirisBolgesiSiklastir", KirisBolgesiSiklastir)
-                .Set("TumKolonSiklastir", TumKolonSiklastir).Save();
+                .Set("TumKolonSiklastir", TumKolonSiklastir)
+                .Set("AralikDengele", AralikDengele)
+                .Set("NetAralikAktif", NetAralikAktif)
+                .Set("NetAralikCm10", (int)Math.Round(NetAralikCm * 10.0))
+                .Set("GovdeMaxAralikAktif", GovdeMaxAralikAktif)
+                .Set("GovdeMaxAralikCm10", (int)Math.Round(GovdeMaxAralikCm * 10.0))
+                .Set("CirozIzGoster", CirozIzGoster)
+                .Set("PerdeAlinDonati", PerdeAlinDonati)
+                .Set("KareIcEtriye", KareIcEtriye)
+                .Set("PerdeBagliKolonFiliz", PerdeBagliKolonFiliz)
+                .Set("GovdeYatayMaxAktif", GovdeYatayMaxAktif)
+                .Set("GovdeYatayMaxCm10", (int)Math.Round(GovdeYatayMaxCm * 10.0))
+                .Set("BaslikMaxAralikAktif", BaslikMaxAralikAktif)
+                .Set("EtriyeFarkiTiple", EtriyeFarkiTiple)
+                .Set("BaslikMaxAralikCm10", (int)Math.Round(BaslikMaxAralikCm * 10.0)).Save();
         }
 
         /// <summary>Kolon kiriş bölgesi etriye aralığı: 0 normal, 1 kiriş bölgesi, 2 tüm kolon sıklaştırma.</summary>
@@ -143,7 +250,40 @@ namespace ST4PlanIdCiz
         private readonly CheckBox _chkBaslikGecis;
         private readonly OlcuKutusu _baslikGecisKat;
         private readonly SegmentSecim _kirisBolgesi;
+        private readonly CheckBox _chkDengele;
+        private readonly CheckBox _chkNetAralik;
+        private readonly OlcuKutusu _netAralik;
+        private readonly CheckBox _chkCirozIz;
+        private readonly CheckBox _chkGovdeMax;
+        private readonly OlcuKutusu _govdeMax;
+        private readonly CheckBox _chkAlin;
+        private readonly CheckBox _chkKareIc;
+        private readonly CheckBox _chkFiliz;
+        private readonly CheckBox _chkGovdeYatay;
+        private readonly OlcuKutusu _govdeYatay;
+        private readonly CheckBox _chkBaslikMax;
+        private readonly OlcuKutusu _baslikMax;
+        private readonly CheckBox _chkEtriyeTip;
         private readonly GirdiDenetci _denetci = new GirdiDenetci();
+        /// <summary>true: KOLONST4 formundan açılan ayar modu (çizim yok; kat/pafta aplikasyondan).</summary>
+        private readonly bool _aplikasyonAyari;
+        private bool _aplikasyonOlcek25;
+
+        /// <summary>
+        /// KOLONST4 «Kolon düşey ayarları»: aynı seçenekler kaydedilir, çizim yapılmaz.
+        /// Kat grupları ve pafta ölçeği aplikasyon planından gelir; ölçek aplikasyona özeldir.
+        /// </summary>
+        internal static bool ShowAplikasyonAyar(IWin32Window owner, ref bool olcek25)
+        {
+            KolonDuseySettings.EnsureLoaded();
+            using (var f = new KolonDuseyForm(true, olcek25))
+            {
+                f.StartPosition = FormStartPosition.CenterParent;
+                if (f.ShowDialog(owner) != DialogResult.OK) return false;
+                olcek25 = f._aplikasyonOlcek25;
+                return true;
+            }
+        }
 
         /// <summary>Modal form. true = Çiz (ayarlar kaydedildi).</summary>
         public static bool ShowModalAndAccept()
@@ -194,10 +334,14 @@ namespace ST4PlanIdCiz
             }
         }
 
-        private KolonDuseyForm()
+        private KolonDuseyForm() : this(false, false) { }
+
+        private KolonDuseyForm(bool aplikasyonAyari, bool aplikasyonOlcek25)
         {
             KolonDuseySettings.EnsureLoaded();
-            Text = "Kolon Düşey";
+            _aplikasyonAyari = aplikasyonAyari;
+            _aplikasyonOlcek25 = aplikasyonOlcek25;
+            Text = aplikasyonAyari ? "Kolon Düşey — Aplikasyon Ayarları" : "Kolon Düşey";
             FormBorderStyle = FormBorderStyle.FixedToolWindow;
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = false;
@@ -210,7 +354,8 @@ namespace ST4PlanIdCiz
             DialogResult = DialogResult.Cancel;
 
             // Ortak kural 3/4: detay ölçeği (Olcek25) ve pafta ölçeği (Pafta100) ayrı sorulardır; ikisi de segment.
-            _olcek = new SegmentSecim("1/50", "1/25") { Secili = KolonDuseySettings.Olcek25 ? 1 : 0 };
+            bool olcek25 = aplikasyonAyari ? aplikasyonOlcek25 : KolonDuseySettings.Olcek25;
+            _olcek = new SegmentSecim("1/50", "1/25") { Secili = olcek25 ? 1 : 0 };
             _pafta = new SegmentSecim("1/50 pafta", "1/100 pafta (×2)") { Secili = KolonDuseySettings.Pafta100 ? 1 : 0 };
             // Eski elle dışlanan üç tik (tüm al / ayrı al / benzer birleştir) → tek segment; KatModu 0/1/2 aynı.
             _katModu = new SegmentSecim("Tüm katlar", "Kat kat", "Benzer katlar")
@@ -225,7 +370,8 @@ namespace ST4PlanIdCiz
                 BackColor = Color.Transparent,
                 Checked = KolonDuseySettings.KatSinirla
             };
-            Controls.Add(_chkSinirla);
+            // Ayar modunda kat sınırı yok (aplikasyon kat gruplarını kendisi verir).
+            if (!aplikasyonAyari) Controls.Add(_chkSinirla);
 
             KolonDuseySettings.CreateBaslikGecisControls(out _chkBaslikGecis, out _baslikGecisKat);
             _denetci.Ekle(_baslikGecisKat);
@@ -233,7 +379,30 @@ namespace ST4PlanIdCiz
 
             _kirisBolgesi = KolonDuseySettings.CreateKirisBolgesiEtriyeSecim();
 
-            var btnCiz = MkButton("Çiz", 12, 0, 100, true);
+            _chkDengele = MkCheck("Donatı aralıklarını dengele", KolonDuseySettings.AralikDengele);
+            _chkNetAralik = MkCheck("Net aralık sınırı", KolonDuseySettings.NetAralikAktif);
+            _netAralik = new OlcuKutusu("Net aralık", "cm", 2, 15, 4);
+            _netAralik.Deger = Math.Max(2.0, Math.Min(15.0, KolonDuseySettings.NetAralikCm));
+            _chkCirozIz = MkCheck("Açıkta kalan donatıya çiroz izi", KolonDuseySettings.CirozIzGoster);
+            _chkGovdeMax = MkCheck("Gövde en büyük aralık", KolonDuseySettings.GovdeMaxAralikAktif);
+            _govdeMax = new OlcuKutusu("Gövde en büyük aralık", "cm", 5, 25, 20);
+            _govdeMax.Deger = Math.Max(5.0, Math.Min(25.0, KolonDuseySettings.GovdeMaxAralikCm));
+            _chkAlin = MkCheck("Perde alnına donatı ekle", KolonDuseySettings.PerdeAlinDonati);
+            _denetci.Ekle(_netAralik);
+            _chkKareIc = MkCheck("50 cm+ kare kolonda iç etriye", KolonDuseySettings.KareIcEtriye);
+            _chkFiliz = MkCheck("Perdeye bağlı kolon filizi perde gibi", KolonDuseySettings.PerdeBagliKolonFiliz);
+            _chkGovdeYatay = MkCheck("Gövde yatay en büyük aralık", KolonDuseySettings.GovdeYatayMaxAktif);
+            _govdeYatay = new OlcuKutusu("Gövde yatay en büyük aralık", "cm", 5, 30, 20);
+            _govdeYatay.Deger = Math.Max(5.0, Math.Min(30.0, KolonDuseySettings.GovdeYatayMaxCm));
+            _denetci.Ekle(_govdeMax);
+            _denetci.Ekle(_govdeYatay);
+            _chkBaslikMax = MkCheck("Başlık düşey en büyük aralık", KolonDuseySettings.BaslikMaxAralikAktif);
+            _baslikMax = new OlcuKutusu("Başlık düşey en büyük aralık", "cm", 5, 25, 15);
+            _baslikMax.Deger = Math.Max(5.0, Math.Min(25.0, KolonDuseySettings.BaslikMaxAralikCm));
+            _denetci.Ekle(_baslikMax);
+            _chkEtriyeTip = MkCheck("Yalnız etriyesi farklı kolonları tiple", KolonDuseySettings.EtriyeFarkiTiple);
+
+            var btnCiz = MkButton(aplikasyonAyari ? "Kaydet" : "Çiz", 12, 0, 100, true);
             btnCiz.Click += (s, e) => Ciz();
             var btnIptal = MkButton("İptal", 120, 0, 80, false);
             btnIptal.Click += (s, e) =>
@@ -260,14 +429,44 @@ namespace ST4PlanIdCiz
             }
 
             var ui = BeginCompact(320);
-            ui.Section("Katların çizimi").Control(_katModu).Choices(_chkSinirla);
+            if (!aplikasyonAyari)
+                ui.Section("Katların çizimi").Control(_katModu).Choices(_chkSinirla);
             ui.Tip(_katModu, "Tüm katlar: tek düşey görünüş · Kat kat: her kat ayrı satır · Benzer katlar: benzer katları birleştir");
-            ui.Section("Kolon etriye sıklaştırma").Field("Aralık", _kirisBolgesi);
+            ui.Section("Kolon etriye sıklaştırma").Field("Aralık", _kirisBolgesi)
+                .Choices(_chkEtriyeTip);
+            ui.Tip(_chkEtriyeTip, "Kat kat çizimde boyuna donatısı aynı, yalnız etriye düzeni (kiriş yüksekliği, net yükseklik, etriye aralığı) farklı kolonlar tek tipte toplanır; tip en sık etriyeli kolonla çizilir");
+            ui.Section("Kesit düşey donatısı")
+                .Choices(_chkDengele)
+                .Choices(_chkNetAralik)
+                .FieldWhen(() => _chkNetAralik.Checked, new Label { Text = "Net aralık en az" }, _netAralik)
+                .Choices(_chkCirozIz)
+                .Choices(_chkKareIc)
+                .Choices(_chkFiliz);
+            ui.Tip(_chkDengele, "Dikdörtgen kolonda ve poligonun kolon kısımlarında düşey donatı aralıkları uzun ve kısa yüzde birbirine yakın dağıtılır");
+            ui.Tip(_chkNetAralik, "Donatılar arası net aralık bu değerin altına düşerse As korunarak çap büyütülür (kapalı: 4 cm)");
+            ui.Tip(_chkCirozIz, "Çirozsuz düşey donatılara kesikli çiroz izi çizilir; adet ve metraja girmez");
+            ui.Tip(_chkKareIc, "50 cm ve üstü kare kolonda 2. ve 3. iç etriyeler de çizilir (kapalı: yalnız 60 cm ve üstü)");
+            ui.Tip(_chkFiliz, "İlk katta perdeye bağlı kolonun filizi temelden kolon altı + bindirme kotuna, perde düzeninde çizilir; üst katlar değişmez");
             ui.Section("Perde başlığı")
                 .Choices(_chkBaslikGecis)
-                .FieldWhen(() => _chkBaslikGecis.Checked, new Label { Text = "Geçiş kat sayısı" }, _baslikGecisKat);
+                .FieldWhen(() => _chkBaslikGecis.Checked, new Label { Text = "Geçiş kat sayısı" }, _baslikGecisKat)
+                .Choices(_chkAlin)
+                .Choices(_chkBaslikMax)
+                .FieldWhen(() => _chkBaslikMax.Checked, new Label { Text = "Düşey en büyük aralık" }, _baslikMax);
+            ui.Tip(_chkBaslikMax, "Perde başlığı düşey donatı aralığı (uzun yüz ve alın) bu değeri geçmez; gerekirse adet artar");
+            ui.Tip(_chkAlin, "Perde, poligon perde ve poligon kolonun perde kolu alnında düşey donatı yoksa 1 adet başlık donatısı eklenir; alt katta alında tek donatı varsa üst katlarda da tek devam eder");
+            ui.Section("Perde gövdesi")
+                .Choices(_chkGovdeMax)
+                .FieldWhen(() => _chkGovdeMax.Checked, new Label { Text = "En büyük aralık" }, _govdeMax)
+                .Choices(_chkGovdeYatay)
+                .FieldWhen(() => _chkGovdeYatay.Checked, new Label { Text = "Yatay en büyük aralık" }, _govdeYatay);
+            ui.Tip(_chkGovdeMax, "Perde ve poligon perde gövde düşey donatı aralığı bu değeri geçmez; gerekirse adet artar");
+            ui.Tip(_chkGovdeYatay, "Perde gövde yatay donatı aralığı bu değeri geçmez");
             ui.Section("Çizim").Field("Ölçek", _olcek);
-            ui.Section("Pafta ölçeği").Control(_pafta);
+            if (aplikasyonAyari)
+                ui.Section(null).Hint("Kat grupları ve pafta ölçeği aplikasyon planından\nalınır; açılım her paftanın sağına eklenir.");
+            else
+                ui.Section("Pafta ölçeği").Control(_pafta);
             ui.Section(null).Control(_denetci.Serit, 44);
             ui.Footer(btnCiz, btnIptal);
             ui.Finish();
@@ -300,12 +499,45 @@ namespace ST4PlanIdCiz
 
         private void PushSettings()
         {
-            KolonDuseySettings.Olcek25 = _olcek.Secili == 1;
-            KolonDuseySettings.Pafta100 = _pafta.Secili == 1;
-            KolonDuseySettings.KatModu = _katModu.Secili;
-            KolonDuseySettings.KatSinirla = _chkSinirla.Checked;
+            if (_aplikasyonAyari)
+                _aplikasyonOlcek25 = _olcek.Secili == 1; // KOLONDUSEY ölçek/pafta/kat modu değişmez.
+            else
+            {
+                KolonDuseySettings.Olcek25 = _olcek.Secili == 1;
+                KolonDuseySettings.Pafta100 = _pafta.Secili == 1;
+                KolonDuseySettings.KatModu = _katModu.Secili;
+                KolonDuseySettings.KatSinirla = _chkSinirla.Checked;
+            }
+            KolonDuseySettings.AralikDengele = _chkDengele.Checked;
+            KolonDuseySettings.NetAralikAktif = _chkNetAralik.Checked;
+            KolonDuseySettings.NetAralikCm = _netAralik.Deger;
+            KolonDuseySettings.CirozIzGoster = _chkCirozIz.Checked;
+            KolonDuseySettings.GovdeMaxAralikAktif = _chkGovdeMax.Checked;
+            KolonDuseySettings.GovdeMaxAralikCm = _govdeMax.Deger;
+            KolonDuseySettings.PerdeAlinDonati = _chkAlin.Checked;
+            KolonDuseySettings.KareIcEtriye = _chkKareIc.Checked;
+            KolonDuseySettings.PerdeBagliKolonFiliz = _chkFiliz.Checked;
+            KolonDuseySettings.GovdeYatayMaxAktif = _chkGovdeYatay.Checked;
+            KolonDuseySettings.GovdeYatayMaxCm = _govdeYatay.Deger;
+            KolonDuseySettings.BaslikMaxAralikAktif = _chkBaslikMax.Checked;
+            KolonDuseySettings.BaslikMaxAralikCm = _baslikMax.Deger;
+            KolonDuseySettings.EtriyeFarkiTiple = _chkEtriyeTip.Checked;
             KolonDuseySettings.PushBaslikGecisFrom(_chkBaslikGecis, _baslikGecisKat);
             KolonDuseySettings.PushKirisBolgesiFrom(_kirisBolgesi);
+        }
+
+        private CheckBox MkCheck(string text, bool isaretli)
+        {
+            var c = new CheckBox
+            {
+                Text = text,
+                AutoSize = true,
+                ForeColor = Beykent.Monolit.StandardFormTheme.Text,
+                BackColor = Color.Transparent,
+                Checked = isaretli
+            };
+            Controls.Add(c);
+            return c;
         }
 
         private static Button MkButton(string text, int x, int y, int w, bool accent)

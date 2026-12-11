@@ -1,0 +1,11 @@
+(setq st4SmokeFiledia (getvar "FILEDIA"))
+(setvar "FILEDIA" 0)
+_.NETLOAD
+"C:/Users/BEYKENT/Documents/CURSOR/Osman_donusum/tools/KolonApplicationCrashSmoke/bin/Debug/net48/Smoke.dll"
+ST4_APPLICATION_CRASH_SMOKE
+_.REGENALL
+_.AUDIT
+_N
+(setvar "FILEDIA" st4SmokeFiledia)
+_.QUIT
+_Y

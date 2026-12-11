@@ -232,6 +232,38 @@ namespace ST4PlanIdCiz
             AppendEntity(tr, btr, MakeCenteredText(tr, btr.Database, LayerBaslik, 20 * TemelFoundationAnnotMul, "ZIMBALAMA DONATISI", pos));
         }
 
+        /// <summary>
+        /// STA4CAD raporunda zımbalama kontrolü olmayan, plak sonlu eleman hesabıyla zımbalama donatısı gereken kolonlar
+        /// (MantarRaporZim.DonatiGerekli): GPR kaydı biçiminde (ø10, aralık ≤ 0,6d, Asb, kol boyu) GPR listesine eklenir.
+        /// </summary>
+        internal static List<GprZimbalamaKolon> MantarZimbalamaSeEkle(IList<GprZimbalamaKolon> gprDonatili, MantarIlaveSonuc sonuc, string st4Path, List<string> gunluk)
+        {
+            var list = new List<GprZimbalamaKolon>(gprDonatili ?? new List<GprZimbalamaKolon>());
+            if (sonuc?.Rapor == null) return list;
+            string Nk(string x) => (x ?? string.Empty).Trim().TrimEnd('-').Trim();
+            var staKontrol = new HashSet<string>(GprZimbalamaKontrolParser.TryRead(st4Path).Select(z => Nk(z.KatKisa) + "|" + z.KolonNo), StringComparer.OrdinalIgnoreCase);
+            double fyd = 0;
+            foreach (MantarRaporFea f in sonuc.Rapor.Fea)
+            {
+                fyd = (f.Fyk > 1000 ? f.Fyk : 4200.0) / 1.15;
+                foreach (MantarRaporZim z in f.Zim ?? new List<MantarRaporZim>())
+                {
+                    if (!z.DonatiGerekli) continue;
+                    string kisa = z.Ad.Length > 1 && z.Ad.IndexOf('-') > 1 ? z.Ad.Substring(1, z.Ad.LastIndexOf('-') - 1) : string.Empty;
+                    if (staKontrol.Contains(Nk(kisa) + "|" + z.KolonNo)) continue;
+                    double asb = z.AsbGerekli(fyd);
+                    list.Add(new GprZimbalamaKolon
+                    {
+                        Ad = z.Ad, KatKisa = Nk(kisa), KolonNo = z.KolonNo, Numara = z.KolonNo, DCm = z.d, KalinlikCm = z.D,
+                        CapMm = ZimMinEtriyeCapMm, AralikCm = z.EtriyeAralik, AsbCm2 = asb, LkCm = z.KolBoyuCm,
+                        Adet = (int)Math.Ceiling(asb / (2.0 * Math.PI * ZimMinEtriyeCapMm * ZimMinEtriyeCapMm / 400.0) - 1e-6)
+                    });
+                    gunluk?.Add(string.Format(CultureInfo.InvariantCulture, "ZIM-SE {0}: Asb {1:0.00} cm2, o10/{2}, kol {3:0} cm", z.Ad, asb, z.EtriyeAralik, z.KolBoyuCm));
+                }
+            }
+            return list;
+        }
+
         /// <summary>Kat grubundaki katların (kısa adına göre) zımbalama kolonları; aynı kolonda en elverişsizi.</summary>
         internal static List<GprZimbalamaKolon> MantarZimbalamaKatKolonlari(IList<FloorInfo> katlar, IList<GprZimbalamaKolon> tum)
         {

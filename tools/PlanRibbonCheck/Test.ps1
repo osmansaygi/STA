@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $catalog = [IO.File]::ReadAllText((Join-Path $root 'ST4_Plan_ID_Ciz/BeykentRibbonCatalog.cs'))
 $productionCommands = Get-ChildItem (Join-Path $root 'ST4_Plan_ID_Ciz') -Filter '*.cs' | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }
+$productionCommands += [IO.File]::ReadAllText((Join-Path $root 'ST4_Yardimci/CommandEntry.cs'))
 foreach ($match in [regex]::Matches($catalog, 'new Tool\("([A-Z0-9]+)"')) {
     $command = $match.Groups[1].Value
     if (!(($productionCommands -join "`n") -match ('CommandMethod\("' + $command + '"'))) { throw "Unregistered command: $command" }

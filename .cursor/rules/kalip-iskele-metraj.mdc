@@ -1,0 +1,24 @@
+---
+description: ST4 kalıp iskelesi m³ hesabı, YFK pozları ve ortak metraj tablosu kuralları
+globs: ST4_Yardimci/KalipIskeleMetraj*.cs,tools/KalipIskele20261206/**
+alwaysApply: false
+---
+# Kalıp iskelesi metrajı
+
+- Dayanak ve sınırlar: `docs/kalip-iskele-metraj-kurallari.md`; resmî YFK 2026 tarifleri 15.185.1005–1008.
+- İskele boşluğu m³: izdüşüm alanı × kalıp altı ile gerçek iskele tabanı arasındaki ortalama yükseklik.
+- Poz tüm kurulum hacmine atanır; 4/6/8 m kademeli dilim hesabı yapma. Poz sınırından önce yuvarlama yapma.
+- Tam poz adı, numara, birim ve eşikler tek `Pozlar` kataloğundan gelir. Sade tabloda yalnız kullanılan pozlar, isteğe bağlı ayrıntıda dört kalem de yer alır.
+- Eğimli tavanda Ölçü 1'e göre ortalama (vasati) net yükseklik esas alınır; uçların poz sınırını geçmesi tek başına dışlama nedeni değildir.
+- 10 m üzeri 15.185.1008'e yazılır (kullanıcı kararı); 1009 üretme, 1031/1032 tavan iş iskelesine atama.
+- Subasman (kat 0 / adı SUBASMAN) iskelesiz; ilk kat subasman/radye/temel üstüne (kat 0 kotu) kadar. Her döşeme ve merdiven/sahanlık üstü altlıktır; ST4 Floors alan 4 asmolen bayrağı değildir.
+- `/Story/` ad satırı boş olabilir; boş satırı atlama. Tünel kalıp 15.180.1007'de iskele dahildir; çift bedel üretme.
+- Kolon/kiriş/perde/guse beton hacimlerini düşme. Aynı döşeme altında kolon/perdeye ikinci hacim ekleme.
+- Aynı alanı bir kez say; bağımsız kiriş iskele genişliğini uydurma, idare kararı isteyecek kontrol bırak.
+- ST4 sıfır kotunu zemin sanma; gerçek altlık yoksa tamamlanmış toplam üretme.
+- Saçak/konsolda kurulum türünü otomatik kesinleştirme. Üçgen = 0,5 L b H; b ≤ H/2; dikmeli hacmin yerine geçer.
+- Üçgen L köşe ortakları çıkarılmış net boydur. Dar saçak istisnası yalnız açık tür, b < 0,50 m ve incelendi kararıyla uygulanır.
+- Metrajı çiz düğmesi inceleme bayrakları nedeniyle engellenmez; ek kısmi metraj onayı istenmez. Eksik bölgeler kat başına tek satırda — ile gösterilir, başlık EKSİK ve toplam HESAPLANAN TOPLAM der. Bilinmeyen miktar sıfır veya tamamlanmış metraj sayılmaz.
+- Varsayılan form Kat özeti, gelişmiş girdiler Bölge ayarları sekmesidir. Varsayılan çizim kısa kat/poz tablosudur; bölge dökümü ve uzun uyarılar yalnız Ayrıntılı hesap dökümü seçilirse çizilir.
+- Mevcut BETONKALIP tablo ölçüsü/stili/katmanları ve pafta ölçeğini koru; ayrı keyfî tablo standardı kurma.
+- Yeni tarif yılı/kurum eklenirse resmî ölçü ve notları yeniden doğrula; eski kataloğun anlamını sessizce değiştirme.

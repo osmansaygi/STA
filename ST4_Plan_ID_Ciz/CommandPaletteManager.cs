@@ -254,6 +254,8 @@ namespace ST4PlanIdCiz
         private static readonly (string label, string cmd)[] Planlar =
         {
             ("Kal\u0131p Plan\u0131",    "KALIPST4"),
+            ("Kal\u0131p \u0130skelesi", "KALIPISKELESI"),
+            ("Cephe \u0130skelesi", "CEPHEISKELESI"),
             ("Kolon Aplikasyon", "KOLONST4"),
             ("Kolon D\u00fc\u015fey", "KOLONDUSEY"),
             ("Temel Plan\u0131",   "TEMELST4"),
@@ -279,8 +281,10 @@ namespace ST4PlanIdCiz
             ("Deneme1 (ilk 2 kat, sade)", "DENEME1"),
             ("Kalıp Deneme 2 (donatılı + eksen)", "DENEME2"),
             ("Mantar D\u00f6\u015feme", "MANTARDOSEME"),
+            ("GPR D\u00f6\u015feme De\u011fi\u015ftir (mantar + kiri\u015fli \u00e7\u00f6z\u00fcm)", "GPRDOSEMEDEGISTIR"),
             ("Kapama Perde", "KAPAMADETAY"),
             ("Kolon Revize", "KOLONREVIZE"),
+            ("GPR Düzelt (kolon + kiriş açılım donatısı)", "GPRDUZELT"),
             ("Bina G\u00f6r\u00fcn\u00fc\u015f\u00fc", "BINAGORUNUS"),
             ("Bina Kesiti", "BINAKESITI"),
             ("Serbest Kesit (hat göster)", "SERBESTKESIT"),

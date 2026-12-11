@@ -1,0 +1,147 @@
+{
+  "Stamp": "20261022_150054",
+  "Framework": "net48",
+  "Configuration": "Debug",
+  "Forms": 26,
+  "AutoCADLoaded": false,
+  "Backup": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\tools\\MonolitFormCheck\\onceki-netload-20261022_150054",
+  "RetainedPrevious": [
+    "ST4_Yardimci_20261022_013049.dll",
+    "ST4_Yardimci_20261022_013049.pdb",
+    "ST4_Plan_ID_Ciz_20261022_142128.dll",
+    "ST4_Plan_ID_Ciz_20261022_142128.pdb"
+  ],
+  "OtherFilesUnchanged": 15,
+  "Delivered": [
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\NETLOAD\\ST4_Yardimci_20261022_150054.dll",
+      "SHA256": "7063EE90378C1829E09B427EFA1F298FF72E6CA54BCE1EA7871E8F70CB04F137"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\NETLOAD\\ST4_Yardimci_20261022_150054.pdb",
+      "SHA256": "9934A931498217864CA00042E12B1F11A2AB31F3E9538CA8E11AFF5430ECF3AD"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\NETLOAD\\ST4_Plan_ID_Ciz_20261022_150054.dll",
+      "SHA256": "3785007B45F36AE25EED503472F7631D5092971C589C273B05475F94BFEF97F8"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\NETLOAD\\ST4_Plan_ID_Ciz_20261022_150054.pdb",
+      "SHA256": "5565B7869F01EFB2A97E33DE45E7A3F6AD20F0A98E04648A14F08F2FB5AA7149"
+    }
+  ],
+  "Sources": [
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\Ortak\\Monolit\\CompactLayout.cs",
+      "SHA256": "5E687968FF3662D18E7ED2FC301FDE55C0A5204FC722CDDF1ED296C7F06553E1"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\Ortak\\Monolit\\MonolitForm.cs",
+      "SHA256": "30FD674E3827282EA9ADE26C2FD44A6ACFA824502F3524DB2A1E07A7FAD065A5"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\Ortak\\Monolit\\StandardFormTheme.cs",
+      "SHA256": "0F385DA7ED79EE389971E4DDD1F272C01B39020A3F44E684E9248E7D938525FB"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\DonatiBoyuForm.cs",
+      "SHA256": "3689902F1A610340A68CFCC3D3308D141B4DD497BD035DAC44AF69151A06E2C6"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\DonatiMetrajForm.cs",
+      "SHA256": "4A97A6C9AACC968127868B3F799D685E8585AA1C809F8CD3EF386D9AC2176540"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\DosemeDonatiForm.cs",
+      "SHA256": "61B0130CBD95F211DF6CE8FBCFEBBB7F0AF0EFF387DABAACF22654682784AB68"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\DosemeKonsolAyarForm.cs",
+      "SHA256": "0D997D32F64F8395BC02D12466D540AFBEF24DBBB5F6B304A9B9A35C3A4AB35D"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\HasirDonatiForm.cs",
+      "SHA256": "3556BB8A30917C5F8E8E2D470F7F8D930A891F02FC8834B96D090E048C682E1A"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\KatmanAyarForm.cs",
+      "SHA256": "13C4796D660351A6ACD2A9F5AFA565B00B4A009D9EF2D8FB61160798005E0C61"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\KotDegistirForm.cs",
+      "SHA256": "A136397F414D9ABC75241CAA1DB634CE5E4F63F4C82BBC4BCFA3ACCE62056C54"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\KuranglezForm.cs",
+      "SHA256": "BCC0C6C0B4A82A1F1EC84AB16E72E9CEE72E1BCD0A37F784CAF31BF45E0A0C32"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\MerdivenForm.cs",
+      "SHA256": "E34D56A8EE78F94AE766DAA8554DD1A44E0D3359AA5CA26C7A591F06DA3A80EC"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\OtoDonatiForm.cs",
+      "SHA256": "7BD93970D58421AC552D2F4F1CBA9923433C6EA2C1A4691C9DEC02804C35F63A"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\OtoOlcuForm.cs",
+      "SHA256": "0F67F30E6DA40A28278F103B13C62D507A8DB16A674EB80B2EFE4E969CB02D1D"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\ParapetForm.cs",
+      "SHA256": "861363F8D02618B86C805DB8EABE8932C4F2B9AE6A01100C02CBF0BE7DA22418"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\PlanOlcuForm.cs",
+      "SHA256": "FD61FE4162D82F3929DB5B800553D0645EA68A209EB987060AE15D5737D38E2F"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\RadyeOtomatikForm.cs",
+      "SHA256": "D0CE7916E1347BC8A7360C4ED35A35731D93CB8262BB84BA117B7E160C18469B"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\RadyeTemelDonatiForm.cs",
+      "SHA256": "00C983B2B94899751F5B24C2AC4C620A5C2CD066049CD2412B9838B73FE1FC84"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\SehpaDonatiForm.cs",
+      "SHA256": "B0C215139DC31B3D182A1A005BB8A6031A92AE533AEBA685213A0D179B640C10"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\TemelCekuruForm.cs",
+      "SHA256": "699730862A74C78B53242F2CF35A2AA4C7B12F79E9296DAE9E5C883591913250"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\TemelDetayForm.cs",
+      "SHA256": "D406B8436829C1C92B7128D87124DD8D588D75CD2ABA6432B077EC0E908CB782"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Yardimci\\TemelHatiliForm.cs",
+      "SHA256": "68323072A9922E56A34EF332D77BEB0F55902445823250CD0A3C094158BCFB28"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Plan_ID_Ciz\\KapamaPerdeForm.cs",
+      "SHA256": "661ACDCA80DFE7905F043678A62D5F73FAFBDB9A99ACCA6ADE57D6629D2ADDD8"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Plan_ID_Ciz\\KirisAcilimForm.cs",
+      "SHA256": "0EAFBCBE1A4FBA8D58814E2AFC4AFC4E0FAF9DBF48AD3A554E65C83AE9C2E713"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Plan_ID_Ciz\\KolonApplicationForm.cs",
+      "SHA256": "295B22FD92F6D1526878BFDAFD0205AB60C23B23FA69397466981A9AFF1432E7"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Plan_ID_Ciz\\KolonDuseyForm.cs",
+      "SHA256": "FCD0F6C7D850CE7B16315BA6A81860574A4A895C82AD40C0B9BF763B50D2C630"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Plan_ID_Ciz\\SurekliTemelAcilimForm.cs",
+      "SHA256": "EAD3F1A38396798CB1E2BEBE04F389DD3CE1589767B3628365B8565778D61FA9"
+    },
+    {
+      "Path": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\ST4_Plan_ID_Ciz\\TemelIlaveDenemeForm.cs",
+      "SHA256": "BBF400DA5BFBE7D0C19A0B47674FB52588C2129B5A8A42B3F0511C1A81CBAD22"
+    }
+  ]
+}

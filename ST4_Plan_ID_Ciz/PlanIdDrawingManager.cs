@@ -77,6 +77,17 @@ namespace ST4PlanIdCiz
         /// donatılı kopyadan sonra bir kopya daha eklenir ve zımbalama donatısı (radye TEMELDONATI 5. plan gibi) çizilir.
         /// </summary>
         public IReadOnlyList<GprZimbalamaKolon> MantarZimbalama { get; }
+        /// <summary>
+        /// MANTARDOSEME: GPR mantar fiktif kiriş sonuçlarından ALT / ÜST İLAVE kutu kopyaları (donatılı kopyadan sonra,
+        /// zımbalamadan önce). null = kopya eklenmez (çizim eskisiyle birebir).
+        /// </summary>
+        public MantarIlaveAyar MantarIlave { get; }
+        /// <summary>KALIPISKELESI: kat planının üstüne kalıp iskelesi elemanları ve sağında tablo/detay paneli çizilir (null = kapalı).</summary>
+        public KalipIskelesiProje KalipIskelesi { get; }
+        /// <summary>CEPHEISKELESI: yalnız bu kat (Floors dizin no) çizilir; -1 = tüm katlar (varsayılan).
+        /// +1 kaydırmalı saklanır: struct `default` ile gelen bayrakta 0 → -1 (tüm katlar) olur.</summary>
+        public int YalnizKatIndex => _yalnizKatNo - 1;
+        private readonly int _yalnizKatNo;
 
         public Kalip50LayoutFlags(
             bool plainInsertPoint = false,
@@ -91,9 +102,15 @@ namespace ST4PlanIdCiz
             bool includeMushroomBeams = false,
             int copiesPerFloor = 0,
             bool drawDeneme1EksenOnDonatiCopy = false,
-            IReadOnlyList<GprZimbalamaKolon> mantarZimbalama = null)
+            IReadOnlyList<GprZimbalamaKolon> mantarZimbalama = null,
+            MantarIlaveAyar mantarIlave = null,
+            KalipIskelesiProje kalipIskelesi = null,
+            int yalnizKatIndex = -1)
         {
             MantarZimbalama = mantarZimbalama;
+            KalipIskelesi = kalipIskelesi;
+            _yalnizKatNo = yalnizKatIndex < 0 ? 0 : yalnizKatIndex + 1;
+            MantarIlave = mantarIlave;
             PlainInsertPoint = plainInsertPoint;
             SingleCopyPerFloor = singleCopyPerFloor;
             NoAntetAndBinaSema = noAntetAndBinaSema;
@@ -131,6 +148,46 @@ namespace ST4PlanIdCiz
         private KolonApplicationPlanScale? _kolonApplicationScale;
         private KalipPlanScale? _kalipPlanScale;
         private bool IsTemelPlanDraw => _temelFoundationScale.HasValue;
+        /// <summary>Temel planı çizilirken: ilk katta olmayan, üst katta tanımlı ama alt kotu kendi katının tabanından aşağı (temele) inen kolonlar. colNo → kaynak FloorNo.</summary>
+        private Dictionary<int, int> _temelAltaInenKolonKati;
+
+        /// <summary>İlk katta kesiti olmayan, üst katta başlayıp alt kotu kendi kat tabanının altına inen kolonları bulur (ör. kademeli radyeye oturan kolon).</summary>
+        private Dictionary<int, int> BuildTemelAltaInenKolonKati()
+        {
+            var result = new Dictionary<int, int>();
+            if (_model?.Floors == null || _model.Floors.Count < 2 || _model.Columns == null) return result;
+            int ilkKat = _model.Floors[0].FloorNo;
+            foreach (var col in _model.Columns)
+            {
+                if (col == null || result.ContainsKey(col.ColumnNo)) continue;
+                bool poly = col.ColumnType == 3;
+                int ilkSid = poly ? ResolvePolygonPositionSectionId(ilkKat, col.ColumnNo) : ResolveColumnSectionId(ilkKat, col.ColumnNo);
+                if (ilkSid > 0) continue;
+                for (int k = 1; k < _model.Floors.Count; k++)
+                {
+                    int fno = _model.Floors[k].FloorNo;
+                    int sid = poly ? ResolvePolygonPositionSectionId(fno, col.ColumnNo) : ResolveColumnSectionId(fno, col.ColumnNo);
+                    if (sid <= 0) continue;
+                    var kotlar = poly ? _model.PolygonColumnKotMFromBinaTabaniByPositionId : _model.ColumnKotMFromBinaTabaniBySectionId;
+                    if (kotlar.TryGetValue(sid, out var kot))
+                    {
+                        double altM = Math.Min(kot.altM, kot.ustM);
+                        double ustM = Math.Max(kot.altM, kot.ustM);
+                        if (ustM > altM + 1e-6 && altM < _model.Floors[k - 1].ElevationM - 0.01)
+                            result[col.ColumnNo] = fno;
+                    }
+                    break;
+                }
+            }
+            return result;
+        }
+
+        private int TemelAltaInenKolonKatNo(int floorNo, int colNo)
+        {
+            if (_temelAltaInenKolonKati == null || _temelAltaInenKolonKati.Count == 0 || _model.Floors.Count == 0) return floorNo;
+            if (floorNo != _model.Floors[0].FloorNo) return floorNo;
+            return _temelAltaInenKolonKati.TryGetValue(colNo, out int src) ? src : floorNo;
+        }
         /// <summary>TEMEL100: kesit etiket, kot, ölçü ofsetleri ve yazı yükseklikleri 50 moduna göre 1.5×.</summary>
         private double TemelFoundationAnnotMul =>
             (_temelFoundationScale == TemelFoundationPlanScale.Hundred ||
@@ -300,6 +357,7 @@ namespace ST4PlanIdCiz
         {
             _model = model;
             _axisService = new AxisGeometryService(model);
+            EnsureBeamArcDirs();
         }
 
         /// <summary>Kolon donatı tablosu için: temelCm = sürekli/tekil/radye kesit yüksekliği (cm); hatilCm = ST4 13. sütun hatıl yüksekliği veya bağ kirişi kesit yüksekliği (cm). İkisi farklı boyutlar; tabloda çıkarılmaz. Temel planı ilk kat ile hesaplanır.</summary>
@@ -890,7 +948,7 @@ namespace ST4PlanIdCiz
         /// </summary>
         public void DrawColumnApplicationPlan(Database db, Editor ed, Point3d baseInsertPoint, string st4SourcePath = null, KolonApplicationPlanScale scaleMode = KolonApplicationPlanScale.Fifty, bool drawPerdeGorunus = false,
             bool mergeSimilarFloors = false, bool drawInformationLabels = true, bool addVerticalDetails = false,
-            bool addKapamaDetails = false)
+            bool addKapamaDetails = false, bool verticalOlcek25 = true)
         {
             _ntsDrawFactory = NtsGeometryServices.Instance.CreateGeometryFactory();
             _isKolon50Mode = true;
@@ -955,6 +1013,15 @@ namespace ST4PlanIdCiz
                             Geometry axisExtGeom = (kolonPerdeUnion != null && !kolonPerdeUnion.IsEmpty)
                                 ? kolonPerdeUnion
                                 : BuildFloorElementUnion(floor);
+                            // Üst kattan inen iz kolonların aksları da paftaya girsin.
+                            _kolonApplicationIzGeoms = BuildKolonApplicationIzGeoms(floorIdx);
+                            if (_kolonApplicationIzGeoms.Count > 0)
+                            {
+                                foreach (var izGeom in _kolonApplicationIzGeoms)
+                                    axisExtGeom = axisExtGeom == null || axisExtGeom.IsEmpty ? izGeom : axisExtGeom.Union(izGeom);
+                            }
+                            else
+                                _kolonApplicationIzGeoms = null;
                             var floorAxisExt = GetAksSiniriEnvelope(axisExtGeom, floor);
                             double leftVerticalAxisX = floorAxisExt.Xmin;
                             double targetAntetSheetViewLeft;
@@ -972,6 +1039,7 @@ namespace ST4PlanIdCiz
 
                             DrawAxes(tr, btr, offsetX, offsetY, floorAxisExt, floor);
                             DrawColumns(tr, btr, floor, offsetX, offsetY);
+                            DrawKolonApplicationIzColumns(tr, btr, floorIdx, offsetX, offsetY);
                             DrawWallsForFloor(tr, btr, floor, offsetX, offsetY);
                             DrawPerdeLabelsForFloor(tr, btr, floor, offsetX, offsetY, kolonPerdeUnion);
                             DrawColumnPlanDimensionsForFloor(tr, btr, db, floor, offsetX, offsetY);
@@ -1005,6 +1073,7 @@ namespace ST4PlanIdCiz
                             {
                                 nextAntetOuterLeftTarget = plannedNextAntetOuterLeftTarget;
                             }
+                            _kolonApplicationIzGeoms = null;
                             ApplyPlanStructuralLayerDrawOrder(tr, btr);
                             tr.Commit();
                         }
@@ -1022,7 +1091,7 @@ namespace ST4PlanIdCiz
                         {
                             double detailLeft = nextAntetOuterLeftTarget.Value;
                             double detailRight = verticalManager.DrawApplicationVerticalDetails(
-                                db, ed, st4SourcePath, floorGroup, detailLeft, detailBottom, antetSpacingMul);
+                                db, ed, st4SourcePath, floorGroup, detailLeft, detailBottom, antetSpacingMul, verticalOlcek25);
                             nextAntetOuterLeftTarget = Math.Max(detailLeft, detailRight)
                                 + Kolon50AntetGapBetweenSheetsCm * antetSpacingMul;
                         }
@@ -1048,6 +1117,7 @@ namespace ST4PlanIdCiz
                 _kolon50PerdeCopyExtent = null;
                 _kolon50CopyExtentByWallNo = null;
                 _kolon50SheetEntityIds = null;
+                _kolonApplicationIzGeoms = null;
                 _ntsDrawFactory = null;
             }
         }
@@ -1109,7 +1179,7 @@ namespace ST4PlanIdCiz
             _planT0 = t;
         }
 
-        public void DrawFormworkPlan50(Database db, Editor ed, Point3d baseInsertPoint, string st4SourcePath = null, KalipPlanScale scaleMode = KalipPlanScale.Fifty, int firstIndividualFloorCount = 0, bool suppressKirisPerdeKolonDosemeLabels = false, string completionMessageCmdTag = null, Kalip50LayoutFlags layoutFlags = default)
+        public void DrawFormworkPlan50(Database db, Editor ed, Point3d baseInsertPoint, string st4SourcePath = null, KalipPlanScale scaleMode = KalipPlanScale.Fifty, int firstIndividualFloorCount = 0, bool suppressKirisPerdeKolonDosemeLabels = false, string completionMessageCmdTag = null, Kalip50LayoutFlags layoutFlags = default, bool herKatAyri = false)
         {
             string ilerlemeBaslik = !string.IsNullOrWhiteSpace(completionMessageCmdTag) ? completionMessageCmdTag.Trim()
                 : scaleMode == KalipPlanScale.Hundred ? "KALIP100ST4" : "KALIP50ST4";
@@ -1117,7 +1187,7 @@ namespace ST4PlanIdCiz
             BeginKotSymbolCache();
             try
             {
-                DrawFormworkPlan50Core(db, ed, baseInsertPoint, st4SourcePath, scaleMode, firstIndividualFloorCount, suppressKirisPerdeKolonDosemeLabels, completionMessageCmdTag, layoutFlags);
+                DrawFormworkPlan50Core(db, ed, baseInsertPoint, st4SourcePath, scaleMode, firstIndividualFloorCount, suppressKirisPerdeKolonDosemeLabels, completionMessageCmdTag, layoutFlags, herKatAyri);
             }
             finally
             {
@@ -1125,9 +1195,11 @@ namespace ST4PlanIdCiz
             }
         }
 
-        private void DrawFormworkPlan50Core(Database db, Editor ed, Point3d baseInsertPoint, string st4SourcePath, KalipPlanScale scaleMode, int firstIndividualFloorCount, bool suppressKirisPerdeKolonDosemeLabels, string completionMessageCmdTag, Kalip50LayoutFlags layoutFlags)
+        private void DrawFormworkPlan50Core(Database db, Editor ed, Point3d baseInsertPoint, string st4SourcePath, KalipPlanScale scaleMode, int firstIndividualFloorCount, bool suppressKirisPerdeKolonDosemeLabels, string completionMessageCmdTag, Kalip50LayoutFlags layoutFlags, bool herKatAyri)
         {
             _planT = Environment.GetEnvironmentVariable("ST4_DENEME2_TANI") == "1" ? new long[17] : null;
+            _mantarIsiIsler = null;
+            _mantarOneriTop = null; _mantarOneriAlan = 0; _mantarOneriSay = null; _mantarOneriKat = 0;
             _bwT = _planT != null ? new long[11] : null;
             _ksT = _planT != null ? new long[12] : null;
             _dsT = _planT != null ? new long[7] : null;
@@ -1177,6 +1249,11 @@ namespace ST4PlanIdCiz
                         for (int fi = 0; fi < n; fi++)
                             groups.Add(new List<int> { fi });
                     }
+                    else if (herKatAyri)
+                    {
+                        // Form: "Benzer katları da çiz (her katı ayrı çiz)" → benzer kat birleştirmesi yok.
+                        groups = Enumerable.Range(0, _model.Floors.Count).Select(fi => new List<int> { fi }).ToList();
+                    }
                     else
                     {
                         groups = GetFormworkFloorGroups();
@@ -1187,8 +1264,18 @@ namespace ST4PlanIdCiz
                         return;
                     }
 
+                    // CEPHEISKELESI: yalnız seçilen kat altlık olarak çizilir.
+                    if (layoutFlags.YalnizKatIndex >= 0 && layoutFlags.YalnizKatIndex < _model.Floors.Count)
+                        groups = new List<List<int>> { new List<int> { layoutFlags.YalnizKatIndex } };
+                    KalipIskelesiProje kiProje = layoutFlags.KalipIskelesi;
+                    if (kiProje != null)
+                    {
+                        KalipIskelesiHazirla(kiProje);
+                        groups = KalipIskelesiGruplariBol(groups, kiProje);
+                    }
+
                     // Durum çubuğu ilerlemesi: kat grubu × kopya × (kolon-kiriş, döşeme, kesit) + antet.
-                    int ilerlemeKopya = layoutFlags.SingleCopyPerFloor ? 1 : (layoutFlags.CopiesPerFloor > 0 ? layoutFlags.CopiesPerFloor : 2);
+                    int ilerlemeKopya = layoutFlags.SingleCopyPerFloor ? (kiProje != null && kiProje.IzgaraPlani ? 2 : 1) : (layoutFlags.CopiesPerFloor > 0 ? layoutFlags.CopiesPerFloor : 2);
                     if (ilerlemeKopya < 1) ilerlemeKopya = 1;
                     int ilerlemeToplam = groups.Count * (ilerlemeKopya * 3 + 1);
                     int ilerlemeAdim = 0, ilerlemeGrup = 0, ilerlemeKopyaNo = 0;
@@ -1254,6 +1341,40 @@ namespace ST4PlanIdCiz
                     int kalip50BinaSemaKesitSayisi = 0;
                     if (_kalip50DrawInteriorVoidsOnBosLayer)
                         EraseEntitiesOnLayerInBlock(tr, btr, LayerBos);
+                    // KALIPISKELESI: tüm paftalar aynı antet alt kotunda olsun (en alçak katın gereksinimi).
+                    // Aks kutuları (statik DWG ya da ST4) çizimden önce bir kez ölçülür; kat döngüsü aynı kutuları kullanır.
+                    Dictionary<int, Extents3d?> kiAksKutuOnbellek = null;
+                    double kiOrtakAntetAlt = double.NaN;
+                    if (kiProje != null && !layoutFlags.NoAntetAndBinaSema)
+                    {
+                        kiAksKutuOnbellek = new Dictionary<int, Extents3d?>();
+                        var izYedek = _kolonApplicationIzGeoms;
+                        foreach (var g in groups)
+                        {
+                            if (g == null || g.Count == 0) continue;
+                            int fi = g.Min();
+                            var f = _model.Floors[fi];
+                            Geometry fUnion = BuildFloorElementUnion(f);
+                            _kolonApplicationIzGeoms = BuildKolonApplicationIzGeoms(fi);
+                            if (_kolonApplicationIzGeoms.Count == 0) _kolonApplicationIzGeoms = null;
+                            Geometry fAxisGeom = fUnion;
+                            if (_kolonApplicationIzGeoms != null)
+                                foreach (var izGeom in _kolonApplicationIzGeoms)
+                                    fAxisGeom = fAxisGeom == null || fAxisGeom.IsEmpty ? izGeom : fAxisGeom.Union(izGeom);
+                            var fExt = GetAksSiniriEnvelope(fAxisGeom, f);
+                            Extents3d? kk = null;
+                            if (!layoutFlags.NoAxes)
+                            {
+                                kk = (kiProje.StatikVeri != null ? KiStatikAksKutu(kiProje, f) : null) ?? KiSt4AksKutu(tr, btr, fExt, f);
+                                kiAksKutuOnbellek[fi] = kk;
+                            }
+                            double aday = kk.HasValue
+                                ? kk.Value.MinPoint.Y + baseDy - 45.0 - 60.0 - 175.0
+                                : GetLowestHorizontalColumnAxisY(baseDy, fExt) - 600.0 * kalipAntetSpacingMul;
+                            if (double.IsNaN(kiOrtakAntetAlt) || aday < kiOrtakAntetAlt) kiOrtakAntetAlt = aday;
+                        }
+                        _kolonApplicationIzGeoms = izYedek;
+                    }
                     foreach (var group in groups)
                     {
                         if (group == null || group.Count == 0) continue;
@@ -1263,8 +1384,36 @@ namespace ST4PlanIdCiz
                         var floor = _model.Floors[labelFloorIdx];
 
                         Geometry elemUnion = BuildFloorElementUnion(floor);
-                        var floorAxisExt = GetAksSiniriEnvelope(elemUnion, floor);
+                        // Üst kattan bu kata inen kolon izleri: aks seçimi ve aks sınırına girer (eleman birleşimine değil).
+                        _kolonApplicationIzGeoms = BuildKolonApplicationIzGeoms(labelFloorIdx);
+                        if (_kolonApplicationIzGeoms.Count == 0) _kolonApplicationIzGeoms = null;
+                        Geometry axisExtGeom = elemUnion;
+                        if (_kolonApplicationIzGeoms != null)
+                            foreach (var izGeom in _kolonApplicationIzGeoms)
+                                axisExtGeom = axisExtGeom == null || axisExtGeom.IsEmpty ? izGeom : axisExtGeom.Union(izGeom);
+                        var floorAxisExt = GetAksSiniriEnvelope(axisExtGeom, floor);
                         PlanT(12);
+                        if (kiProje != null && !layoutFlags.NoAxes)
+                        {
+                            // Akslar (statik DWG ya da ST4; kaydırılmış balonlar dahil) ST4 aks sınırının solundan taşabilir: kat paftası o kadar sağa kayar (önceki antete girmesin).
+                            Extents3d? saKutu = kiAksKutuOnbellek != null && kiAksKutuOnbellek.TryGetValue(labelFloorIdx, out Extents3d? saOnbellek)
+                                ? saOnbellek
+                                : (kiProje.StatikVeri != null ? KiStatikAksKutu(kiProje, floor) : null) ?? KiSt4AksKutu(tr, btr, floorAxisExt, floor);
+                            if (saKutu.HasValue)
+                            {
+                                if (nextKatAntetOuterLeftTarget.HasValue)
+                                {
+                                    // Antet zinciri: statik aksların sol ucu antet dış kenarından 225 cm (çerçeve içinden ~175 cm) sağda.
+                                    cursorX = nextKatAntetOuterLeftTarget.Value + 225.0 - saKutu.Value.MinPoint.X + floorAxisExt.Xmin;
+                                }
+                                else
+                                {
+                                    double solTasma = floorAxisExt.Xmin - saKutu.Value.MinPoint.X - 300.0; // ST4 akslarının kendi sol payı ~300 cm
+                                    if (solTasma > 0.0) cursorX += Math.Ceiling(solTasma / 50.0) * 50.0;
+                                }
+                                groupStartCursorX = cursorX;
+                            }
+                        }
 
                         var otherFloors = group
                             .Where(i => i != labelFloorIdx)
@@ -1273,35 +1422,98 @@ namespace ST4PlanIdCiz
                         bool hasFirstCopyAntetData = false;
                         double antetLayMinX = 0.0, antetLayMinY = 0.0, antetLayMaxY = 0.0, antetLeftSectionMinX = 0.0, antetBottom = 0.0;
                         double rightCopyRightVerticalAxisX = 0.0;
+                        double kiSonOffX = double.NaN;   // KALIPISKELESI: panel en sağdaki kopyanın sağına
+                        double kiSaSagX = double.MinValue; // KALIPISKELESI: statik aksların en sağı (panel bunun sağına)
+                        double kiPlanUstY = double.NaN, kiPanelSolX = double.NaN; // KALIPISKELESI: şematik kesitin antet içine sığma kontrolü
+                        double kiPanelAlt = 0.0; // KALIPISKELESI: yan panel alt sınırı (katın kendi antet alt kotu)
                         double measurePlanRightBoundaryX = 0.0;
                         double donatiLeftSectionFromAxisX = 0.0;
                         int copyCount = layoutFlags.SingleCopyPerFloor
-                            ? 1
+                            ? (kiProje != null && kiProje.IzgaraPlani ? 2 : 1) // KALIPISKELESI: 2. kopya ızgara yerleşim planı
                             : (layoutFlags.CopiesPerFloor > 0 ? layoutFlags.CopiesPerFloor : 2);
                         if (copyCount < 1) copyCount = 1;
                         int donatiCopyIndex = copyCount - 1; // çoklu kopyada yalnızca son kopya donatılı
+                        // MANTARDOSEME: GPR mantar fiktif kiriş As'ı ana donatıyı aşıyorsa ALT / ÜST İLAVE kutu kopyaları.
+                        int altIlaveCopyIndex = -1, ustIlaveCopyIndex = -1;
+                        int[] isiCopyIndex = null; // ısı haritası kipi: ALT X, ALT Y, UST X, UST Y kopyaları
+                        MantarIlaveSonuc mantarIlaveSonuc = null;
+                        if (copyCount > 1 && layoutFlags.MantarIlave != null)
+                        {
+                            var ilaveKatlari = new List<FloorInfo> { floor };
+                            ilaveKatlari.AddRange(otherFloors);
+                            try { mantarIlaveSonuc = MantarIlaveHesapla(ilaveKatlari, elemUnion, layoutFlags.MantarIlave); }
+                            catch (System.Exception exIlave)
+                            {
+                                mantarIlaveSonuc = null;
+                                ed.WriteMessage("\nMANTARDOSEME: {0} ilave hesabi atlandi: {1}", floor.Name, exIlave.Message);
+                            }
+                            if (mantarIlaveSonuc != null)
+                            {
+                                ed.WriteMessage("\nMANTARDOSEME: {0} ilave - eslesen kiris {1}, derin {2}, egik {3}, GPR'siz {4}; alt kutu {5}, ust kutu {6}.",
+                                    floor.Name, mantarIlaveSonuc.EslesenKiris, mantarIlaveSonuc.DerinKiris, mantarIlaveSonuc.EgikKiris,
+                                    mantarIlaveSonuc.GprsizKiris, mantarIlaveSonuc.Alt.Count, mantarIlaveSonuc.Ust.Count);
+                                foreach (string oneri in mantarIlaveSonuc.AnaOneri)
+                                    ed.WriteMessage("\nMANTARDOSEME: {0} {1}", floor.Name, oneri);
+                                MantarIlaveGunlukYaz(floor, mantarIlaveSonuc);
+                                if (mantarIlaveSonuc.Rapor != null) (_mantarRaporKatlar ??= new List<MantarRaporKat>()).Add(mantarIlaveSonuc.Rapor);
+                                if (layoutFlags.MantarIlave.IsiHaritasi && mantarIlaveSonuc.IsiDugum != null)
+                                {
+                                    isiCopyIndex = new int[4];
+                                    for (int yz = 0; yz < 4; yz++)
+                                        isiCopyIndex[yz] = MantarIsiYuzVar(mantarIlaveSonuc, yz, layoutFlags.MantarIlave) ? copyCount++ : -1;
+                                }
+                                else
+                                {
+                                    if (mantarIlaveSonuc.Alt.Count > 0) altIlaveCopyIndex = copyCount++;
+                                    if (mantarIlaveSonuc.Ust.Count > 0) ustIlaveCopyIndex = copyCount++;
+                                }
+                            }
+                        }
                         // MANTARDOSEME: grubun bir katında zımbalama donatısı gereken kolon varsa donatılı kopyadan sonra zımbalama kopyası.
+                        // STA4CAD raporunda olmayan, plak sonlu eleman hesabıyla donatı gereken kolonlar da eklenir.
+                        List<GprZimbalamaKolon> zimTum = layoutFlags.MantarZimbalama?.ToList() ?? new List<GprZimbalamaKolon>();
+                        if (mantarIlaveSonuc != null)
+                        {
+                            var zimSeGunluk = new List<string>();
+                            try { zimTum = MantarZimbalamaSeEkle(zimTum, mantarIlaveSonuc, layoutFlags.MantarIlave?.St4Path, zimSeGunluk); } catch { }
+                            foreach (string gl in zimSeGunluk) ed.WriteMessage("\nMANTARDOSEME: {0} {1}", floor.Name, gl);
+                        }
                         int zimCopyIndex = -1;
-                        if (copyCount > 1 && layoutFlags.MantarZimbalama != null && layoutFlags.MantarZimbalama.Count > 0 &&
-                            MantarZimbalamaKatKolonlari(group.Select(i => _model.Floors[i]).ToList(), layoutFlags.MantarZimbalama.ToList()).Count > 0)
+                        if (copyCount > 1 && zimTum.Count > 0 &&
+                            MantarZimbalamaKatKolonlari(group.Select(i => _model.Floors[i]).ToList(), zimTum).Count > 0)
                         {
                             zimCopyIndex = copyCount;
                             copyCount++;
                         }
                         int lastCopyIndex = copyCount - 1;
+                        // Isı haritası kopyaları pafta sırasına girmez: antetin üstünde, ayrı bir sırada çizilir (antet düzeni değişmez).
+                        while (isiCopyIndex != null && lastCopyIndex > 0 && Array.IndexOf(isiCopyIndex, lastCopyIndex) >= 0) lastCopyIndex--;
+                        // İki sütun × iki sıra (ALT X, ALT Y / UST X, UST Y): pafta genişliğini aşıp yandaki katın ısı sırasına taşmaz.
+                        double[] isiSutunX = { cursorX, cursorX };
+                        int isiSay = 0;
+                        double isiYukariCm = 6000.0 * kalipAntetSpacingMul;
+                        double isiSiraCm = (floorAxisExt.Ymax - floorAxisExt.Ymin) + 1300.0 * kalipAntetSpacingMul;
                         for (int copyIndex = 0; copyIndex < copyCount; copyIndex++)
                         {
-                            double offsetX = cursorX - floorAxisExt.Xmin;
-                            double offsetY = baseDy;
-                            bool isDonatiCopy = copyCount > 1 && copyIndex == donatiCopyIndex;
+                            bool isIsiCopy = isiCopyIndex != null && Array.IndexOf(isiCopyIndex, copyIndex) >= 0;
+                            double offsetX = (isIsiCopy ? isiSutunX[isiSay % 2] : cursorX) - floorAxisExt.Xmin;
+                            double offsetY = isIsiCopy ? baseDy + isiYukariCm + (isiSay / 2) * isiSiraCm : baseDy;
+                            bool isDonatiCopy = copyCount > 1 && copyIndex == donatiCopyIndex && kiProje == null;
                             bool isZimCopy = copyIndex == zimCopyIndex;
                             ilerlemeKopyaNo = copyIndex + 1;
                             Ilerle(false, "kolon-kiris");
 
-                            if (!layoutFlags.NoAxes)
+                            _kiSaKutu = null;
+                            if (!layoutFlags.NoAxes && !(kiProje?.StatikVeri != null && KiStatikAksKopyala(tr, btr, kiProje, floor, offsetX, offsetY)))
+                            {
+                                // KALIPISKELESI: ST4 akslarının gerçek sınırı (kaydırılmış balonlar dahil) da aralık/antet hesabına girer.
+                                HashSet<ObjectId> aksOnce = kiProje != null && !isIsiCopy ? KiModelIdleri(btr) : null;
                                 DrawAxes(tr, btr, offsetX, offsetY, floorAxisExt, floor);
+                                if (aksOnce != null) _kiSaKutu = KiYeniKutu(tr, btr, aksOnce);
+                            }
                             PlanT(0);
                             DrawColumns(tr, btr, floor, offsetX, offsetY);
+                            DrawKolonApplicationIzColumns(tr, btr, labelFloorIdx, offsetX, offsetY);
                             PlanT(1);
                             DrawBeamsAndWalls(tr, btr, floor, offsetX, offsetY);
                             PlanT(2);
@@ -1322,14 +1534,25 @@ namespace ST4PlanIdCiz
                             FinalizeDeneme1DosemeHattiTopologyLayers(tr, btr, floor, offsetX, offsetY, elemUnion);
                             PlanT(7);
                             if (_kalip50Deneme2EksenGeoms != null)
+                            {
                                 _kalip50Deneme2CopyNo++;
+                                // KALIPDUZELT kayıt modu: kopya → kat eşlemesi (çizim geri alınır, yalnız kayıtlar kalır).
+                                _kalipDuzeltKopyalar?.Add((_kalip50Deneme2CopyNo, labelFloorIdx, floor.Name ?? string.Empty));
+                            }
                             deneme2EksenArtiTotal += DrawDeneme2DosemeEksenArtilari(tr, btr);
                             PlanT(8);
                             Ilerle(true, "kesit");
                             bool hasSimilarFloors = otherFloors.Count > 0;
-                            DrawFloorTitle(tr, btr, floor, offsetX, offsetY, floorAxisExt, isFoundationPlan: false, extraYOffsetCm: hasSimilarFloors ? 10.0 : 0.0);
-                            if (hasSimilarFloors)
+                            // Kalıp iskelesi: kat adı açıklaması yok; başlık planın altında (DrawKalipIskelesi*).
+                            if (kiProje == null)
+                                DrawFloorTitle(tr, btr, floor, offsetX, offsetY, floorAxisExt, isFoundationPlan: false, extraYOffsetCm: hasSimilarFloors ? 10.0 : 0.0);
+                            if (hasSimilarFloors && kiProje == null)
                                 DrawKalipSimilarFloorNamesNote(tr, btr, otherFloors, offsetX, offsetY, floorAxisExt, yAboveTopCm: 35.0);
+                            if (kiProje != null && copyIndex == 0)
+                                DrawKalipIskelesiOnCopy(tr, btr, db, kiProje, labelFloorIdx, offsetX, offsetY, floorAxisExt);
+                            else if (kiProje != null && copyIndex == 1)
+                                DrawKalipIskelesiIzgaraPlani(tr, btr, db, kiProje, labelFloorIdx, offsetX, offsetY, floorAxisExt);
+                            if (kiProje != null) kiSonOffX = offsetX;
                             PlanT(9);
                             double layMinX, layMaxX, layMinY, layMaxY, leftSectionMinX;
                             if (!layoutFlags.NoSections)
@@ -1346,21 +1569,52 @@ namespace ST4PlanIdCiz
                                 layMaxY = offsetY + floorAxisExt.Ymax;
                                 leftSectionMinX = layMinX;
                             }
+                            if (_kiSaKutu.HasValue)
+                            {
+                                // Statik projeden gelen akslar (balon, ölçü, eğik aks) ST4 sınırından taşabilir: yan yana kopyalar buna göre aralanır.
+                                layMinX = Math.Min(layMinX, _kiSaKutu.Value.MinPoint.X);
+                                layMaxX = Math.Max(layMaxX, _kiSaKutu.Value.MaxPoint.X);
+                                leftSectionMinX = Math.Min(leftSectionMinX, layMinX);
+                                if (kiProje != null) kiSaSagX = Math.Max(kiSaSagX, _kiSaKutu.Value.MaxPoint.X);
+                            }
                             // Yalnızca son kopya (donatı planı); önceki kopyalar boş (ölçü).
                             if (isDonatiCopy && gprKalipDosemeDonati != null && gprKalipDosemeDonati.Count > 0)
                                 gprDonatiSlabMatchCountTotal += DrawKalipDonatiPlanGprSlabNotes(
                                     tr, btr, db, floor, offsetX, offsetY, gprKalipDosemeDonati, countMatchedSlabs: true);
+                            if (mantarIlaveSonuc != null && isiCopyIndex != null && Array.IndexOf(isiCopyIndex, copyIndex) >= 0)
+                                MantarIsiKopyaHazirla(tr, btr, db, mantarIlaveSonuc, Array.IndexOf(isiCopyIndex, copyIndex), layoutFlags.MantarIlave,
+                                    offsetX, offsetY, floorAxisExt, hasSimilarFloors, floor.Name);
+                            if (mantarIlaveSonuc != null && (copyIndex == altIlaveCopyIndex || copyIndex == ustIlaveCopyIndex))
+                            {
+                                bool ustKopya = copyIndex == ustIlaveCopyIndex;
+                                int nIlave = DrawMantarIlaveOnCopy(tr, btr, db, mantarIlaveSonuc, ustKopya, layoutFlags.MantarIlave,
+                                    offsetX, offsetY, floorAxisExt, hasSimilarFloors);
+                                ed.WriteMessage("\nMANTARDOSEME: {0} {1} ilave kopyasina {2} kutu cizildi.", floor.Name, ustKopya ? "ust" : "alt", nIlave);
+                            }
                             if (isZimCopy)
                             {
                                 var grupKatlari = new List<FloorInfo> { floor };
                                 grupKatlari.AddRange(otherFloors);
                                 DrawMantarZimbalamaCopyTitle(tr, btr, offsetX, offsetY, floorAxisExt, hasSimilarFloors);
-                                int nZim = DrawMantarZimbalamaOnCopy(tr, btr, db, ed, grupKatlari, layoutFlags.MantarZimbalama.ToList(),
+                                int nZim = DrawMantarZimbalamaOnCopy(tr, btr, db, ed, grupKatlari, zimTum,
                                     offsetX, offsetY, elemUnion);
                                 ed.WriteMessage("\nMANTARDOSEME: {0} zimbalama kopyasina {1} kolon zimbalama donatisi cizildi.", floor.Name, nZim);
                             }
                             PlanT(11);
                             Ilerle(true, copyIndex + 1 < copyCount ? "sonraki kopya" : "antet");
+                            if (isIsiCopy)
+                            {
+                                GetSectionCutBalloonExtents(offsetX, offsetY, floorAxisExt,
+                                    out _, out double isiSagBalon, out _, out _,
+                                    out _, out _, out _, out _);
+                                if (isiSay == 0)
+                                {
+                                    double isiSonraki = (isiSagBalon + minPlanGapSameFloorCopiesCm) - (leftSectionMinX - isiSutunX[0]);
+                                    isiSutunX[1] = isiSutunX[0] + Math.Ceiling(Math.Max(0.0, isiSonraki - isiSutunX[0]) / 100.0) * 100.0;
+                                }
+                                isiSay++;
+                                continue;
+                            }
                             if (copyIndex == 0 && !layoutFlags.NoAntetAndBinaSema)
                             {
                                 // Antet tek olacak; sol yerleşim için ilk (soldaki) kopya kesit referansı tutulur.
@@ -1370,8 +1624,14 @@ namespace ST4PlanIdCiz
                                 antetLayMaxY = layMaxY;
                                 antetLeftSectionMinX = leftSectionMinX;
                                 antetBottom = GetLowestHorizontalColumnAxisY(offsetY, floorAxisExt) - 600.0 * kalipAntetSpacingMul;
+                                if (kiProje != null && _kiSaKutu.HasValue)
+                                    antetBottom = _kiSaKutu.Value.MinPoint.Y - 45.0 - 60.0 - 175.0; // statik akslar + plan başlığı + 175 cm
+                                kiPanelAlt = antetBottom; // yan panel kendi katının alt sınırıyla (içerik değişmesin)
+                                if (kiProje != null && !double.IsNaN(kiOrtakAntetAlt))
+                                    antetBottom = Math.Min(antetBottom, kiOrtakAntetAlt); // tüm paftalar aynı alt kotta
                             }
-                            if (copyIndex == donatiCopyIndex || copyIndex == zimCopyIndex)
+                            if (copyIndex == donatiCopyIndex || copyIndex == zimCopyIndex
+                                || copyIndex == altIlaveCopyIndex || copyIndex == ustIlaveCopyIndex)
                             {
                                 // Sağ hedef: aynı katın en sağdaki (donatılı / zımbalama) kopyasının en sağ dikey aksı.
                                 rightCopyRightVerticalAxisX = floorAxisExt.Xmax + offsetX;
@@ -1381,9 +1641,9 @@ namespace ST4PlanIdCiz
                             if (layoutFlags.SingleCopyPerFloor || copyCount <= 1)
                             {
                                 double layMinFromAxis = layMinX - cursorX;
-                                double requiredNextCursorX = (layMaxX + minPlanGapBetweenFloorsCm) - layMinFromAxis;
+                                double requiredNextCursorX = (layMaxX + (_kiSaKutu.HasValue && copyIndex < copyCount - 1 ? 175.0 : minPlanGapBetweenFloorsCm)) - layMinFromAxis;
                                 double requiredDelta = Math.Max(0.0, requiredNextCursorX - cursorX);
-                                axisDelta = Math.Ceiling(requiredDelta / 100.0) * 100.0;
+                                axisDelta = _kiSaKutu.HasValue && copyIndex < copyCount - 1 ? Math.Ceiling(requiredDelta / 25.0) * 25.0 : Math.Ceiling(requiredDelta / 100.0) * 100.0;
                             }
                             else if (copyIndex < lastCopyIndex)
                             {
@@ -1409,6 +1669,23 @@ namespace ST4PlanIdCiz
                             cursorX += axisDelta;
                             drawnCopyCount++;
                         }
+                        if (kiProje != null && hasFirstCopyAntetData)
+                        {
+                            // Kalıp iskelesi yan paneli (tablolar, detaylar, notlar): planın sağında, aynı paftada.
+                            double kiOffX = double.IsNaN(kiSonOffX) ? groupStartCursorX - floorAxisExt.Xmin : kiSonOffX;
+                            GetSectionCutBalloonExtents(kiOffX, baseDy, floorAxisExt,
+                                out _, out double kiSagBalon, out _, out double kiUstBalon,
+                                out _, out _, out _, out _);
+                            kiPlanUstY = Math.Max(kiUstBalon, _kiSaKutu.HasValue ? _kiSaKutu.Value.MaxPoint.Y : double.MinValue);
+                            kiPanelSolX = Math.Max(kiSagBalon, kiSaSagX + 50.0) + 150.0;
+                            if (DrawKalipIskelesiPanel(tr, btr, db, kiProje, labelFloorIdx, Math.Max(kiSagBalon, kiSaSagX + 50.0) + 150.0, kiUstBalon, kiPanelAlt + 120.0,
+                                    out double kiPanelSag, out double kiPanelUst))
+                            {
+                                rightCopyRightVerticalAxisX = Math.Max(rightCopyRightVerticalAxisX, kiPanelSag + 80.0 - AntetTargetRightExtraCm);
+                                antetLayMaxY = Math.Max(antetLayMaxY, kiPanelUst + 60.0);
+                                cursorX = Math.Max(cursorX, kiPanelSag + 400.0);
+                            }
+                        }
                         if (hasFirstCopyAntetData)
                         {
                             double antetSheetViewLeft = antetLeftSectionMinX - 140.0 * kalipAntetSpacingMul;
@@ -1420,7 +1697,7 @@ namespace ST4PlanIdCiz
                                 ? (antetSheetViewLeft + (desiredAntetTargetRightPostScale - antetSheetViewLeft) * 0.5)
                                 : desiredAntetTargetRightPostScale;
                             double plannedNextKatAntetOuterLeftTarget = desiredAntetTargetRightPostScale + Kolon50AntetGapBetweenSheetsCm * kalipAntetSpacingMul;
-                            string kalipAntetTitle = BuildKalipPlanAntetTitle(floor);
+                            string kalipAntetTitle = kiProje != null ? KiKatBasligi(floor.Name) + " KALIP İSKELESİ PLANI" : BuildKalipPlanAntetTitle(floor);
                             string benzerSatiri = BuildKalipBenzerKatSatiri(otherFloors);
                             PlanT(16);
                             bool kalipAntetOk = TryDrawAntetFromEmbeddedTemplate(
@@ -1440,7 +1717,16 @@ namespace ST4PlanIdCiz
                                 out double placedAntetOuterRight,
                                 out double placedAntetOuterTop,
                                 scaleTwoTimes: kalipScaleTwoTimes,
-                                useKalipAntetScaleOneHundred: kalipScaleTwoTimes);
+                                useKalipAntetScaleOneHundred: kalipScaleTwoTimes,
+                                metrajTablolariAtla: kiProje != null);
+                            if (kalipAntetOk && kiProje != null && !kalipScaleTwoTimes)
+                            {
+                                // Antetin üstündeki sağ sütun (şablon: x 4882..5457, başlık kutusu üstü y 1959; Out sağ kenar 5507).
+                                double sx1 = placedAntetOuterRight - 50.0, sx0 = sx1 - 575.0;
+                                DrawKalipIskelesiAntetSutunu(tr, btr, db, kiProje, labelFloorIdx, sx0, sx1, antetBottom + 300.0 + 20.0, placedAntetOuterTop - 50.0);
+                            }
+                            if (kalipAntetOk && kiProje != null && !kiProje.IlkAntetSol.HasValue)
+                            { kiProje.IlkAntetSol = placedAntetOuterLeft; kiProje.IlkAntetAlt = antetBottom; }
                             if (kalipAntetOk)
                             {
                                 kalipAntetOuterLeftDeltaFromSheetViewLeft = placedAntetOuterLeft - antetSheetViewLeft;
@@ -1461,20 +1747,33 @@ namespace ST4PlanIdCiz
                                     cursorX = minNextCursorXByAntetFallback;
                             }
                             // Bina şeması: her benzersiz kat anteti üstünde aynı blok tanımıyla bir kopya.
-                            if (kalipAntetOk && TryDrawKalip50WholeBuildingSchematicSectionAboveAntet(
+                            HashSet<ObjectId> semaOnce = kalipAntetOk && kiProje != null && kiProje.SemaKesitCiz && !double.IsNaN(kiPlanUstY) ? KiModelIdleri(btr) : null;
+                            if (kalipAntetOk && (kiProje == null || kiProje.SemaKesitCiz) && TryDrawKalip50WholeBuildingSchematicSectionAboveAntet(
                                     tr, btr, db, placedAntetOuterLeft, placedAntetOuterRight, placedAntetOuterTop,
                                     floor, otherFloors, ed))
                                 kalip50BinaSemaKesitSayisi++;
+                            if (semaOnce != null)
+                                KiSemaKesitAntetIcineAl(tr, btr, semaOnce, placedAntetOuterLeft + 50.0 + 120.0, placedAntetOuterTop - 50.0 - 80.0, kiPlanUstY + 80.0, kiPanelSolX - 80.0);
                             PlanT(13);
                         }
                         Ilerle(true, "sonraki kat");
                         drawnPlanCount++;
                     }
 
+                    if (_kalipDuzeltKopyalar != null)
+                    {
+                        // KALIPDUZELT kayıt modu: etiket konumları okunur, çizimin tamamı geri alınır (çizime nesne eklenmez).
+                        KalipDuzeltEtiketleriTopla(tr, btr);
+                        tr.Abort();
+                        return;
+                    }
                     KalipIlerleme.Bildir(1.0, "kaydediliyor");
                     ApplyPlanStructuralLayerDrawOrder(tr, btr);
                     PlanT(14);
                     tr.Commit();
+                    MantarIsiBekleyenleriCiz(db, ed, layoutFlags.MantarIlave);
+                    MantarOneriKaydet(st4SourcePath, layoutFlags.MantarIlave);
+                    MantarRaporHazirla(st4SourcePath, layoutFlags.MantarIlave, ed);
                     PlanT(15);
                     if (_planT != null)
                     {
@@ -1524,6 +1823,7 @@ namespace ST4PlanIdCiz
             }
             finally
             {
+                _kolonApplicationIzGeoms = null;
                 _isKalip50Mode = false;
                 _kalip50SuppressKirisPerdeKolonDosemeLabels = false;
                 _kalip50DrawSlabBoundaryPolylinesOnDosemeHatti = false;
@@ -2112,6 +2412,22 @@ namespace ST4PlanIdCiz
 
         /// <summary>DrawSlabs ile aynı kaynak: çizimde kolon + perde + kiriş birleşimi (döşeme kesimi ve GPR mavi yazı sınırı).
         /// MANTARDOSEME: çizilmeyen mantar şeritleri de dahil (kat sınırı ile aynı).</summary>
+        /// <summary>Union; taraflardan biri GeometryCollection ise (NTS reddeder) poligonlarına ayırıp birleştirir.</summary>
+        private static Geometry SlabCutGuvenliBirlesim(Geometry a, Geometry b)
+        {
+            try { return a.Union(b); }
+            catch
+            {
+                var parcalar = new List<Geometry>();
+                foreach (var g in new[] { a, b })
+                    foreach (var p in NetTopologySuite.Geometries.Utilities.PolygonExtracter.GetPolygons(g))
+                        if (p != null && !p.IsEmpty) parcalar.Add(p);
+                if (parcalar.Count == 0) return a;
+                try { return CascadedPolygonUnion.Union(parcalar); }
+                catch { return UnionPolygonsKeepParts(parcalar); }
+            }
+        }
+
         private Geometry BuildDrawnKolonPerdeKirisUnionForSlabCut(FloorInfo floor, double offsetX, double offsetY)
         {
             Geometry drawnKolonPerdeKirisUnion = BuildKolonUnionSameFloorOnly(floor, offsetX, offsetY);
@@ -2122,7 +2438,7 @@ namespace ST4PlanIdCiz
                     : CascadedPolygonUnion.Union(_drawnWallGeometriesForSlabCut);
                 if (wallsUnion != null && !wallsUnion.IsEmpty)
                     drawnKolonPerdeKirisUnion = drawnKolonPerdeKirisUnion != null && !drawnKolonPerdeKirisUnion.IsEmpty
-                        ? drawnKolonPerdeKirisUnion.Union(wallsUnion)
+                        ? SlabCutGuvenliBirlesim(drawnKolonPerdeKirisUnion, wallsUnion)
                         : wallsUnion;
             }
             if (_drawnBeamGeometriesForSlabCut != null && _drawnBeamGeometriesForSlabCut.Count > 0)
@@ -2132,7 +2448,7 @@ namespace ST4PlanIdCiz
                     : CascadedPolygonUnion.Union(_drawnBeamGeometriesForSlabCut);
                 if (beamsUnion != null && !beamsUnion.IsEmpty)
                     drawnKolonPerdeKirisUnion = drawnKolonPerdeKirisUnion != null && !drawnKolonPerdeKirisUnion.IsEmpty
-                        ? drawnKolonPerdeKirisUnion.Union(beamsUnion)
+                        ? SlabCutGuvenliBirlesim(drawnKolonPerdeKirisUnion, beamsUnion)
                         : beamsUnion;
             }
             // Çizilmeyen mantar şeritleri de merdiven/döşeme Difference'te engel (kat sınırı gibi).
@@ -3407,7 +3723,7 @@ namespace ST4PlanIdCiz
                 double hw = beam.WidthCm / 2.0;
                 ComputeBeamEdgeOffsets(beam.OffsetRaw, hw, out double upperEdge, out double lowerEdge);
                 Point2d q1 = a + perp.MultiplyBy(upperEdge), q2 = b + perp.MultiplyBy(upperEdge), q3 = b + perp.MultiplyBy(lowerEdge), q4 = a + perp.MultiplyBy(lowerEdge);
-                var wallPoly = factory.CreatePolygon(factory.CreateLinearRing(new[] { new Coordinate(q1.X, q1.Y), new Coordinate(q2.X, q2.Y), new Coordinate(q3.X, q3.Y), new Coordinate(q4.X, q4.Y), new Coordinate(q1.X, q1.Y) }));
+                var wallPoly = factory.CreatePolygon(factory.CreateLinearRing(beam.IsArc ? BeamBandRing(beam, a, b, upperEdge, lowerEdge) : new[] { new Coordinate(q1.X, q1.Y), new Coordinate(q2.X, q2.Y), new Coordinate(q3.X, q3.Y), new Coordinate(q4.X, q4.Y), new Coordinate(q1.X, q1.Y) }));
                 if (wallPoly == null || wallPoly.IsEmpty) continue;
                 Geometry wallToDraw = wallPoly;
                 if (kolonUnion != null && !kolonUnion.IsEmpty)
@@ -3436,6 +3752,17 @@ namespace ST4PlanIdCiz
                     var dim = sectionId > 0 && _model.ColumnDimsBySectionId.ContainsKey(sectionId) ? _model.ColumnDimsBySectionId[sectionId] : (W: 40.0, H: 40.0);
                     Point2d centerPt = new Point2d((colGeom.EnvelopeInternal.MinX + colGeom.EnvelopeInternal.MaxX) * 0.5, (colGeom.EnvelopeInternal.MinY + colGeom.EnvelopeInternal.MaxY) * 0.5);
                     cols.Add((colGeom, col, dim, centerPt, polygonSectionId));
+                }
+                if (beam.IsArc)
+                {
+                    // Yaylı perde: plan kesit kopyası ve görünüş açılmış (düzleştirilmiş) boyla çizilir.
+                    wallToDraw = StraightenArcGeometry(wallToDraw, beam, a, b);
+                    for (int ci = 0; ci < cols.Count; ci++)
+                    {
+                        var cg = ClipStraightenedArcColumn(StraightenArcGeometry(cols[ci].geom, beam, a, b), beam, a, b, factory);
+                        var ce = cg.EnvelopeInternal;
+                        cols[ci] = (cg, cols[ci].col, cols[ci].dim, new Point2d((ce.MinX + ce.MaxX) * 0.5, (ce.MinY + ce.MaxY) * 0.5), cols[ci].polygonSectionId);
+                    }
                 }
                 wallItems.Add((wallToDraw, beam.FixedAxisId, beam, cols));
             }
@@ -3601,6 +3928,9 @@ namespace ST4PlanIdCiz
             /// <summary>Plan altı yazı bloğunun üst Y'si (aks balonlarının altı) ve orta X'i.</summary>
             public double AltYaziY;
             public double AltYaziX;
+            /// <summary>Lejant için temiz yer: sol aks balonu X ve aks balonlarının altı Y (LejantVar ise).</summary>
+            public double LejantX, LejantY;
+            public bool LejantVar;
         }
 
         /// <summary>
@@ -3635,6 +3965,12 @@ namespace ST4PlanIdCiz
             if (planCopyCount < 1) planCopyCount = 1;
             try
             {
+                _temelAltaInenKolonKati = null;
+                var altaInen = BuildTemelAltaInenKolonKati();
+                _temelAltaInenKolonKati = altaInen.Count > 0 ? altaInen : null;
+                if (_temelAltaInenKolonKati != null)
+                    ed?.WriteMessage("\n{0}: Temele inen ust kat kolonu: {1}", cmdTag,
+                        string.Join(", ", altaInen.OrderBy(kv => kv.Key).Select(kv => kv.Value + "-" + kv.Key)));
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
                     try
@@ -3688,7 +4024,7 @@ namespace ST4PlanIdCiz
                         DrawPlanSections(tr, btr, db, firstFloor, offsetX, offsetY, firstFloorAxisExt, isFoundationPlan: true, firstFloorUnion,
                             out double layMinX, out double layMaxX, out double layMinY, out double layMaxY, out double leftSec);
                         GetSectionCutBalloonExtents(offsetX, offsetY, firstFloorAxisExt,
-                            out _, out double xRightBalloon, out double yBottomBalloonTemel, out _,
+                            out double xLeftBalloonTemel, out double xRightBalloon, out double yBottomBalloonTemel, out _,
                             out _, out _, out _, out _);
                         if (planCopyCount <= 1)
                         {
@@ -3742,7 +4078,10 @@ namespace ST4PlanIdCiz
                                 Envelope = env,
                                 TemelGeom = temelUnion,
                                 AltYaziY = yBottomBalloonTemel - Temel50BaslikAltAksBalonBoslukCm * TemelFoundationAnnotMul,
-                                AltYaziX = offsetX + (firstFloorAxisExt.Xmin + firstFloorAxisExt.Xmax) / 2.0
+                                AltYaziX = offsetX + (firstFloorAxisExt.Xmin + firstFloorAxisExt.Xmax) / 2.0,
+                                LejantX = xLeftBalloonTemel,
+                                LejantY = yBottomBalloonTemel - Temel50BaslikAltAksBalonBoslukCm * TemelFoundationAnnotMul,
+                                LejantVar = true
                             });
                         }
                     }
@@ -3775,6 +4114,7 @@ namespace ST4PlanIdCiz
             {
                 _temelFoundationScale = null;
                 _ntsDrawFactory = null;
+                _temelAltaInenKolonKati = null;
             }
         }
 
@@ -4385,7 +4725,7 @@ namespace ST4PlanIdCiz
                     C1(a.X + perp.X * lowerEdge, a.Y + perp.Y * lowerEdge),
                     C1(a.X + perp.X * upperEdge, a.Y + perp.Y * upperEdge)
                 };
-                geoms.Add(factory.CreatePolygon(factory.CreateLinearRing(coords)));
+                geoms.Add(factory.CreatePolygon(factory.CreateLinearRing(beam.IsArc ? BeamBandRing(beam, a, b, upperEdge, lowerEdge) : coords)));
             }
 
             // MANTARDOSEME: çizilmese bile mantar şeritleri kat/döşeme sınır birleşimine dahil.
@@ -4404,7 +4744,7 @@ namespace ST4PlanIdCiz
             {
                 if (GetSlabFloorNo(slab.SlabId) != floorNo) continue;
                 if (!TryComputeSlabAxisQuadRingCoords(slab, 0, 0, factory, out Coordinate[] sRing) || sRing == null) continue;
-                geoms.Add(factory.CreatePolygon(factory.CreateLinearRing(sRing)));
+                geoms.Add(SlabPolyWithArcEdges(slab, factory.CreatePolygon(factory.CreateLinearRing(sRing)), 0, 0, factory));
             }
 
             if (geoms.Count == 0) return null;
@@ -4490,6 +4830,7 @@ namespace ST4PlanIdCiz
                 LinearRing lr = factory.CreateLinearRing(ring5);
                 if (lr == null || !lr.IsValid) return false;
                 slabPoly = factory.CreatePolygon(lr);
+                slabPoly = SlabPolyWithArcEdges(slab, slabPoly, offsetX, offsetY, factory);
                 return slabPoly != null && !slabPoly.IsEmpty;
             }
             catch
@@ -10415,10 +10756,34 @@ namespace ST4PlanIdCiz
             Geometry unionResult = TryCascadedPolygonUnionSafe(allPolygons);
             if (unionResult != null && !unionResult.IsEmpty)
             {
+                unionResult = KatSiniriYarikKapat(unionResult);
                 string ringLayer = LayerKatSiniri;
                 // İç boşluk çevreleri tekrarlanmasın; dış sınır + ayrık adaların dış halkaları. Boşluk sınırı KALIP BOSLUK / BOS.
                 DrawGeometryRingsAsPolylines(tr, btr, unionResult, ringLayer, addHatch: false, applySmallTriangleTrim: false, exteriorRingsOnly: true, vertexAngleTolDeg: 0.3, minVertexDistCm: 0.1, collinearTolCm: 0.05);
             }
+        }
+
+        /// <summary>Kat sınırı yarık kapama payı (cm): elemanlar arası bu payın iki katından dar yarık/sıfır kalınlıklı uç kat sınırında giriş-çıkış çizmez.</summary>
+        private const double KatSiniriYarikPayCm = 1.5;
+
+        /// <summary>Birleşimi gönyeli (mitre) +pay/−pay tamponla kapatır: dik köşeler aynen kalır, dar yarıklar ve geri dönen uçlar kaybolur. Sonuç bozuksa ya da alan belirgin değişirse girdi döner.</summary>
+        private static Geometry KatSiniriYarikKapat(Geometry g)
+        {
+            try
+            {
+                var bp = new NetTopologySuite.Operation.Buffer.BufferParameters
+                {
+                    JoinStyle = NetTopologySuite.Operation.Buffer.JoinStyle.Mitre,
+                    MitreLimit = 10.0,
+                    EndCapStyle = NetTopologySuite.Operation.Buffer.EndCapStyle.Flat
+                };
+                Geometry c = g.Buffer(KatSiniriYarikPayCm, bp);
+                c = c?.Buffer(-KatSiniriYarikPayCm, bp);
+                if (c == null || c.IsEmpty || !c.IsValid) return g;
+                if (Math.Abs(c.Area - g.Area) > 0.002 * g.Area + 5000.0) return g;
+                return c;
+            }
+            catch { return g; }
         }
 
         /// <summary>Kat sınırı poligonu çizer: eleman birleşiminin tüm dış halkaları (birden fazla kapalı alan varsa hepsi). Union yoksa bbox dikdörtgeni.</summary>
@@ -11233,6 +11598,7 @@ namespace ST4PlanIdCiz
                 if (_ntsDrawFactory == null) _ntsDrawFactory = NtsGeometryServices.Instance.CreateGeometryFactory();
                 var factory = _ntsDrawFactory;
                 var dusey = new List<Geometry>(BuildColumnFootprintsForCutScore(floor));
+                if (_kolonApplicationIzGeoms != null) dusey.AddRange(_kolonApplicationIzGeoms);
                 foreach (var beam in MergeSameIdBeamsOnFloor(floor.FloorNo))
                 {
                     if (beam.IsWallFlag != 1) continue;
@@ -11301,6 +11667,7 @@ namespace ST4PlanIdCiz
         /// <summary>Kolon kesit: floorNo*100+colNo, floorNo*1000+colNo (TZN 1001,2001,8001), 1000+colNo. 2xx-9xx, 14xx, 2xxx-9xxx varsa 1000+colNo yok.</summary>
         private int ResolveColumnSectionId(int floorNo, int colNo)
         {
+            floorNo = TemelAltaInenKolonKatNo(floorNo, colNo);
             // ST4 başlık ColumnFloorKeyStep varsa önce onu kullan (1000’lik projelerde *100 yanlış eşleşmesin).
             int step = _model.ColumnFloorKeyStep > 0 ? _model.ColumnFloorKeyStep : 0;
             if (step > 0)
@@ -11332,6 +11699,7 @@ namespace ST4PlanIdCiz
         /// <summary>Poligon: ColumnFloorKeyStep varsa floorNo*step+colNo; yoksa *100 / *1000.</summary>
         private int ResolvePolygonPositionSectionId(int floorNo, int colNo)
         {
+            floorNo = TemelAltaInenKolonKatNo(floorNo, colNo);
             int step = _model.ColumnFloorKeyStep > 0 ? _model.ColumnFloorKeyStep : 0;
             if (step > 0)
             {
@@ -11413,7 +11781,13 @@ namespace ST4PlanIdCiz
 
                 Point2d labelRef = GetColumnLabelReferencePoint(center, col.AngleDeg, col.ColumnType, hw, hh, polygonSectionId);
                 if (!_kalip50SuppressKirisPerdeKolonDosemeLabels)
-                    AppendColumnLabel(tr, btr, labelRef, col.AngleDeg, col.ColumnNo, col.ColumnType, dim, floor, colPad);
+                {
+                    // Temele inen üst kat kolonu kendi katının adıyla yazılır.
+                    int etiketKatNo = TemelAltaInenKolonKatNo(floor.FloorNo, col.ColumnNo);
+                    FloorInfo etiketKat = etiketKatNo == floor.FloorNo ? floor
+                        : (_model.Floors.FirstOrDefault(f => f.FloorNo == etiketKatNo) ?? floor);
+                    AppendColumnLabel(tr, btr, labelRef, col.AngleDeg, col.ColumnNo, col.ColumnType, dim, etiketKat, colPad);
+                }
             }
         }
 
@@ -11669,7 +12043,7 @@ namespace ST4PlanIdCiz
         }
 
         /// <summary>Kolon etiketi: KOLON ISMI (BEYKENT), format "S" + Story ID + kolon no (haneli, örn. SB01 S15). Isim üstte boyut altta; boyut satırı kolon açısı yönünde altında.</summary>
-        private void AppendColumnLabel(Transaction tr, BlockTableRecord btr, Point2d refPoint, double angleDeg, int columnNo, int columnType, (double W, double H) dim, FloorInfo floor, int columnNoPadWidth = 2)
+        private void AppendColumnLabel(Transaction tr, BlockTableRecord btr, Point2d refPoint, double angleDeg, int columnNo, int columnType, (double W, double H) dim, FloorInfo floor, int columnNoPadWidth = 2, bool rebarLabel = true)
         {
             double ann = TemelFoundationAnnotMul;
             double labelHeightCm = 12.0 * ann;
@@ -11714,7 +12088,7 @@ namespace ST4PlanIdCiz
                     Rotation = rotationRad
                 };
                 AppendEntity(tr, btr, txt);
-                AppendKolonApplicationRebarLabel(tr, btr, floor, columnNo, namePos, angleRad, labelHeightCm, gapNameToDimCm);
+                if (rebarLabel) AppendKolonApplicationRebarLabel(tr, btr, floor, columnNo, namePos, angleRad, labelHeightCm, gapNameToDimCm);
                 return;
             }
             var txt1 = new DBText
@@ -11743,7 +12117,7 @@ namespace ST4PlanIdCiz
                 Rotation = rotationRad
             };
             AppendEntity(tr, btr, txt2);
-            AppendKolonApplicationRebarLabel(tr, btr, floor, columnNo, dimPos, angleRad, labelHeightCm, gapNameToDimCm);
+            if (rebarLabel) AppendKolonApplicationRebarLabel(tr, btr, floor, columnNo, dimPos, angleRad, labelHeightCm, gapNameToDimCm);
         }
 
         /// <summary>
@@ -11863,7 +12237,7 @@ namespace ST4PlanIdCiz
                     new Coordinate(q4.X, q4.Y),
                     new Coordinate(q1.X, q1.Y)
                 };
-                wallList.Add((factory.CreatePolygon(factory.CreateLinearRing(coordsWall)), beam.FixedAxisId));
+                wallList.Add((factory.CreatePolygon(factory.CreateLinearRing(beam.IsArc ? BeamBandRing(beam, a, b, upperEdge, lowerEdge) : coordsWall)), beam.FixedAxisId));
             }
             if (wallList.Count == 0) return;
             Geometry kolonUnion = BuildKolonUnionSameFloorOnly(floor, offsetX, offsetY);
@@ -12443,6 +12817,8 @@ namespace ST4PlanIdCiz
             Vector2d perp = new Vector2d(-u.Y, u.X);
             double hw = beam.WidthCm / 2.0;
             ComputeBeamEdgeOffsets(beam.OffsetRaw, hw, out double upperEdge, out double lowerEdge);
+            if (beam.IsArc)
+                return factory.CreatePolygon(factory.CreateLinearRing(BeamBandRing(beam, a, b, upperEdge, lowerEdge)));
             var coords = new[]
             {
                 new Coordinate((a + perp.MultiplyBy(upperEdge)).X, (a + perp.MultiplyBy(upperEdge)).Y),
@@ -12451,7 +12827,7 @@ namespace ST4PlanIdCiz
                 new Coordinate((a + perp.MultiplyBy(lowerEdge)).X, (a + perp.MultiplyBy(lowerEdge)).Y),
                 new Coordinate((a + perp.MultiplyBy(upperEdge)).X, (a + perp.MultiplyBy(upperEdge)).Y)
             };
-            return factory.CreatePolygon(factory.CreateLinearRing(coords));
+            return factory.CreatePolygon(factory.CreateLinearRing(beam.IsArc ? BeamBandRing(beam, a, b, upperEdge, lowerEdge) : coords));
         }
 
         /// <summary>Segment listesinden kiriş birleşim geometrisi (Union); kolon/perde Difference ve küçük artık filtre uygular.</summary>
@@ -12679,6 +13055,9 @@ namespace ST4PlanIdCiz
         }
 
         /// <summary>Verilen kattaki kolon ve perdelerin birleşik alanını (NTS Geometry) döndürür.</summary>
+        /// <summary>Son BuildKolonPerdeUnion çağrısının tek tek kolon/perde poligonları (birleştirilmeden).</summary>
+        private List<Geometry> _sonKolonPerdeParca;
+
         private Geometry BuildKolonPerdeUnion(FloorInfo floor, double offsetX, double offsetY)
         {
             var factory = _ntsDrawFactory;
@@ -12764,9 +13143,10 @@ namespace ST4PlanIdCiz
                     new Coordinate(q4.X, q4.Y),
                     new Coordinate(q1.X, q1.Y)
                 };
-                geoms.Add(factory.CreatePolygon(factory.CreateLinearRing(coordsWall)));
+                geoms.Add(factory.CreatePolygon(factory.CreateLinearRing(beam.IsArc ? BeamBandRing(beam, a, b, upperEdge, lowerEdge) : coordsWall)));
             }
 
+            _sonKolonPerdeParca = new List<Geometry>(geoms);
             if (geoms.Count == 0) return null;
             return geoms.Count == 1 ? geoms[0] : UnionPolygonsKeepParts(geoms);
         }
@@ -12999,7 +13379,7 @@ namespace ST4PlanIdCiz
                     new Coordinate(a.X + perp.X * lowerEdge, a.Y + perp.Y * lowerEdge),
                     new Coordinate(a.X + perp.X * upperEdge, a.Y + perp.Y * upperEdge)
                 };
-                geoms.Add(factory.CreatePolygon(factory.CreateLinearRing(coords)));
+                geoms.Add(factory.CreatePolygon(factory.CreateLinearRing(beam.IsArc ? BeamBandRing(beam, a, b, upperEdge, lowerEdge) : coords)));
             }
             if (geoms.Count == 0) return kolonPerde;
             return geoms.Count == 1 ? geoms[0] : NetTopologySuite.Operation.Union.CascadedPolygonUnion.Union(geoms);
@@ -13055,7 +13435,7 @@ namespace ST4PlanIdCiz
                 if (dir.Length <= 1e-9) continue;
                 Vector2d u = dir.GetNormal();
                 // Kiriş birleştirme/kesim iptal: uzatma sadece perde (duvar) için uygulanır; kirişler ham aks aralığıyla çizilir.
-                if (beam.IsWallFlag == 1 && kolonPerdeBoundary != null && !kolonPerdeBoundary.IsEmpty)
+                if (beam.IsWallFlag == 1 && !beam.IsArc && kolonPerdeBoundary != null && !kolonPerdeBoundary.IsEmpty)
                 {
                     var ptA = factory.CreatePoint(new Coordinate(a.X, a.Y));
                     var ptB = factory.CreatePoint(new Coordinate(b.X, b.Y));
@@ -13092,7 +13472,7 @@ namespace ST4PlanIdCiz
                         new Coordinate(q4.X, q4.Y),
                         new Coordinate(q1.X, q1.Y)
                     };
-                    wallList.Add((factory.CreatePolygon(factory.CreateLinearRing(coordsWall)), beam.FixedAxisId, beam, a, b));
+                    wallList.Add((factory.CreatePolygon(factory.CreateLinearRing(beam.IsArc ? BeamBandRing(beam, a, b, upperEdge, lowerEdge) : coordsWall)), beam.FixedAxisId, beam, a, b));
                 }
             }
 
@@ -13122,7 +13502,7 @@ namespace ST4PlanIdCiz
                     Point2d b0Axis = b;
                     // Adım 2: Kirişin kapsadığı alan ile kolonun kapsadığı alan kesişiyorsa, kesişen taraftaki ucu o kolonun merkezine (aks üzerinde izdüşüm) çek.
                     Vector2d axisDir = b - a;
-                    if (axisDir.Length > 1e-9)
+                    if (axisDir.Length > 1e-9 && !beam.IsArc)
                     {
                         Vector2d axisU = axisDir.GetNormal();
                         double len = axisDir.Length;
@@ -13212,7 +13592,7 @@ namespace ST4PlanIdCiz
                     };
                     if (!firstAlignedA.HasValue) { firstAlignedA = a; firstAlignedB = b; }
                     segmentEndpoints.Add((a, b));
-                    polygons.Add(factory.CreatePolygon(factory.CreateLinearRing(coordsBeam)));
+                    polygons.Add(factory.CreatePolygon(factory.CreateLinearRing(beam.IsArc ? BeamBandRing(beam, a, b, upperEdge, lowerEdge) : coordsBeam)));
                 }
                 if (polygons.Count == 0) continue;
                 // Aynı ID'li birden fazla parça varsa: kiriş boyu tüm parçanın uçlarına göre (bölünme noktaları uzunluğu etkilemez)
@@ -13522,6 +13902,15 @@ namespace ST4PlanIdCiz
             }
             catch { }
             BwT(7);
+            // Çift kiriş eşleri (aynı aks, farklı kot, örtüşen): etiket yeri hesabında birbirine engel sayılmaz; yoksa eş kiriş
+            // uç şeritlerini doldurup etiketi kirişin ortasına iter. Her iki etiket normal (tek kiriş) konumunda kalır.
+            var ciftKirisDisari = FindCiftKirisDisariEtiketleri(beamLabelInfos.Select(x => (x.beamId, x.drawnGeometry, x.firstBeam)).ToList());
+            var ciftKirisEsleri = new HashSet<(int, int)>();
+            foreach (var kv in ciftKirisDisari)
+            {
+                ciftKirisEsleri.Add((kv.Key, kv.Value.partnerId));
+                ciftKirisEsleri.Add((kv.Value.partnerId, kv.Key));
+            }
             foreach (var (beamId, drawnGeometry, firstBeam, firstA, firstB, minSegmentLengthCm) in beamLabelInfos)
             {
                 Vector2d dir = firstB - firstA;
@@ -13558,6 +13947,7 @@ namespace ST4PlanIdCiz
                     foreach (var x in beamLabelInfos)
                     {
                         if (x.beamId == beamId) continue;
+                        if (ciftKirisEsleri.Contains((beamId, x.beamId))) continue;
                         if (x.drawnGeometry == null || x.drawnGeometry.IsEmpty) continue;
                         if (!x.drawnGeometry.Intersects(zoneEnd1) && !x.drawnGeometry.Intersects(zoneEnd2)) continue;
                         var inter1 = EnsureBoundarySafe(x.drawnGeometry.Intersection(zoneEnd1), factory);
@@ -13619,6 +14009,8 @@ namespace ST4PlanIdCiz
             const double minSegmentAfterShortenCm = 1.0;
             int maxBeamNumero = beamLabelInfos.Count > 0 ? beamLabelInfos.Max(x => GetBeamNumero(x.firstBeam.BeamId)) : 0;
             int beamPad = GetLabelPadWidth(maxBeamNumero);
+            // Çift kiriş: aynı katta aynı aksta kot farklı, geometrisi örtüşen kirişler. Etiketleri üst üste binmesin diye
+            // birinin (tercihen normal kotta olanın) etiketi kirişin hemen üstüne yazılır; kirişin içine "CIFT KIRIS" notu konur.
             foreach (var (beamId, drawnGeometry, firstBeam, firstA, firstB, _) in beamLabelInfos)
             {
                 Vector2d dir = firstB - firstA;
@@ -13641,6 +14033,20 @@ namespace ST4PlanIdCiz
                 double labelHeightCm = BeamLabelRefHeightCm * plan100AnnotMul;
                 int charCount = Math.Max(1, labelText?.Length ?? 0);
                 double labelWidthCm = BeamLabelRefWidthCm * plan100AnnotMul * charCount / BeamLabelRefCharCount;
+
+                if (firstBeam.IsArc)
+                {
+                    // Yaylı kiriş: etiket yayın tepesinde dış yüzün dışında, teğet doğrultusunda.
+                    DrawArcElementLabel(tr, btr, db, firstBeam, firstA, firstB, labelText, labelHeightCm, null, inside: false, gapCm: 4.0 * plan100AnnotMul);
+                    if (!IsTemelPlanDraw && (firstBeam.Point1KotCm != 0 || firstBeam.Point2KotCm != 0)
+                        && TryBeamArcApex(firstBeam, firstA, firstB, out Point2d arcMid, out double arcTan))
+                    {
+                        double floorElevArc = floorInfo != null ? floorInfo.ElevationM : 0.0;
+                        double topArc = _model.BuildingBaseKotu + floorElevArc + (Math.Max(firstBeam.Point1KotCm, firstBeam.Point2KotCm) / 100.0);
+                        DrawKotBlockAtCenter(tr, btr, db, arcMid.X, arcMid.Y, topArc, topArc - (firstBeam.HeightCm > 0 ? firstBeam.HeightCm : 30.0) / 100.0, arcTan);
+                    }
+                    continue;
+                }
 
                 double tMin = (rectBottomLeft - firstA).DotProduct(u);
                 double tMax = (rectBottomRight - firstA).DotProduct(u);
@@ -13680,10 +14086,32 @@ namespace ST4PlanIdCiz
                     else
                         tIns = tMin;
                 }
+                bool ciftDisari = ciftKirisDisari.TryGetValue(beamId, out var ciftPartner);
+                Geometry ciftPartnerGeom = ciftDisari ? ciftPartner.geom : null;
                 double beamLabelPerpCm = pMin + labelOffsetFromAxisCm;
-                if (_temelFoundationScale == TemelFoundationPlanScale.Hundred ||
+                bool isPlan100Shift = _temelFoundationScale == TemelFoundationPlanScale.Hundred ||
                     _kolonApplicationScale == KolonApplicationPlanScale.Hundred ||
-                    _kalipPlanScale == KalipPlanScale.Hundred)
+                    _kalipPlanScale == KalipPlanScale.Hundred;
+                double pMaxBoth = (rectUpperRight - firstA).DotProduct(perp);
+                double pMinBoth = pMin;
+                double pMaxOverlap = pMaxBoth;
+                double tMinBoth = tMin, tMaxBoth = tMax;
+                if (ciftDisari && ciftPartnerGeom != null
+                    && GetBeamDrawnCorners(ciftPartnerGeom, firstA, u, perp, out Point2d partnerBl, out Point2d partnerUr, out _))
+                {
+                    double partnerPMax = (partnerUr - firstA).DotProduct(perp);
+                    pMaxOverlap = Math.Min(pMaxBoth, partnerPMax);
+                    pMaxBoth = Math.Max(pMaxBoth, partnerPMax);
+                    pMinBoth = Math.Max(pMinBoth, (partnerBl - firstA).DotProduct(perp));
+                    tMinBoth = Math.Max(tMin, (partnerBl - firstA).DotProduct(u));
+                    tMaxBoth = Math.Min(tMax, (partnerUr - firstA).DotProduct(u));
+                }
+                if (ciftDisari)
+                {
+                    // Etiket kirişin (ve eşinin) üst kenarının hemen dışında; yazının tabanı kenardan 2 cm uzakta.
+                    beamLabelPerpCm = pMaxBoth + labelOffsetFromAxisCm;
+                }
+                else if (isPlan100Shift)
                 {
                     double pCenterAlongPerp = (center - firstA).DotProduct(perp);
                     double inwardSign = pCenterAlongPerp >= beamLabelPerpCm ? 1.0 : -1.0;
@@ -13695,6 +14123,57 @@ namespace ST4PlanIdCiz
                 bool useBottomRight = isFixedX;
                 Point3d labelInsert = useBottomRight ? new Point3d(br.X, br.Y, 0) : new Point3d(insertion.X, insertion.Y, 0);
                 DrawBeamLabel(tr, btr, db, labelInsert, labelText, labelHeightCm, beamAngleRad, bottomLeftAligned: !useBottomRight);
+
+                if (ciftDisari)
+                {
+                    // "CIFT KIRIS": kirişin içinde, öteki etiketin bulunmadığı uçta (X aksı: etiket sağda → not solda; Y aksı: tersi).
+                    double ciftH = CiftKirisNotYukseklikCm * plan100AnnotMul;
+                    double ciftW = BeamLabelRefWidthCm * plan100AnnotMul * CiftKirisNotMetni.Length / BeamLabelRefCharCount * (CiftKirisNotYukseklikCm / BeamLabelRefHeightCm);
+                    double gapCm = 5.0 * plan100AnnotMul;
+                    double kotHalfCm = 25.0 * plan100AnnotMul;
+                    // Dolu aralıklar (kiriş ekseni boyunca): içerideki kiriş etiketi (eşininki aynı yerde) ve kot takımları.
+                    var ciftDolu = new List<(double a, double b)> { (tIns, tIns + labelWidthCm * 1.1) };
+                    if (firstBeam.Point1KotCm != 0 || firstBeam.Point2KotCm != 0)
+                        ciftDolu.Add((tCenter - kotHalfCm, tCenter + kotHalfCm));
+                    if (ciftPartner.beam != null && (ciftPartner.beam.Point1KotCm != 0 || ciftPartner.beam.Point2KotCm != 0)
+                        && ciftPartnerGeom.Centroid != null && !ciftPartnerGeom.Centroid.IsEmpty)
+                    {
+                        double ptc = (new Point2d(ciftPartnerGeom.Centroid.X, ciftPartnerGeom.Centroid.Y) - firstA).DotProduct(u);
+                        ciftDolu.Add((ptc - kotHalfCm, ptc + kotHalfCm));
+                    }
+                    double ciftLo = tMinBoth + gapCm;
+                    double ciftHi = tMaxBoth - gapCm - ciftW;
+                    double ciftT = 0;
+                    bool ciftSigar = false;
+                    if (ciftHi >= ciftLo)
+                    {
+                        // Tercih: etiketin karşı ucu (X aksı: etiket sağda → baştan; Y aksı: etiket solda → sondan).
+                        double stepCm = 2.0;
+                        int ciftN = (int)Math.Floor((ciftHi - ciftLo) / stepCm) + 1;
+                        for (int ck = 0; ck < ciftN && !ciftSigar; ck++)
+                        {
+                            double ct = isFixedX ? ciftLo + ck * stepCm : ciftHi - ck * stepCm;
+                            bool bos = true;
+                            foreach (var (da, dbb) in ciftDolu)
+                                if (ct - gapCm < dbb && ct + ciftW + gapCm > da) { bos = false; break; }
+                            if (bos) { ciftT = ct; ciftSigar = true; }
+                        }
+                    }
+                    if (ciftSigar)
+                    {
+                        double ciftPerp = pMinBoth + labelOffsetFromAxisCm;
+                        if (isPlan100Shift)
+                        {
+                            double pCenterAlongPerp = (center - firstA).DotProduct(perp);
+                            double inwardSign = pCenterAlongPerp >= ciftPerp ? 1.0 : -1.0;
+                            ciftPerp -= inwardSign * Temel100PerdeLabelShiftAlongPerpCm;
+                        }
+                        if (ciftPerp + ciftH > pMaxOverlap) ciftPerp = Math.Max(pMinBoth, (pMinBoth + pMaxOverlap - ciftH) * 0.5);
+                        Point2d ciftIns = firstA + u.MultiplyBy(ciftT) + perp.MultiplyBy(ciftPerp);
+                        try { EnsurePlanLayer(tr, db, LayerYazi, 4, LineWeight.LineWeight020, useDashed: false); } catch { }
+                        DrawBeamLabel(tr, btr, db, new Point3d(ciftIns.X, ciftIns.Y, 0), CiftKirisNotMetni, ciftH, beamAngleRad, LayerYazi, bottomLeftAligned: true);
+                    }
+                }
 
                 // Kot takımı: sadece kiriş üst kotu kat kotundan farklıysa; birleştirilmeden önceki poligon (drawnGeometry) merkezine ortalı; kirişin fixlendiği aksa göre döndürülür
                 if (!IsTemelPlanDraw && (firstBeam.Point1KotCm != 0 || firstBeam.Point2KotCm != 0))
@@ -13758,11 +14237,18 @@ namespace ST4PlanIdCiz
                 // Uzunluk yalnız merkez ± 500 cm çizgisinde kolon sınırıyla ölçülür: çizgi kutusuna değmeyen kolon parçaları sonucu değiştirmez.
                 Geometry kolonNearWall = KeepPolygonPartsNearSegment(kolonUnionForWalls, wallCenter, u, 500.0, factory);
                 double perdeLengthCm = GetPerdeLengthCm(wallCenter, u, kolonNearWall, factory, firstA.GetDistanceTo(firstB));
+                if (beam.IsArc && beam.WidthCm > 1.0) perdeLengthCm = drawnGeometry.Area / beam.WidthCm * BeamArcAxisLengthFactor(beam, firstA, firstB); // açılmış (aks) yay boyu, kolonlar arası
                 const double perdeLabelMinLengthForDimensionsCm = 160.0;
                 string labelText = perdeLengthCm < perdeLabelMinLengthForDimensionsCm
                     ? string.Format(CultureInfo.InvariantCulture, "P{0}{1}", katEtiketi, beamNumeroStr)
                     : string.Format(CultureInfo.InvariantCulture, "P{0}{1} ({2}/{3})",
                         katEtiketi, beamNumeroStr, (int)Math.Round(beam.WidthCm), (int)Math.Round(perdeLengthCm));
+                if (beam.IsArc)
+                {
+                    // Yaylı perde: etiket yay bandının içinde, tepede.
+                    DrawArcElementLabel(tr, btr, db, beam, firstA, firstB, labelText, wallLabelHeightCm, LayerPerdeYazisi, inside: true, gapCm: 0.0);
+                    continue;
+                }
                 double textWidthCm = EstimateTextWidthCm(labelText, wallLabelHeightCm);
                 double tMin = (rectBottomLeft - firstA).DotProduct(u);
                 double tMax = (rectBottomRight - firstA).DotProduct(u);
@@ -13902,7 +14388,7 @@ namespace ST4PlanIdCiz
                 Vector2d dir = b - a;
                 if (dir.Length <= 1e-9) continue;
                 Vector2d u = dir.GetNormal();
-                if (kolonPerdeBoundary != null && !kolonPerdeBoundary.IsEmpty)
+                if (!beam.IsArc && kolonPerdeBoundary != null && !kolonPerdeBoundary.IsEmpty)
                 {
                     var ptA = factory.CreatePoint(new Coordinate(a.X, a.Y));
                     var ptB = factory.CreatePoint(new Coordinate(b.X, b.Y));
@@ -13930,7 +14416,7 @@ namespace ST4PlanIdCiz
                     new Coordinate(q4.X, q4.Y),
                     new Coordinate(q1.X, q1.Y)
                 };
-                wallList.Add((factory.CreatePolygon(factory.CreateLinearRing(coordsWall)), beam.FixedAxisId, beam, a, b));
+                wallList.Add((factory.CreatePolygon(factory.CreateLinearRing(beam.IsArc ? BeamBandRing(beam, a, b, upperEdge, lowerEdge) : coordsWall)), beam.FixedAxisId, beam, a, b));
             }
             if (wallList.Count == 0) return;
 
@@ -13988,12 +14474,19 @@ namespace ST4PlanIdCiz
                     ? new Point2d(drawnGeometry.Centroid.X, drawnGeometry.Centroid.Y)
                     : new Point2d((firstA.X + firstB.X) * 0.5, (firstA.Y + firstB.Y) * 0.5);
                 double perdeLengthCm = GetPerdeLengthCm(wallCenter, u, kolonUnionForWalls, factory, firstA.GetDistanceTo(firstB));
+                if (beam.IsArc && beam.WidthCm > 1.0) perdeLengthCm = drawnGeometry.Area / beam.WidthCm * BeamArcAxisLengthFactor(beam, firstA, firstB); // açılmış (aks) yay boyu, kolonlar arası
                 const double perdeLabelMinLengthForDimensionsCm = 160.0;
                 string wallName = _isKolon50Mode ? ApplicationElementName("P", floor, beamNumeroStr) : "P" + katEtiketi + beamNumeroStr;
                 string labelText = perdeLengthCm < perdeLabelMinLengthForDimensionsCm
                     ? wallName
                     : string.Format(CultureInfo.InvariantCulture, "{0} ({1}/{2})",
                         wallName, (int)Math.Round(beam.WidthCm), (int)Math.Round(perdeLengthCm));
+                if (beam.IsArc)
+                {
+                    // Yaylı perde: etiket yay bandının içinde, tepede.
+                    DrawArcElementLabel(tr, btr, db, beam, firstA, firstB, labelText, wallLabelHeightCm, LayerPerdeYazisi, inside: true, gapCm: 0.0);
+                    continue;
+                }
                 double textWidthCm = EstimateTextWidthCm(labelText, wallLabelHeightCm);
                 double tMin = (rectBottomLeft - firstA).DotProduct(u);
                 double tMax = (rectBottomRight - firstA).DotProduct(u);
@@ -14287,7 +14780,7 @@ namespace ST4PlanIdCiz
             };
             try
             {
-                poly = factory.CreatePolygon(factory.CreateLinearRing(coords));
+                poly = factory.CreatePolygon(factory.CreateLinearRing(beam.IsArc ? BeamBandRing(beam, a, b, upperEdge, lowerEdge) : coords));
                 return poly != null && !poly.IsEmpty;
             }
             catch { return false; }
@@ -14465,6 +14958,7 @@ namespace ST4PlanIdCiz
                     coords[i] = new Coordinate(pts[i].X, pts[i].Y);
                 coords[pts.Length] = coords[0];
                 var slabPoly = factory.CreatePolygon(factory.CreateLinearRing(coords));
+                slabPoly = SlabPolyWithArcEdges(slab, slabPoly, offsetX, offsetY, factory);
                 if (slabPoly == null || slabPoly.IsEmpty)
                 {
                     if (labelSlabsNoGeometry.Contains(slab.SlabId))
@@ -14529,7 +15023,9 @@ namespace ST4PlanIdCiz
                             DrawGeometryRingsAsPolylines(tr, btr, toDraw, LayerDosemeHatti, addHatch: false, applySmallTriangleTrim: false);
                         }
                     }
-                    else if (isStair)
+                    else if (isStair
+                        // Merdivene bağlı ara sahanlık (kat altı kotlu): kirişle sınırlanmadığından planda görünmüyordu; merdivenle birlikte çizilir.
+                        || (slab.OffsetFromFloorCm < 0 && ShouldOmitSlabFromBinaView(slab)))
                         DrawGeometryRingsAsPolylines(tr, btr, toDraw, LayerMerdiven, addHatch: false, applySmallTriangleTrim: false);
                 }
 
@@ -14726,8 +15222,11 @@ namespace ST4PlanIdCiz
                     {
                         try
                         {
+                            // Bitişik = ortak kenar (kiriş yok). Kiriş ucunda köşe/kısa temas (0–35 cm) bitişik sayılmaz;
+                            // yoksa kirişle ayrılmış döşemeler tek etikete düşüyordu (PR_CD_02 DZ-022/033/077…).
                             if (records[indices[i]].toDraw != null && records[indices[j]].toDraw != null
-                                && records[indices[i]].toDraw.Touches(records[indices[j]].toDraw))
+                                && records[indices[i]].toDraw.Touches(records[indices[j]].toDraw)
+                                && SharedBoundaryLengthCm(records[indices[i]].toDraw, records[indices[j]].toDraw) >= 50.0)
                                 Union(i, j);
                         }
                         catch { }
@@ -15095,6 +15594,7 @@ namespace ST4PlanIdCiz
                 coords[i] = new Coordinate(pts[i].X, pts[i].Y);
             coords[pts.Length] = coords[0];
             var slabPoly = factory.CreatePolygon(factory.CreateLinearRing(coords));
+                slabPoly = SlabPolyWithArcEdges(slab, slabPoly, offsetX, offsetY, factory);
             // Poligon oluşmasa bile köşe merkezi geçerlidir; DrawSlabs / GPR notu merkez kullanır.
             if (slabPoly == null || slabPoly.IsEmpty) return true;
             toDraw = slabPoly;
@@ -15211,6 +15711,12 @@ namespace ST4PlanIdCiz
                 }
             }
             return groups;
+        }
+
+        private static double SharedBoundaryLengthCm(Geometry a, Geometry b)
+        {
+            try { return a.Boundary.Intersection(b.Boundary).Length; }
+            catch { return 0; }
         }
 
         private static double SafeGeomArea(Geometry g)
@@ -15447,7 +15953,7 @@ namespace ST4PlanIdCiz
                 double th = r.sf.ThicknessCm > 0 ? r.sf.ThicknessCm : 80.0;
                 // Kademeli radye: farklı kotlu radyeler ayrı etiket (RD-01, RD-02 …) alır.
                 RadyeEtiketKotlari(r.sf, baseKotu, out double topElev, out double bottomElev);
-                double load = r.sf.LiveLoadKNm2;
+                double load = r.sf.LiveLoadKNm2 + r.sf.FillLoadKNm2 * 1000.0;
                 var key = ((int)Math.Round(th), (int)Math.Round(topElev * 100), (int)Math.Round(bottomElev * 100), (int)Math.Round(load * 10));
                 if (!keyToIndices.TryGetValue(key, out var list)) { list = new List<int>(); keyToIndices[key] = list; }
                 list.Add(i);
@@ -15536,10 +16042,9 @@ namespace ST4PlanIdCiz
             double mainWidth = EstimateTextWidthCm(mainLabel, labelHeightCm);
             double blockWidth = mainWidth;
             double blockHeight = labelHeightCm;
-            string qLine = null;
-            if (sf.LiveLoadKNm2 > 0)
+            string qLine = FormatRadyeLoadLabelLine(thickness, sf.FillLoadKNm2, sf.LiveLoadKNm2);
+            if (qLine != null)
             {
-                qLine = string.Format(CultureInfo.InvariantCulture, "Q={0}kN/m²", FormatLiveLoadKNm2NumericForLabel(sf.LiveLoadKNm2));
                 blockWidth = Math.Max(blockWidth, EstimateTextWidthCm(qLine, subTextHeightCm));
                 blockHeight += mainToQCm + subTextHeightCm + qToUstKotCm;
             }
@@ -16327,6 +16832,8 @@ namespace ST4PlanIdCiz
                 copy.OffsetY += dy;
                 copy.AltYaziX += dx;
                 copy.AltYaziY += dy;
+                copy.LejantX += dx;
+                copy.LejantY += dy;
                 if (copy.Envelope != null)
                     copy.Envelope = new Envelope(copy.Envelope.MinX + dx, copy.Envelope.MaxX + dx, copy.Envelope.MinY + dy, copy.Envelope.MaxY + dy);
                 if (copy.TemelGeom != null && !copy.TemelGeom.IsEmpty)
@@ -16486,7 +16993,8 @@ namespace ST4PlanIdCiz
             bool useKolonAntetScaleOneHundred = false,
             bool useKalipAntetScaleOneHundred = false,
             bool fitSheetViewHeightToContent = false,
-            string antetScaleTextOverride = null)
+            string antetScaleTextOverride = null,
+            bool metrajTablolariAtla = false)
         {
             placedAntetOuterLeftAfterStretch = targetSheetViewLeft;
             placedAntetOuterRightAfterStretch = targetSheetViewLeft + (AntetDxfSheetViewXmax - AntetDxfSheetViewXmin);
@@ -16539,6 +17047,12 @@ namespace ST4PlanIdCiz
                         if (entSrc == null) continue;
                         var entDst = tr.GetObject(pair.Value, OpenMode.ForWrite) as Entity;
                         if (entDst == null) continue;
+                        // Kalıp iskelesi: şablonun betonarme tabloları (yönetmelik, deprem, zemin, malzeme, paspayı) çizilmez.
+                        if (metrajTablolariAtla && entSrc.BlockId.Equals(sourceMs.ObjectId) && (entSrc.Layer ?? "").StartsWith("Metraj Tablosu", StringComparison.OrdinalIgnoreCase))
+                        {
+                            entDst.Erase();
+                            continue;
+                        }
                         RemapAntetLayer(entDst);
                         ReplaceAntetDynamicTexts(entDst, antetValues, antetPlanTitle, useKolonAntetScaleOneHundred: useKolonAntetScaleOneHundred, useKalipAntetScaleOneHundred: useKalipAntetScaleOneHundred, antetScaleTextOverride: antetScaleTextOverride);
                         if (entSrc.BlockId.Equals(sourceMs.ObjectId))
@@ -16856,7 +17370,10 @@ namespace ST4PlanIdCiz
                     v.ZeminYatak = st4Yatak.ToString("0.00", CultureInfo.InvariantCulture);
                 if (TryGetSt4ColumnDouble(line7, 3, out double st4Tasima))
                     v.ZeminTasima = st4Tasima.ToString("0.00", CultureInfo.InvariantCulture);
-                if (TryGetSt4ColumnDouble(line18, 1, out double cRaw))
+                // V15'te başlığa bir satır eklendi; /Materials/ satır numarası sürüme göre değişir. Önce başlığa göre oku.
+                if (TryReadSt4MaterialGrades(st4SourcePath, out double fckMat, out _))
+                    v.CClass = Math.Round(fckMat, 0).ToString("0", CultureInfo.InvariantCulture);
+                else if (TryGetSt4ColumnDouble(line18, 1, out double cRaw))
                     v.CClass = Math.Round(cRaw / 10.0, 0).ToString("0", CultureInfo.InvariantCulture);
                 FillAntetDepremFromSt4(line4, line13, line14, v);
 
@@ -16875,6 +17392,10 @@ namespace ST4PlanIdCiz
                 }
             }
             catch { }
+            // ST4 başlığında proje adı yoksa proje kartındaki (PROJE.json) yapı sahibi
+            if (string.IsNullOrWhiteSpace(v.YapiSahibi)) v.YapiSahibi = ProjeKartiBaglanti.ProjeAdi(st4SourcePath);
+            // ST4 başlığında proje adı yoksa dosya adı (antette "YAPI SAHIBI" yer tutucusu kalmasın).
+            if (string.IsNullOrWhiteSpace(v.YapiSahibi)) v.YapiSahibi = Path.GetFileNameWithoutExtension(st4SourcePath);
             return v;
         }
 
@@ -17042,6 +17563,11 @@ namespace ST4PlanIdCiz
                 if (string.IsNullOrWhiteSpace(dir)) return;
                 string aakd = Path.Combine(dir, "A_AKD_D1.ST4");
                 if (!File.Exists(aakd)) return;
+                if (TryReadSt4MaterialGrades(aakd, out _, out double fykMat))
+                {
+                    v.BClass = Math.Round(fykMat, 0).ToString("0", CultureInfo.InvariantCulture);
+                    return;
+                }
                 string line18 = GetSt4Line(aakd, 18);
                 if (TryGetSt4ColumnDouble(line18, 2, out double bRaw))
                     v.BClass = Math.Round(bRaw / 10.0, 0).ToString("0", CultureInfo.InvariantCulture);
@@ -17055,7 +17581,15 @@ namespace ST4PlanIdCiz
 
             if (ent is DBText t)
             {
+                // Tarih alanı: yeni yazı eski yer tutucunun ortasında kalsın (sola yaslı DBText).
+                bool tarihAlani = string.Equals((t.TextString ?? "").Trim(), "TARIH", StringComparison.OrdinalIgnoreCase);
+                double eskiOrta = double.NaN;
+                if (tarihAlani) { try { var e0 = t.GeometricExtents; eskiOrta = (e0.MinPoint.X + e0.MaxPoint.X) / 2.0; } catch { } }
                 t.TextString = ReplaceAntetTextCore(t.TextString, v, antetPlanTitle, useTemelAntetScaleOneHundred, useKolonAntetScaleOneHundred, useKalipAntetScaleOneHundred, antetScaleTextOverride);
+                if (tarihAlani && !double.IsNaN(eskiOrta))
+                {
+                    try { var e1 = t.GeometricExtents; double dx = eskiOrta - (e1.MinPoint.X + e1.MaxPoint.X) / 2.0; if (Math.Abs(dx) > 1e-6) t.TransformBy(Matrix3d.Displacement(new Vector3d(dx, 0, 0))); } catch { }
+                }
                 return;
             }
             if (ent is MText mt)
@@ -17130,6 +17664,8 @@ namespace ST4PlanIdCiz
             if (AntetCRegex.IsMatch(s) && !string.IsNullOrWhiteSpace(v.CClass)) return "C" + v.CClass;
             if (AntetBRegex.IsMatch(s) && !string.IsNullOrWhiteSpace(v.BClass)) return "B" + v.BClass + "C";
             if (string.Equals(s.Trim(), "YAPI SAHIBI", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(v.YapiSahibi)) return v.YapiSahibi;
+            // Tarih alanı: çizimin alındığı gün.
+            if (string.Equals(s.Trim(), "TARIH", StringComparison.OrdinalIgnoreCase)) return DateTime.Now.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
             return text;
         }
 
@@ -19295,6 +19831,25 @@ namespace ST4PlanIdCiz
         }
 
         /// <summary>
+        /// Radye yük satırı (kalıp planı yük yazısı düzeninde): G=d×25+dolgu Q=… (kN/m²).
+        /// Dolgu STA4CAD V15'te gelir; dolgu yoksa G yalnız beton, Q sıfırsa yazılmaz.
+        /// </summary>
+        private static string FormatRadyeLoadLabelLine(double thicknessCm, double fillKNm2, double liveKNm2)
+        {
+            var ci = CultureInfo.InvariantCulture;
+            var parts = new List<string>();
+            double concreteKNm2 = Math.Max(thicknessCm, 0.0) / 100.0 * 25.0;
+            if (fillKNm2 > 1e-9)
+                parts.Add(string.Format(ci, "G={0}+{1}", FormatLiveLoadKNm2NumericForLabel(concreteKNm2), FormatLiveLoadKNm2NumericForLabel(fillKNm2)));
+            else if (concreteKNm2 > 1e-9)
+                parts.Add(string.Format(ci, "G={0}", FormatLiveLoadKNm2NumericForLabel(concreteKNm2)));
+            if (liveKNm2 > 1e-9)
+                parts.Add(string.Format(ci, "Q={0}", FormatLiveLoadKNm2NumericForLabel(liveKNm2)));
+            if (parts.Count == 0) return null;
+            return string.Join(" ", parts) + " (kN/m²)";
+        }
+
+        /// <summary>
         /// Döşeme/radye Q satırı: tam sayıysa ondalık gösterilmez (5); değilse :F1 yuvarlaması olmadan, sondaki gereksiz 0'lar olmadan (ör. 5.35).
         /// </summary>
         private static string FormatLiveLoadKNm2NumericForLabel(double knPerM2)
@@ -19639,6 +20194,45 @@ namespace ST4PlanIdCiz
         }
 
         /// <summary>Çizilen kiriş geometrisinin dış halka koordinatlarına göre, eksen yönü (u, perp) ile hizalı bounding köşelerini döndürür. origin: firstA. Sol alt, üst sağ, alt sağ.</summary>
+        private const string CiftKirisNotMetni = "CIFT KIRIS";
+        private const double CiftKirisNotYukseklikCm = 10.0;
+
+        /// <summary>
+        /// Çift kiriş eşleri: aynı katta, aynı aksta, kotu farklı ve çizilen geometrisi belirgin örtüşen kiriş çiftleri.
+        /// Dönüş: etiketi kirişin üstüne (dışına) taşınacak kiriş → eşinin geometrisi. Tercih normal kotta (kot farkı 0) olan;
+        /// genelde kot farkı küçük olan, eşitse sonraki.
+        /// </summary>
+        private Dictionary<int, (Geometry geom, BeamInfo beam, int partnerId)> FindCiftKirisDisariEtiketleri(List<(int beamId, Geometry geom, BeamInfo beam)> items)
+        {
+            var result = new Dictionary<int, (Geometry geom, BeamInfo beam, int partnerId)>();
+            if (items == null || items.Count < 2) return result;
+            for (int i = 0; i < items.Count; i++)
+            {
+                var a = items[i];
+                if (a.geom == null || a.geom.IsEmpty || a.beam == null) continue;
+                for (int j = i + 1; j < items.Count; j++)
+                {
+                    var b = items[j];
+                    if (b.geom == null || b.geom.IsEmpty || b.beam == null) continue;
+                    if (a.beam.FixedAxisId != b.beam.FixedAxisId) continue;
+                    if (GetBeamFloorNo(a.beam.BeamId) != GetBeamFloorNo(b.beam.BeamId)) continue;
+                    if (Math.Abs(a.beam.Point1KotCm - b.beam.Point1KotCm) < 0.5 && Math.Abs(a.beam.Point2KotCm - b.beam.Point2KotCm) < 0.5) continue;
+                    if (!a.geom.EnvelopeInternal.Intersects(b.geom.EnvelopeInternal)) continue;
+                    if (result.ContainsKey(a.beamId) || result.ContainsKey(b.beamId)) continue;
+                    double ov;
+                    try { ov = a.geom.Intersection(b.geom)?.Area ?? 0.0; }
+                    catch { continue; }
+                    double minArea = Math.Min(a.geom.Area, b.geom.Area);
+                    if (minArea <= 1e-6 || ov < 0.3 * minArea) continue;
+                    double kotA = Math.Max(Math.Abs(a.beam.Point1KotCm), Math.Abs(a.beam.Point2KotCm));
+                    double kotB = Math.Max(Math.Abs(b.beam.Point1KotCm), Math.Abs(b.beam.Point2KotCm));
+                    if (kotA < kotB - 1e-6) result[a.beamId] = (b.geom, b.beam, b.beamId);
+                    else result[b.beamId] = (a.geom, a.beam, a.beamId);
+                }
+            }
+            return result;
+        }
+
         private static bool GetBeamDrawnCorners(Geometry drawnGeometry, Point2d origin, Vector2d u, Vector2d perp, out Point2d bottomLeft, out Point2d upperRight, out Point2d bottomRight)
         {
             bottomLeft = default;
@@ -20346,6 +20940,9 @@ namespace ST4PlanIdCiz
                             OffsetRaw = b0.OffsetRaw,
                             Point1KotCm = s.Beam.Point1KotCm,
                             Point2KotCm = s.Beam.Point2KotCm,
+                            ArcSagittaCm = s.Beam.ArcSagittaCm,
+                            ArcApexDirX = s.Beam.ArcApexDirX,
+                            ArcApexDirY = s.Beam.ArcApexDirY,
                             IsWallFlag = 1
                         });
                     }
@@ -20386,6 +20983,9 @@ namespace ST4PlanIdCiz
                         OffsetRaw = b0.OffsetRaw,
                         Point1KotCm = b0.Point1KotCm,
                         Point2KotCm = b0.Point2KotCm,
+                        ArcSagittaCm = segs.Count == 1 ? b0.ArcSagittaCm : 0.0,
+                        ArcApexDirX = b0.ArcApexDirX,
+                        ArcApexDirY = b0.ArcApexDirY,
                         IsWallFlag = b0.IsWallFlag
                     });
                 }

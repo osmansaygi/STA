@@ -594,6 +594,14 @@ namespace ST4Yardimci
             PerdeBoslukRunner.RunInteractive();
         }
 
+        /// <summary>Kalıp planında çizilen hat boyunca kesit: kiriş, döşeme, kolon, perde ve boşlukları çizimden okur, Plan ID kalıp kesiti görünümünde çizer.</summary>
+        [CommandMethod("KALIPKESIT", CommandFlags.Modal)]
+        public void KalipKesit()
+        {
+            if (!Gate("KALIPKESIT")) return;
+            KalipKesitRunner.Run();
+        }
+
         [CommandMethod("DONATIBOYU")]
         public void DonatiBoyu()
         {
@@ -668,6 +676,35 @@ namespace ST4Yardimci
         {
             if (!GateIdle()) return;
             BetonKalipRunner.RunKomutSatiri();
+        }
+
+        [CommandMethod("KALIPISKELEMETRAJ", CommandFlags.Modal)]
+        public void KalipIskeleMetraj()
+        {
+            if (!GateIdle()) return;
+            KalipIskeleMetrajRunner.Run();
+        }
+
+        [CommandMethod("-KALIPISKELEMETRAJ", CommandFlags.Modal)]
+        public void KalipIskeleMetrajKomutSatiri()
+        {
+            if (!GateIdle()) return;
+            KalipIskeleMetrajRunner.RunKomutSatiri();
+        }
+
+        /// <summary>Metrajı çizilmiş projenin özeti: paftalardan kat kat demir, ST4'ten beton/kalıp ve iş iskelesi; tablo ve Excel.</summary>
+        [CommandMethod("GENELMETRAJ", CommandFlags.Modal)]
+        public void GenelMetraj()
+        {
+            if (!GateIdle()) return;
+            GenelMetrajRunner.Run();
+        }
+
+        [CommandMethod("-GENELMETRAJ", CommandFlags.Modal)]
+        public void GenelMetrajKomutSatiri()
+        {
+            if (!GateIdle()) return;
+            GenelMetrajRunner.RunKomutSatiri();
         }
 
         /// <summary>Mimari kat planındaki şaft/boşlukları kolon eşleşmesiyle hizalayıp kalıp planına aktarır; farkları işaretler.</summary>
@@ -800,6 +837,14 @@ namespace ST4Yardimci
         {
             if (!Gate("DONATIMETRAJ")) return;
             DonatiMetrajRunner.RunToplam();
+        }
+
+        /// <summary>Toplam metraj kat kat: seçilen paftaların demir tablolarını antet adına göre kat kat toplar.</summary>
+        [CommandMethod("DONATIMETRAJTOPLAMKAT")]
+        public void DonatiMetrajToplamKat()
+        {
+            if (!Gate("DONATIMETRAJ")) return;
+            GenelMetrajRunner.RunDemirKatKat();
         }
 
         [CommandMethod("DONATIMETRAJKATMANEKLE")]

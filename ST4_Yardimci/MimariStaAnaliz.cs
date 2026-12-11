@@ -241,6 +241,147 @@ namespace ST4Yardimci
             return sonuc;
         }
 
+        // ───────────── Kırık aks ucu ─────────────
+
+        /// <summary>Balon yüzünden ucu bükülmüş aks: balon aksın doğrultusuna taşınır, bükük parçalar silinir.</summary>
+        internal sealed class KirikUc
+        {
+            public Balon B;
+            public int Ana;                         // ana aks parçasının indeksi (segs içinde)
+            public bool AnaBasUcu;                  // zincir ana parçanın X0,Y0 ucuna bağlı
+            public readonly List<int> Zincir = new List<int>();   // balondan ana parçaya kadar bükük parçalar
+            public double Nx, Ny;                   // balonun yeni merkezi (ana parçanın doğrultusunda)
+            public bool Cakisik;                    // boş yer bulunamadı (başka balona değiyor)
+        }
+
+        private static double NoktaParca(double px, double py, double x0, double y0, double x1, double y1)
+        {
+            double dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy;
+            double t = l2 < 1e-12 ? 0 : Math.Max(0, Math.Min(1, ((px - x0) * dx + (py - y0) * dy) / l2));
+            double qx = x0 + t * dx - px, qy = y0 + t * dy - py;
+            return Math.Sqrt(qx * qx + qy * qy);
+        }
+
+        /// <summary>
+        /// Kullanıcı isteği 02.12.2026: mimari çizimde balonlar sığmadığı için aks ucu kırılıp yandaki balona götürülür
+        /// (A', L', M'…). STA4'e çevirirken aks düz olmalı, ad aynen kalmalı. Balondan başlayıp uçları değen parçalar
+        /// izlenir; aks boyunda (≥ 4 m), zincirdeki bir parçayla açı yapan ilk parça ana akstır. Balon ana aksın
+        /// doğrultusuna (eksen boyunca aynı yerine) taşınır; başka balona ya da aks çizgisine değerse dışa doğru kaydırılır.
+        /// </summary>
+        internal static List<KirikUc> KirikUcBul(List<AksParca> segs, List<Balon> balonlar, double b)
+        {
+            var sonuc = new List<KirikUc>();
+            double uTol = 2 * b, aciSin = Math.Sin(2 * Math.PI / 180);
+            Func<int, double, double, int> UcYakin = (i, x, y) =>
+            {
+                var s = segs[i];
+                double d0 = Math.Sqrt((s.X0 - x) * (s.X0 - x) + (s.Y0 - y) * (s.Y0 - y)), d1 = Math.Sqrt((s.X1 - x) * (s.X1 - x) + (s.Y1 - y) * (s.Y1 - y));
+                return d0 <= uTol && d0 <= d1 ? 0 : d1 <= uTol ? 1 : -1;
+            };
+            Func<int, int, bool> Paralel = (i, j) =>
+            {
+                AksParca p = segs[i], q = segs[j];
+                if (p.Boy < 1e-9 || q.Boy < 1e-9) return true;
+                return Math.Abs((p.X1 - p.X0) * (q.Y1 - q.Y0) - (p.Y1 - p.Y0) * (q.X1 - q.X0)) / (p.Boy * q.Boy) <= aciSin;
+            };
+            var kullanilan = new HashSet<int>();
+            foreach (var bl in balonlar)
+            {
+                double cTol = Math.Max(0.25 * bl.R, 3 * b);
+                // Balona değen parça: bir ucu çemberin üstünde (ya da içinde), öbür ucu dışarıda.
+                int ilk = -1, ilkUc = -1;
+                for (int i = 0; i < segs.Count && ilk < 0; i++)
+                {
+                    if (kullanilan.Contains(i)) continue;
+                    var s = segs[i];
+                    double d0 = Math.Sqrt((s.X0 - bl.X) * (s.X0 - bl.X) + (s.Y0 - bl.Y) * (s.Y0 - bl.Y));
+                    double d1 = Math.Sqrt((s.X1 - bl.X) * (s.X1 - bl.X) + (s.Y1 - bl.Y) * (s.Y1 - bl.Y));
+                    if (d0 <= bl.R + cTol && d1 > bl.R + cTol) { ilk = i; ilkUc = 1; }
+                    else if (d1 <= bl.R + cTol && d0 > bl.R + cTol) { ilk = i; ilkUc = 0; }
+                }
+                if (ilk < 0) continue;
+                // Balonun merkezi bu parçanın doğrusundaysa ve parça aks boyundaysa aks zaten düzdür.
+                if (segs[ilk].Boy >= AksTamBoy * b) continue;
+                var zincir = new List<int> { ilk };
+                int cur = ilk, curUc = ilkUc, ana = -1, anaUc = -1;
+                for (int adim = 0; adim < 6 && ana < 0; adim++)
+                {
+                    var c = segs[cur];
+                    double ux = curUc == 0 ? c.X0 : c.X1, uy = curUc == 0 ? c.Y0 : c.Y1;
+                    int sonraki = -1, sUc = -1;
+                    for (int j = 0; j < segs.Count; j++)
+                    {
+                        if (j == cur || zincir.Contains(j) || kullanilan.Contains(j)) continue;
+                        int u = UcYakin(j, ux, uy);
+                        if (u < 0) continue;
+                        if (sonraki >= 0) { sonraki = -2; break; }      // dallanma: kırık uç değil
+                        sonraki = j; sUc = u;
+                    }
+                    if (sonraki < 0) break;
+                    var sj = segs[sonraki];
+                    // Ana aks: aks boyunda (≥ 4 m) ve zincirle açı yapan ilk parça. Çapraz bağlantı 1 m'yi geçebilir.
+                    if (sj.Boy >= AksTamBoy * b && zincir.Any(z => !Paralel(z, sonraki))) { ana = sonraki; anaUc = sUc; break; }
+                    if (sj.Boy >= AksTamBoy * b) break;                  // düz devam eden uzun parça: kırık değil
+                    zincir.Add(sonraki); cur = sonraki; curUc = 1 - sUc;
+                }
+                if (ana < 0) continue;
+                var a = segs[ana];
+                double ax = anaUc == 0 ? a.X0 : a.X1, ay = anaUc == 0 ? a.Y0 : a.Y1;
+                double bx = anaUc == 0 ? a.X1 : a.X0, by = anaUc == 0 ? a.Y1 : a.Y0;
+                double dx = (ax - bx) / a.Boy, dy = (ay - by) / a.Boy;          // ana uçtan dışarı
+                double yan = (bl.X - ax) * -dy + (bl.Y - ay) * dx;
+                if (Math.Abs(yan) <= 0.35 * bl.R || Math.Abs(yan) > 6 * bl.R + 300 * b) continue;
+                var k = new KirikUc { B = bl, Ana = ana, AnaBasUcu = anaUc == 0 };
+                k.Zincir.AddRange(zincir);
+                foreach (int z in zincir) kullanilan.Add(z);
+                double s0 = Math.Max((bl.X - ax) * dx + (bl.Y - ay) * dy, 1.2 * bl.R);
+                k.Nx = ax + s0 * dx; k.Ny = ay + s0 * dy;
+                sonuc.Add(k);
+            }
+
+            // Çakışma: taşınan balon başka balona ya da aks çizgisine değmesin; değerse eksen boyunca dışa kaydırılır.
+            var silinen = new HashSet<int>(sonuc.SelectMany(q => q.Zincir));
+            var cizgiler = new List<double[]>();
+            for (int i = 0; i < segs.Count; i++) if (!silinen.Contains(i) && segs[i].Boy >= AksEnAz * b) cizgiler.Add(new[] { segs[i].X0, segs[i].Y0, segs[i].X1, segs[i].Y1, i });
+            var yer = balonlar.ToDictionary(q => q, q => new[] { q.X, q.Y });
+            foreach (var k in sonuc.OrderBy(q => Math.Abs((q.B.X - q.Nx)) + Math.Abs(q.B.Y - q.Ny)))
+            {
+                var a = segs[k.Ana];
+                double ax = k.AnaBasUcu ? a.X0 : a.X1, ay = k.AnaBasUcu ? a.Y0 : a.Y1;
+                double dx = (k.AnaBasUcu ? a.X0 - a.X1 : a.X1 - a.X0) / a.Boy, dy = (k.AnaBasUcu ? a.Y0 - a.Y1 : a.Y1 - a.Y0) / a.Boy;
+                double r = k.B.R, s0 = (k.Nx - ax) * dx + (k.Ny - ay) * dy;
+                bool bulundu = false;
+                // 1. tur: balon başka balona ve aks çizgisine değmesin, uzatılan aks başka balondan geçmesin.
+                // 2. tur (sık akslarda bu imkânsız): yalnız balonlar üst üste binmesin, gerekirse dışa doğru basamaklanır.
+                for (int tur = 0; tur < 2 && !bulundu; tur++)
+                for (int n = 0; n <= 12 && !bulundu; n++)
+                {
+                    double s = s0 + n * 2.2 * r, cx = ax + s * dx, cy = ay + s * dy;
+                    double ex = ax + (s - r) * dx, ey = ay + (s - r) * dy;      // uzatılan aks ucu (balon kenarı)
+                    bool bos = true;
+                    foreach (var o in balonlar)
+                    {
+                        if (o == k.B) continue;
+                        double[] p = yer[o];
+                        if (Math.Sqrt((p[0] - cx) * (p[0] - cx) + (p[1] - cy) * (p[1] - cy)) < 1.05 * (r + o.R)) { bos = false; break; }
+                        if (tur == 0 && s - r > 0 && NoktaParca(p[0], p[1], ax, ay, ex, ey) < 0.95 * o.R) { bos = false; break; }
+                    }
+                    if (bos && tur == 0)
+                        foreach (var c in cizgiler)
+                        {
+                            if ((int)c[4] == k.Ana) continue;
+                            if (NoktaParca(cx, cy, c[0], c[1], c[2], c[3]) < 0.95 * r) { bos = false; break; }
+                        }
+                    if (!bos) continue;
+                    k.Nx = cx; k.Ny = cy; bulundu = true;
+                    cizgiler.Add(new[] { ax, ay, ex, ey, k.Ana });
+                }
+                if (!bulundu) k.Cakisik = true;
+                yer[k.B] = new[] { k.Nx, k.Ny };
+            }
+            return sonuc;
+        }
+
         /// <summary>
         /// Adı olmayan akslara ad üretir (kullanıcı kuralı 14.11.2026): yatay doğrultuda sıralanan akslar (düşey çizgiler)
         /// soldan sağa 1, 2, 3…; düşey doğrultuda sıralananlar (yatay çizgiler) yukarıdan aşağıya A, B, C…

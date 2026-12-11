@@ -78,6 +78,8 @@
     <Reference Include="Microsoft.CSharp" />
     <Reference Include="System.Management" />
     <Reference Include="System.Runtime.Serialization" />
+    <!-- GENELMETRAJ Excel (.xlsx) yazıcısı: ZipArchive. -->
+    <Reference Include="System.IO.Compression" />
     <!-- BaHomeRibbonManager: AdWindows (AutoCAD.NET paketi) WPF tipleri. -->
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
@@ -89,6 +91,7 @@
     <Compile Include="..\Ortak\BeykentStil\*.cs" Link="Ortak\%(Filename)%(Extension)" />
     <Compile Include="..\Ortak\Monolit\*.cs" Link="Ortak\Monolit\%(Filename)%(Extension)" />
     <Compile Include="..\Ortak\Sta4\*.cs" Link="Ortak\Sta4\%(Filename)%(Extension)" />
+    <Compile Include="..\Ortak\ProjeKarti\*.cs" Link="Ortak\ProjeKarti\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup Condition="'$(AutoCAD2027Build)' == 'true'">
     <Reference Include="System.Management">

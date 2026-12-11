@@ -23,6 +23,9 @@ namespace ST4PlanIdCiz
         /// <summary>Test: "set:12/40,16/40,..." seçimi atlayıp bu kademe kümesini kullanır.</summary>
         internal static string AkilliDeneme;
 
+        /// <summary>Kullanıcı kuralı (30.11.2026): ilave aralığı ana donatı aralığından bağımsız /20 ve /30 (ana /15 projede de).</summary>
+        private const int IlaveAralikCm = 20;
+
         private const double StokBoyCm = 1200.0;
 
         /// <summary>Kıyas için: grup sadeleştirmesi uygulanmaz.</summary>
@@ -71,7 +74,7 @@ namespace ST4PlanIdCiz
             {
                 new KeyValuePair<string, List<DonatiAdim>>("mevcut", varsayilan)
             };
-            foreach (KeyValuePair<string, List<int[]>> k in HizaliKumeler(ProjeCaplari(st4Path, genel), AnaAralik(genel)))
+            foreach (KeyValuePair<string, List<int[]>> k in HizaliKumeler(ProjeCaplari(st4Path, genel), IlaveAralikCm))
                 adaylar.Add(new KeyValuePair<string, List<DonatiAdim>>(k.Key, Merdiven(st4Path, genel, k.Value)));
 
             var ozetler = new List<MetrajOzet>();
@@ -122,7 +125,9 @@ namespace ST4PlanIdCiz
             var c = new SortedSet<int>(caps);
             if (!c.Contains(12)) c.Add(12);
             int min = c.Min, max = c.Max;
-            int bucuk = s * 3 % 2 == 0 ? s * 3 / 2 : 0;
+            // 1,5s 5'in katı değilse (ana /15 → 22,5) ana ızgaraya hizalı 2s kullanılır (/15 → /30). Aksi halde tek
+            // aralık /15 kalıyor, her yer ø12/15 oluyordu (ARD_A_03: 5549 → 8465 kg).
+            int bucuk = s * 3 % 2 == 0 && s * 3 / 2 % 5 == 0 ? s * 3 / 2 : 2 * s;
             var tum = new List<int[]>();
             foreach (int cap in c)
             {

@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <!-- 10.0.19041: taranmış zemin etüdü PDF'leri için Windows.Data.Pdf + Windows.Media.Ocr (Türkçe) -->
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>IstinatDuvari</RootNamespace>
+    <AssemblyName>IstinatDuvari</AssemblyName>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon Condition="Exists('Varliklar\istinat.ico')">Varliklar\istinat.ico</ApplicationIcon>
+    <Version>1.7.1</Version>
+  </PropertyGroup>
+
+  <!-- Çizim modeli, önizleme/PDF çizicisi ve antet şablonu CelikCati ile; PDF yazıcı GesRaporu ile ortak (bağlantılı derlenir, değiştirilmez). -->
+  <ItemGroup>
+    <Compile Include="..\CelikCati\Cizim.cs" Link="Ortak\Cizim.cs" />
+    <Compile Include="..\CelikCati\CizimGdi.cs" Link="Ortak\CizimGdi.cs" />
+    <Compile Include="..\CelikCati\CizimPdf.cs" Link="Ortak\CizimPdf.cs" />
+    <Compile Include="..\CelikCati\CelikAntet.cs" Link="Ortak\CelikAntet.cs" />
+    <Compile Include="..\GesRaporu\PdfYazici.cs" Link="Ortak\PdfYazici.cs" />
+    <None Include="..\GesRaporu\Varliklar\beykent.png" Link="Varliklar\beykent.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Varliklar\**" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Varliklar\istinat.ico" LogicalName="IstinatDuvari.Simge" Condition="Exists('Varliklar\istinat.ico')" />
+    <EmbeddedResource Include="Varliklar\celik_antet.dwg" LogicalName="CelikCati.Antet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PDFsharp" Version="6.2.0" />
+    <PackageReference Include="ACadSharp" Version="3.1.12" />
+    <PackageReference Include="PdfPig" Version="0.1.11" />
+  </ItemGroup>
+
+  <!-- Masaüstü kısayolu bin\Uygulama\IstinatDuvari.exe'yi açar: her Release derlemesi oraya da kopyalanır. -->
+  <Target Name="UygulamaKlasorunuGuncelle" AfterTargets="Build"
+          Condition="'$(Configuration)' == 'Release' And '$([System.IO.Path]::GetFullPath($(OutDir)))' != '$([System.IO.Path]::GetFullPath($(MSBuildProjectDirectory)\bin\Uygulama\))'">
+    <ItemGroup>
+      <UygulamaDosyasi Include="$(OutDir)**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(UygulamaDosyasi)" DestinationFiles="@(UygulamaDosyasi->'$(MSBuildProjectDirectory)\bin\Uygulama\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" ContinueOnError="WarnAndContinue" Retries="0" />
+  </Target>
+
+</Project>

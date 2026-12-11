@@ -1,0 +1,10 @@
+{
+  "dll": "C:\\Users\\BEYKENT\\Documents\\CURSOR\\Osman_donusum\\NETLOAD\\ST4_Yardimci_20261020_202713.dll",
+  "framework": "net48",
+  "sha256": "8eaafd79de704746921ad1f30c73b1741eca1643aca6e90d6067c5be14098046",
+  "native_test": "gpr-native-release-result.txt",
+  "drawing_entities": 9987,
+  "audit_errors": 0,
+  "original_sources_byte_equal": true,
+  "live_user_AutoCAD_load": false
+}

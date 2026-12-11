@@ -744,12 +744,20 @@ namespace ST4PlanIdCiz
             tr.AddNewlyCreatedDBObject(txt, true);
         }
 
-        private static void DrawOnlyFloorElevations(Transaction tr, Database db, Point3d ins, St4Model model, List<double> bayWidthsCm, double datumM, List<string> yatayLabels, Editor ed)
+        /// <summary>CEPHEISKELESI: görünüş / enine kesit için aynı çizim (kotlar, başlık ve kat adedi dışarıdan verilir).</summary>
+        internal static void CiGorunusCiz(Transaction tr, Database db, Point3d ins, List<double> kotlarM, List<double> bayWidthsCm, double datumM, List<string> yatayLabels, Editor ed, string baslik, int katAdedi, bool enine)
+        {
+            EnsureKesitDrawLayers(tr, db);
+            DrawOnlyFloorElevations(tr, db, ins, null, bayWidthsCm, datumM, yatayLabels, ed, kotlarM, baslik, katAdedi, enine);
+        }
+
+        private static void DrawOnlyFloorElevations(Transaction tr, Database db, Point3d ins, St4Model model, List<double> bayWidthsCm, double datumM, List<string> yatayLabels, Editor ed,
+            List<double> kotlarM = null, string baslik = null, int katAdedi = -1, bool enine = false)
         {
             // Sabit 0.00 zorlanmaz: cizimde referans kot + bu kotun ustundeki ST4 kat kotlari kullanilir.
             // Not: ST4 "kat kotu" listesi floor satirlarindan gelir; bina taban kotu burada otomatik satir yapilmaz.
-            var st4FloorElevs = model.Floors
-                .Select(f => model.BuildingBaseKotu + f.ElevationM)
+            var st4FloorElevs = (kotlarM ?? model.Floors
+                .Select(f => model.BuildingBaseKotu + f.ElevationM))
                 .Distinct()
                 .OrderBy(z => z)
                 .ToList();
@@ -846,7 +854,7 @@ namespace ST4PlanIdCiz
                 double yKot3 = floorBaseY + 130.0;
                 double yKot4 = floorBaseY + 180.0;
 
-                if (yKot4 > yLastKatKot + 1e-6) break;
+                if (katAdedi >= 0 ? fi >= katAdedi : yKot4 > yLastKatKot + 1e-6) break;
 
                 double absKot2M = datumM + (fi * floorHeightCm + 80.0) / 100.0;
 
@@ -888,7 +896,7 @@ namespace ST4PlanIdCiz
                     }
                 }
 
-                DrawYatayTopukByBays(tr, db, btr, axisXs, yKot2, yKot3, yKot4, yatayLabels);
+                DrawYatayTopukByBays(tr, db, btr, axisXs, yKot2, yKot3, yKot4, yatayLabels, enine ? 1 : 3);
 
                 if (!string.IsNullOrEmpty(c1Path) && File.Exists(c1Path) && longBayIndices.Count > 0)
                 {
@@ -988,7 +996,7 @@ namespace ST4PlanIdCiz
                 Layer = LayerKesitIsmi,
                 Height = kesitTitleHeightCm,
                 TextStyleId = GetOrCreateYaziBeykentTextStyle(tr, db),
-                TextString = "\u0130SKELE KES\u0130T\u0130 (1:50)",
+                TextString = baslik ?? "\u0130SKELE KES\u0130T\u0130 (1:50)",
                 HorizontalMode = TextHorizontalMode.TextCenter,
                 VerticalMode = TextVerticalMode.TextTop,
                 Position = new Point3d(titleCx, titleYTop, 0),
@@ -1000,7 +1008,7 @@ namespace ST4PlanIdCiz
             tr.AddNewlyCreatedDBObject(titleTxt, true);
         }
 
-        private static void DrawYatayTopukByBays(Transaction tr, Database db, BlockTableRecord btr, List<double> axisXs, double y1, double y2, double y3, List<string> labels)
+        private static void DrawYatayTopukByBays(Transaction tr, Database db, BlockTableRecord btr, List<double> axisXs, double y1, double y2, double y3, List<string> labels, int satirAdedi = 3)
         {
             if (axisXs == null || axisXs.Count < 2) return;
             ObjectId textStyleId = GetOrCreateYaziBeykentTextStyle(tr, db);
@@ -1010,7 +1018,7 @@ namespace ST4PlanIdCiz
             const double topukAboveUpperCm = 13.0;
 
             double[] targetRows = { y1, y2, y3 };
-            for (int yi = 0; yi < targetRows.Length; yi++)
+            for (int yi = 0; yi < targetRows.Length && yi < satirAdedi; yi++)
             {
                 double yCenter = targetRows[yi];
                 double yLo = yCenter - pairHalfGap;

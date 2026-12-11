@@ -32,7 +32,7 @@ namespace RaporBirlestir
 
         // ------------------------------------------------------------ yazı tipi çözümü
 
-        private sealed class Yazitipi
+        internal sealed class Yazitipi
         {
             public bool IkiBayt;
             public readonly Dictionary<int, string> KodMetin = new();
@@ -72,7 +72,7 @@ namespace RaporBirlestir
             }
         }
 
-        private static Yazitipi YazitipiOku(PdfDictionary f)
+        internal static Yazitipi YazitipiOku(PdfDictionary f)
         {
             var y = new Yazitipi { IkiBayt = f.Elements.GetName("/Subtype") == "/Type0" };
             if (!y.IkiBayt)
@@ -270,7 +270,7 @@ namespace RaporBirlestir
         // PDFsharp'ın yazıcısı bazı işaretli içerik (BDC/MP sözlükleri) ve dize türlerini yazamıyor;
         // okunan her öğe burada birebir karşılığıyla yazılır, tanınmayan öğede sayfa değiştirilmez.
 
-        private static byte[] IcerikYaz(CSequence seq)
+        internal static byte[] IcerikYaz(CSequence seq)
         {
             var sb = new StringBuilder();
             foreach (var o in seq)
@@ -357,7 +357,7 @@ namespace RaporBirlestir
             }
         }
 
-        private static bool GosterimMi(COperator op) =>
+        internal static bool GosterimMi(COperator op) =>
             op.OpCode.OpCodeName is OpCodeName.Tj or OpCodeName.TJ;
 
         /// <summary>Satırın bittiğini gösteren komut: ET, Tm, T*, ' , " ya da dikey kaydırmalı Td/TD.</summary>
@@ -379,7 +379,7 @@ namespace RaporBirlestir
             }
         }
 
-        private static double Sayi(CObject o) => o switch
+        internal static double Sayi(CObject o) => o switch
         {
             CReal r => r.Value,
             CInteger n => n.Value,
@@ -389,7 +389,7 @@ namespace RaporBirlestir
 
         private static string Normal(string s) => Regex.Replace(s.Replace('.', ','), @"\s+", "");
 
-        private static void Tjdonustur(CSequence seq)
+        internal static void Tjdonustur(CSequence seq)
         {
             for (int i = 0; i < seq.Count; i++)
                 if (seq[i] is COperator op && op.OpCode.OpCodeName == OpCodeName.Tj && op.Operands.Count == 1 && op.Operands[0] is CArray)
@@ -402,7 +402,7 @@ namespace RaporBirlestir
 
         // ------------------------------------------------------------ TJ dizisi modeli
 
-        private sealed class Glif
+        internal sealed class Glif
         {
             public string Ham;          // ham kod baytları
             public string Metin;
@@ -410,7 +410,7 @@ namespace RaporBirlestir
             public CStringType Tur;
         }
 
-        private sealed class Dizi
+        internal sealed class Dizi
         {
             public readonly List<Glif> Glifler = new();
             public CObject Bastaki;      // ilk glif öncesi sayı (varsa)
@@ -469,7 +469,7 @@ namespace RaporBirlestir
             }
         }
 
-        private static Dizi Parcala(COperator op, Yazitipi y)
+        internal static Dizi Parcala(COperator op, Yazitipi y)
         {
             var d = new Dizi();
             IEnumerable<CObject> ogeler = op.Operands[0] is CArray a ? a : new[] { op.Operands[0] };

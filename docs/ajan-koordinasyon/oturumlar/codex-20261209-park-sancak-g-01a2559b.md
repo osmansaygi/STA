@@ -1,0 +1,11 @@
+# Codex — Park Sancak G Blok temel kotu teknik raporu
+- Ajan: Codex. Durum: aktif. Tarih: 09.12.2026 Europe/Istanbul.
+- Görev: PS_G_SU.dwg kimlik bilgileri ve kullanıcı beyanıyla, dolgu zeminden dolayı temel alt kotunun 135 cm düşürülmesi, hesap/çizim yenilemesi ve inşaata başlanmamış olması raporu.
+- Ayrılan: outputs/teknik-rapor-park-sancak-g-20261209/**; docs/modul-durum/TeknikRaporParkSancakG.md; yalnız bu oturum kaydı.
+- Mevcut kaynak DOCX/DWG salt okunur; C# kaynak, bin/obj, NETLOAD, diğer ajanların dosyaları değişmeyecek. Başka aktif iş ile çakışma yok.
+- Kontrol: son 2 gün kayıtları ve menü düzeni okundu. Yükleyici hedefi GUNCEL_2027; Plan20261209_150022 + Yardımcı20261208_184232. Bu görev belge üretimidir.
+- Doğrulama: DWG kimlik çıkarımı, DOCX/PDF metin ve bütün sayfa görsel kontrolü; statik hesap veya saha doğrulaması bu iş kapsamında değil.
+- Sonuç: tamamlandı; dosya/çıktı ayırmaları kaldırıldı. G Blok başlık ve gövdede belirtildi. Sancak/44711/1 kimlik bilgisi DWG'den doğrulandı; 135 cm ve imalat durumu kullanıcı beyanıyla yazıldı.
+- Teslim: outputs/teknik-rapor-park-sancak-g-20261209/Park_Sancak_G_Blok_Temel_Kotu_Teknik_Rapor.docx ve aynı adlı PDF.
+- Doğrulama: 1 sayfa; tüm sayfa görsel incelendi, G Blok/135cm/yenilenen hesap-çizim/henüz başlanmamış imalat metni PASS. İmza boşluğu var, taranmış imza yok. Önceki DOCX ve kaynak DWG değişmedi; yeni DOCX'te yalnız document.xml değişti.
+- C# derleme, DLL kopyalama, canlı AutoCAD ve statik/geoteknik hesap denetimi yapılmadı; bu görev belge yazımıdır.

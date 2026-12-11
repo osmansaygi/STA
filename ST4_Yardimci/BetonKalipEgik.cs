@@ -73,7 +73,9 @@ namespace ST4Yardimci
                     if (tmin <= E && tmax > E) ta = Math.Max(ta, tmax);
                     if (tmax >= bt.L - E && tmin < bt.L - E) tb = Math.Max(tb, bt.L - tmin);
                 }
-                double Ln = bt.L - ta - tb;
+                // Tek destek (kolon/perde ya da dik kiriş bandı) kirişi baştan sona örterse iki uç taşması da tüm boy olur: kiriş yok sayılır (net boy 0).
+                // İki ayrı desteğin taşmaları üst üste binerse STA4 keşfi gibi fark aynen kalır.
+                double Ln = ta >= bt.L - E || tb >= bt.L - E ? 0 : bt.L - ta - tb;
                 // yan döşemeler: kenarı kiriş aksı üzerinde, boyuna örtüşen; her yanda en kalını
                 int d1 = 0, d2 = 0;
                 foreach (var d in dosemeler)
@@ -89,6 +91,7 @@ namespace ST4Yardimci
                         if (bt.Dk(mx, my) < 0) d1 = Math.Max(d1, d.Dk); else d2 = Math.Max(d2, d.Dk);
                     }
                 }
+                Iz?.Add(string.Format(Inv, "KE|{0}|{1}|B{2} H{3} L{4:F3} ta{5:F3} tb{6:F3} Ln{7:F3} d1 {8} d2 {9}", kat, grp[0].No, grp[0].B, grp[0].H, bt.L, ta, tb, Ln, d1, d2));
                 var k0 = grp[0];
                 sk += Ln * (k0.B + (k0.H - d1) + (k0.H - d2)) / 100.0;
                 sb += k0.B / 100.0 * (k0.H / 100.0) * Ln;

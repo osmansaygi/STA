@@ -658,14 +658,28 @@ namespace ST4Yardimci
             ObjectId katman = Katman(o, KAks, 1, center);
             ObjectId balonKatman = Katman(o, KAksBalon, 7, ObjectId.Null), yaziKatman = Katman(o, KAksYazi, 3, ObjectId.Null);
 
-            var parcalar = new List<AksParca>();
+            // Tüm aks parçaları: çizgi, düz çoklu çizgi tek parça, kırık çoklu çizginin her kenarı ayrı (kırık uç araması için).
+            var segs = new List<AksParca>();
+            var duz = new List<bool>();
             foreach (var e in aksNesne)
             {
-                if (e is Line l) parcalar.Add(new AksParca { X0 = l.StartPoint.X, Y0 = l.StartPoint.Y, X1 = l.EndPoint.X, Y1 = l.EndPoint.Y, Kaynak = e });
+                if (e is Line l) { segs.Add(new AksParca { X0 = l.StartPoint.X, Y0 = l.StartPoint.Y, X1 = l.EndPoint.X, Y1 = l.EndPoint.Y, Kaynak = e }); duz.Add(true); }
                 else if (e is Polyline pl && DuzCizgi(pl, 0.5 * b))
                 {
                     Point2d p0 = pl.GetPoint2dAt(0), p1 = pl.GetPoint2dAt(pl.NumberOfVertices - 1);
-                    parcalar.Add(new AksParca { X0 = p0.X, Y0 = p0.Y, X1 = p1.X, Y1 = p1.Y, Kaynak = e });
+                    segs.Add(new AksParca { X0 = p0.X, Y0 = p0.Y, X1 = p1.X, Y1 = p1.Y, Kaynak = e }); duz.Add(true);
+                }
+                else if (e is Polyline kp && !kp.Closed && kp.NumberOfVertices >= 3)
+                {
+                    bool yayli = false;
+                    for (int i = 0; i < kp.NumberOfVertices - 1; i++) if (Math.Abs(kp.GetBulgeAt(i)) > 1e-9) yayli = true;
+                    if (yayli) continue;
+                    for (int i = 0; i < kp.NumberOfVertices - 1; i++)
+                    {
+                        Point2d p0 = kp.GetPoint2dAt(i), p1 = kp.GetPoint2dAt(i + 1);
+                        if (p0.GetDistanceTo(p1) < 1e-6) continue;
+                        segs.Add(new AksParca { X0 = p0.X, Y0 = p0.Y, X1 = p1.X, Y1 = p1.Y, Kaynak = e }); duz.Add(false);
+                    }
                 }
             }
 
@@ -711,6 +725,37 @@ namespace ST4Yardimci
             // Eş merkezli çift daire tek balondur (dıştaki kalır).
             balonlar = balonlar.OrderByDescending(q => q.R)
                 .Aggregate(new List<Balon>(), (l, q) => { if (!l.Any(p => Math.Abs(p.X - q.X) < 0.3 * p.R && Math.Abs(p.Y - q.Y) < 0.3 * p.R)) l.Add(q); return l; });
+
+            // Kırık aks ucu (kullanıcı isteği 02.12.2026): balon yüzünden bükülmüş uç düzleştirilir, balon (adı aynen)
+            // aksın doğrultusuna taşınır. Kırık çoklu çizginin yalnız ana kenarı aks parçası olur; çoklu çizgi aksla silinir.
+            var kirik = KirikUcBul(segs, balonlar, b);
+            var zincirParca = new HashSet<int>(kirik.SelectMany(k => k.Zincir));
+            var anaParca = new HashSet<int>(kirik.Select(k => k.Ana));
+            // Kırık çoklu çizgide ana/zincir olmayan kenar kalırsa (başka biçim) dokunulmaz.
+            var kirikPl = new HashSet<Entity>();
+            foreach (var grp in Enumerable.Range(0, segs.Count).Where(i => !duz[i]).GroupBy(i => (Entity)segs[i].Kaynak))
+                if (grp.All(i => zincirParca.Contains(i) || anaParca.Contains(i))) kirikPl.Add(grp.Key);
+            kirik.RemoveAll(k => !duz[k.Ana] && !kirikPl.Contains((Entity)segs[k.Ana].Kaynak)
+                || k.Zincir.Any(z => !duz[z] && !kirikPl.Contains((Entity)segs[z].Kaynak)));
+            int kirikCakisik = 0;
+            foreach (var k in kirik)
+            {
+                var a = segs[k.Ana];
+                if (k.AnaBasUcu) { a.X0 = k.Nx; a.Y0 = k.Ny; } else { a.X1 = k.Nx; a.Y1 = k.Ny; }
+                var tasi = Matrix3d.Displacement(new Vector3d(k.Nx - k.B.X, k.Ny - k.B.Y, 0));
+                foreach (Entity e in new[] { k.B.Kaynak as Entity, k.B.YaziKaynak as Entity })
+                    if (e != null && !e.IsErased) { e.UpgradeOpen(); e.TransformBy(tasi); }
+                k.B.X = k.Nx; k.B.Y = k.Ny;
+                foreach (int z in k.Zincir)
+                {
+                    var e = (Entity)segs[z].Kaynak;
+                    if (duz[z] && !e.IsErased) { e.UpgradeOpen(); e.Erase(); }
+                }
+                if (k.Cakisik) kirikCakisik++;
+            }
+            zincirParca = new HashSet<int>(kirik.SelectMany(k => k.Zincir));
+            anaParca = new HashSet<int>(kirik.Select(k => k.Ana));
+            var parcalar = Enumerable.Range(0, segs.Count).Where(i => !zincirParca.Contains(i) && (duz[i] || anaParca.Contains(i))).Select(i => segs[i]).ToList();
 
             List<Aks> akslar = AksKur(parcalar, balonlar, b);
             int katEslesen = 0;
@@ -767,6 +812,8 @@ namespace ST4Yardimci
             }
             int balonsuz = akslar.Count(a => a.Bas == null && a.Son == null);
             o.R.Yaz("Aks: {0} aks {1} katmanında CENTER çizgi tipiyle; {2} aks parçalardan birleştirildi, {3} aksın ucu balona uzatıldı/kırpıldı.", akslar.Count, KAks, birlesen, uzayan);
+            if (kirik.Count > 0) o.R.Yaz("Aks: {0} kırık aks ucu düzeltildi; balon adıyla birlikte aksın doğrultusuna taşındı ({1}).", kirik.Count, string.Join(", ", kirik.Select(k => k.B.Ad == "" ? "?" : k.B.Ad)));
+            if (kirikCakisik > 0) o.R.Uyar("{0} taşınan aks balonu için boş yer bulunamadı; başka balona/aksa değebilir, kontrol edin.", kirikCakisik);
             if (yeniBalon > 0) o.R.Yaz("Aks balonu: {0} eksik uca balon eklendi{1}.", yeniBalon, adUretilen > 0 ? " (" + adUretilen + " aksa ad üretildi)" : "");
             if (eklenenAks > 0) o.R.Yaz("Aks: içinden aks geçmeyen kolonlar için {0} aks eklendi (ad komşu aksın asalı, örn. 2 ile 3 arası 2').", eklenenAks);
             if (katEslesen > 0) o.R.Yaz("Aks adı: katlar çakıştırıldı; üst katlarda {0} aks alt kattaki aynı yerdeki aksın adını aldı.", katEslesen);

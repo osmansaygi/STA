@@ -174,6 +174,20 @@ namespace ST4Yardimci
         {
             ayar.YalnizAksKolon = yalnizAksKolon;
             tablo.EndEdit();
+            // Kullanıcı isteği 02.12.2026: kaydedilecek yer ve ad her seferinde sorulur.
+            string oneri = Hedef, klasor = "";
+            try { klasor = System.IO.Path.GetDirectoryName(oneri); } catch (ArgumentException) { }
+            using (var d = new SaveFileDialog
+            {
+                Title = "STA4CAD için hazırlanan DWG — kaydedilecek yer ve ad",
+                Filter = "AutoCAD çizimi (*.dwg)|*.dwg", DefaultExt = "dwg", AddExtension = true, OverwritePrompt = true,
+                FileName = System.IO.Path.GetFileName(oneri),
+                InitialDirectory = !string.IsNullOrEmpty(klasor) && System.IO.Directory.Exists(klasor) ? klasor : ""
+            })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                hedef.Text = d.FileName;
+            }
             string yol = Hedef;
             if (yol.Length == 0 || !System.IO.Path.IsPathRooted(yol) || !System.IO.Directory.Exists(System.IO.Path.GetDirectoryName(yol)))
             {

@@ -1,0 +1,8 @@
+# Claude — GPR döşeme donatısı değiştirme (mantar + kirişli çözüm) — 01.12.2026
+
+- Ajan: Claude Code. Güncelleme: 01.12.2026 21:55 (Europe/Istanbul). Durum: tamamlandı — dosya ayırması yok.
+- Görev: mantar çözümlü GPR'nin seçilen katlarının (ör. 2. ve 1. bodrum) "DÖŞEME BETONARME HESAP SONUÇLARI" satırlarını kirişli ikinci çözümün GPR'sindekilerle değiştiren Plan ID komutu GPRDOSEMEDEGISTIR (AutoCAD 2027).
+- Kontrol: protokol + son 2 gün kayıtları (aktif iş yalnız Çelik / Kazı raporu; Plan ID'de çakışma yok). Görev başı GUNCEL_2027 = Plan 20261130_212532 + Yardımcı 20261126_172100. Yayın öncesi Plan ID kaynağında 30.11 21:25 sonrası yalnız bu işin dosyaları değişmişti.
+- Değişen: yeni `ST4_Plan_ID_Ciz/GprDosemeDegistir.cs`, `GprDosemeDegistirForm.cs`, `GprDosemeDegistirRunner.cs`, `Icons/gpr_doseme_degistir_monolit.png`; `CommandEntry.cs` (komut), `BeykentRibbonCatalog.cs` (Yapı), `CommandPaletteManager.cs`, `StaMonolitIcons.cs`; `tools/PlanRibbonCheck/Probe/Program.cs` (25→26); yeni `tools/GprDosemeDegistir20261201/**` (Test, IkonUret, BuildPlan, Yayinla); `docs/modul-durum/ST4_Plan_ID_Ciz.md`.
+- Doğrulama: konsol testi 154 GPR kimlik + 80 çapraz + IDX PASS; PlanRibbonCheck PASS (26 komut, 32px simge); izole Release/net10 0 hata; Core Console 2027 NETLOAD hatasız. Canlı AutoCAD ve gerçek mantar/kirişli çift denenmedi.
+- Yayın: `NETLOAD/GUNCEL_2027/ST4_Plan_ID_Ciz_2027_20261201_215203.dll` + Yardımcı 20261126_172100; arşiv `NETLOAD/arsiv/GUNCEL_2027_20261201_215348_774`. Açık AutoCAD nedeniyle eski `ST4_Plan_ID_Ciz_2027_20261130_212532.dll` GUNCEL_2027'de kilitli kaldı (arşivde kopyası var; AutoCAD kapanınca silinmeli). Commit yok.

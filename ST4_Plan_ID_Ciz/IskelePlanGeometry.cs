@@ -295,6 +295,86 @@ namespace ST4PlanIdCiz
             return new Point3d(px * c - py * s, px * s + py * c, 0);
         }
 
+        /// <summary>Çift yönlü ışın testiyle noktanın poligon içinde olup olmadığı (2B).</summary>
+        public static bool PointInPoly(Point3d pt, IReadOnlyList<Point3d> poly)
+        {
+            bool inside = false;
+            int n = poly.Count;
+            for (int i = 0, j = n - 1; i < n; j = i++)
+            {
+                var a = poly[i];
+                var b = poly[j];
+                if ((a.Y > pt.Y) != (b.Y > pt.Y))
+                {
+                    double x = (b.X - a.X) * (pt.Y - a.Y) / (b.Y - a.Y) + a.X;
+                    if (pt.X < x) inside = !inside;
+                }
+            }
+            return inside;
+        }
+
+        /// <summary>
+        /// İç bahçe/avlu durumu: bina sınırının köşelerinin çoğu referans poligonun dışında
+        /// ve referans poligonun köşelerinin çoğu bina sınırının içindeyse true.
+        /// Normal durumda bina sınırı referans poligonun içinde kalır (false).
+        /// </summary>
+        public static bool IsCourtyardCase(IReadOnlyList<Point3d> refPts, IReadOnlyList<Point3d> buildPts)
+        {
+            if (refPts == null || buildPts == null || refPts.Count < 3 || buildPts.Count < 3) return false;
+            int buildOut = 0, buildIn = 0;
+            foreach (var p in buildPts)
+            {
+                if (TooCloseToAny(p, refPts, 0.5)) continue; // aynı/çakışık köşeler karar vermez
+                if (PointInPoly(p, refPts)) buildIn++; else buildOut++;
+            }
+            if (buildOut == 0 || buildOut <= buildIn) return false;
+            int refIn = 0, refOut = 0;
+            foreach (var p in refPts)
+            {
+                if (TooCloseToAny(p, buildPts, 0.5)) continue;
+                if (PointInPoly(p, buildPts)) refIn++; else refOut++;
+            }
+            return refIn > refOut;
+        }
+
+        /// <summary>İç bahçe için offset: alanı küçülen (içe ötelenmiş) adaylardan en büyüğü.</summary>
+        public static Polyline OffsetInside(Polyline inner, double dFar)
+        {
+            var candidates = new List<Polyline>();
+            foreach (double dist in new[] { dFar, -dFar })
+            {
+                DBObjectCollection offs = null;
+                try { offs = inner.GetOffsetCurves(dist); } catch { offs = null; }
+                if (offs == null) continue;
+                using (offs)
+                {
+                    foreach (DBObject o in offs)
+                    {
+                        if (o is Polyline pl) candidates.Add(pl);
+                        else o?.Dispose();
+                    }
+                }
+            }
+
+            double baseArea = Math.Abs(SignedArea(LwPolyVertices(inner)));
+            Polyline result = null;
+            double bestArea = 0;
+            foreach (var pl in candidates)
+            {
+                var verts = LwPolyVertices(pl);
+                if (verts.Count < 3) continue;
+                double a = Math.Abs(SignedArea(verts));
+                if (a < baseArea - 1e-6 && a > bestArea)
+                {
+                    result = pl;
+                    bestArea = a;
+                }
+            }
+            foreach (var c in candidates)
+                if (!ReferenceEquals(c, result)) c.Dispose();
+            return result;
+        }
+
         /// <summary>
         /// Kapalı polyline için offset: dış poligonu dış noktanın yakınlığından seç.
         /// Lisp'teki OFFSET komutunun "outsidePt" seçim mantığına yaklaştırılır.

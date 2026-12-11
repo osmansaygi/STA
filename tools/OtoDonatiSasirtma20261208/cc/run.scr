@@ -1,0 +1,18 @@
+SECURELOAD
+0
+FILEDIA
+0
+_.NETLOAD
+"C:/Users/BEYKENT/Documents/CURSOR/Osman_donusum/tools/OtoDonatiSasirtma20261208/binYardimci2027/ST4_Yardimci_2027_20261208_184232.dll"
+(load "C:/Users/BEYKENT/Documents/CURSOR/Osman_donusum/tools/OtoDonatiSasirtma20261208/cc/dump.lsp")
+_.RECTANG
+0,0
+3000,1500
+(command "OTODONATICIZ" (list (entlast) (list 0.0 750.0 0.0)) "")
+
+BARDUMP
+_.SAVEAS
+2018
+"C:/Users/BEYKENT/Documents/CURSOR/Osman_donusum/tools/OtoDonatiSasirtma20261208/cc/out.dwg"
+_.QUIT
+_Y

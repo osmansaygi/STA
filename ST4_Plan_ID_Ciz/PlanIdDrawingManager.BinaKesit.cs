@@ -406,9 +406,85 @@ namespace ST4PlanIdCiz
         {
             public Geometry CutSearchUnion, Occ;
             public List<Geometry> StairsAll, StorySlabs;
+            /// <summary>Eğimli merdiven kolları: kenarlardan içe alınmış iz + kolun X yönünde mi çıktığı.</summary>
+            public List<(Geometry ic, bool xYonunde)> MerdivenKollari;
         }
 
         private BinaKesitCutInputs _binaKesitCutInputs;
+
+        /// <summary>Kesit hattı kolu boyunca keserse kat başına ödül (merdiven cezasından büyük; kat sayısı önceliği değişmez).</summary>
+        private const double BinaKesitMerdivenKolOdulu = 12000.0;
+        private const double BinaKesitMerdivenKolIcPayCm = 20.0;
+        private const double BinaKesitMerdivenKolMinBoyCm = 80.0;
+
+        /// <summary>Eğimi eksen yönünde (kod 1..4 veya ±10° içinde açılı) olan merdiven kolları.</summary>
+        private List<(Geometry ic, bool xYonunde)> BuildBinaKesitMerdivenKollari()
+        {
+            var list = new List<(Geometry, bool)>();
+            if (_model?.Slabs == null) return list;
+            foreach (var slab in _model.Slabs)
+            {
+                if (slab == null || !_model.StairSlabIds.Contains(slab.SlabId)) continue;
+                if (!TryGetEgimliDosemeKot(slab, out _, out _, merdivenDahil: true)) continue;
+                bool xYon;
+                if (slab.SlopeCode == 1 || slab.SlopeCode == 2) xYon = false;
+                else if (slab.SlopeCode == 3 || slab.SlopeCode == 4) xYon = true;
+                else
+                {
+                    double ang = ((slab.SlopeCode - 10) / 10.0) % 180.0;
+                    if (ang < 0) ang += 180.0;
+                    if (ang <= 10.0 || ang >= 170.0) xYon = true;
+                    else if (Math.Abs(ang - 90.0) <= 10.0) xYon = false;
+                    else continue;
+                }
+                try
+                {
+                    var p = SlabFootprintPoly(slab);
+                    if (p == null || p.IsEmpty) continue;
+                    var ic = p.Buffer(-BinaKesitMerdivenKolIcPayCm);
+                    if (ic == null || ic.IsEmpty) continue;
+                    list.Add((ic, xYon));
+                }
+                catch { /* atla */ }
+            }
+            return list;
+        }
+
+        /// <summary>Hat (yatay: y sabit, düşey: x sabit) kolu çıkış yönünde içinden keserse ödül.</summary>
+        private static double BinaKesitMerdivenKolOdul(List<(Geometry ic, bool xYonunde)> kollar, bool yatay, double c, double lo, double hi, double e)
+        {
+            if (kollar == null || kollar.Count == 0) return 0;
+            LineString ln;
+            try
+            {
+                var f = StaticGeomFactory;
+                ln = yatay
+                    ? f.CreateLineString(new[] { new Coordinate(lo - e, c), new Coordinate(hi + e, c) })
+                    : f.CreateLineString(new[] { new Coordinate(c, lo - e), new Coordinate(c, hi + e) });
+            }
+            catch { return 0; }
+            double s = 0;
+            foreach (var (ic, xYon) in kollar)
+            {
+                if (xYon != yatay || !ln.Intersects(ic)) continue;
+                try { if (ln.Intersection(ic).Length >= BinaKesitMerdivenKolMinBoyCm) s += BinaKesitMerdivenKolOdulu; }
+                catch { }
+            }
+            return s;
+        }
+
+        private static void AddBinaKesitMerdivenKolAdaylari(List<double> coords, List<(Geometry ic, bool xYonunde)> kollar, bool yatay, double lo, double hi)
+        {
+            if (kollar == null || coords == null) return;
+            foreach (var (ic, xYon) in kollar)
+            {
+                if (xYon != yatay) continue;
+                var env = ic.EnvelopeInternal;
+                double mid = yatay ? (env.MinY + env.MaxY) * 0.5 : (env.MinX + env.MaxX) * 0.5;
+                if (mid < lo - 1e-6 || mid > hi + 1e-6) continue;
+                if (!coords.Any(v => Math.Abs(v - mid) < 5.0)) coords.Add(mid);
+            }
+        }
 
         private bool TryFindBinaKesitCut(
             BinaKesitYon yon,
@@ -442,6 +518,7 @@ namespace ST4PlanIdCiz
                 {
                     girdi.StairsAll = BuildStairAvoidZonesAllFloors();
                     girdi.StorySlabs = BuildBinaKesitStorySlabFootprints();
+                    girdi.MerdivenKollari = BuildBinaKesitMerdivenKollari();
                 }
                 if (_isKalip50Mode) _binaKesitCutInputs = girdi;
             }
@@ -461,7 +538,7 @@ namespace ST4PlanIdCiz
             // alongOrig (0,cut)/(cut,0): A = X veya Y — arka plan U ile aynı mutlak eksen.
             if (yon == BinaKesitYon.X)
             {
-                cutPos = FindBestBinaKesitHorizontalY(refFloor, xmin, xmax, ymin, ymax, e, occ ?? cutSearchUnion, cutSearchUnion, stairsAll, storySlabs);
+                cutPos = FindBestBinaKesitHorizontalY(refFloor, xmin, xmax, ymin, ymax, e, occ ?? cutSearchUnion, cutSearchUnion, stairsAll, storySlabs, girdi.MerdivenKollari);
                 cutA = new Point2d(xmin - e, cutPos);
                 cutB = new Point2d(xmax + e, cutPos);
                 alongOrig = new Point2d(0, cutPos);
@@ -471,7 +548,7 @@ namespace ST4PlanIdCiz
             }
             else
             {
-                cutPos = FindBestBinaKesitVerticalX(refFloor, xmin, xmax, ymin, ymax, e, occ ?? cutSearchUnion, cutSearchUnion, stairsAll, storySlabs);
+                cutPos = FindBestBinaKesitVerticalX(refFloor, xmin, xmax, ymin, ymax, e, occ ?? cutSearchUnion, cutSearchUnion, stairsAll, storySlabs, girdi.MerdivenKollari);
                 cutA = new Point2d(cutPos, ymin - e);
                 cutB = new Point2d(cutPos, ymax + e);
                 alongOrig = new Point2d(cutPos, 0);
@@ -599,7 +676,8 @@ namespace ST4PlanIdCiz
         private double FindBestBinaKesitHorizontalY(
             FloorInfo floor,
             double xmin, double xmax, double ymin, double ymax, double e,
-            Geometry occ, Geometry structuralUnion, List<Geometry> stairsAll, List<Geometry> storySlabs)
+            Geometry occ, Geometry structuralUnion, List<Geometry> stairsAll, List<Geometry> storySlabs,
+            List<(Geometry ic, bool xYonunde)> merdivenKollari = null)
         {
             var gf = _ntsDrawFactory;
             double halfW = Math.Max(60.0, SectionStripHalfWidthCm * 1.2);
@@ -612,6 +690,7 @@ namespace ST4PlanIdCiz
             var candidates = new List<double>();
             for (double y = yLo; y <= yHi + 1e-6; y += step) candidates.Add(y);
             AddBinaKesitStoryMidCandidates(candidates, storySlabs, horizontal: true, yLo, yHi);
+            AddBinaKesitMerdivenKolAdaylari(candidates, merdivenKollari, yatay: true, yLo, yHi);
             double bestY = cyPrefer;
             int bestHits = -1;
             double bestKey = double.NegativeInfinity;
@@ -621,7 +700,8 @@ namespace ST4PlanIdCiz
                 var (frac, lng) = SampleHorizontalOnOccupancy(occ, y, xmin, xmax);
                 Geometry strip = HorizontalCutStripPoly(gf, y, xmin, xmax, e, halfW);
                 double par = ParallelSpanAxisPenalty(strip, tanH, floor, isFoundationPlan: false);
-                double stair = StairPenaltyHorizontal(y, xmin, xmax, e, stairsAll);
+                double stair = StairPenaltyHorizontal(y, xmin, xmax, e, stairsAll); // kol boyunca kesen hatta ödül cezayı aşar (merdiven şematik kesitte görünsün)
+                stair -= BinaKesitMerdivenKolOdul(merdivenKollari, true, y, xmin, xmax, e);
                 double colLong = 0;
                 try { colLong = SlenderColumnLongAxisCutPenaltyHorizontal(y, xmin, xmax, e, floor, false); } catch { }
                 double axisClr = 0;
@@ -641,7 +721,8 @@ namespace ST4PlanIdCiz
         private double FindBestBinaKesitVerticalX(
             FloorInfo floor,
             double xmin, double xmax, double ymin, double ymax, double e,
-            Geometry occ, Geometry structuralUnion, List<Geometry> stairsAll, List<Geometry> storySlabs)
+            Geometry occ, Geometry structuralUnion, List<Geometry> stairsAll, List<Geometry> storySlabs,
+            List<(Geometry ic, bool xYonunde)> merdivenKollari = null)
         {
             var gf = _ntsDrawFactory;
             double halfW = Math.Max(60.0, SectionStripHalfWidthCm * 1.2);
@@ -654,6 +735,7 @@ namespace ST4PlanIdCiz
             var candidates = new List<double>();
             for (double x = xLo; x <= xHi + 1e-6; x += step) candidates.Add(x);
             AddBinaKesitStoryMidCandidates(candidates, storySlabs, horizontal: false, xLo, xHi);
+            AddBinaKesitMerdivenKolAdaylari(candidates, merdivenKollari, yatay: false, xLo, xHi);
             double bestX = cxPrefer;
             int bestHits = -1;
             double bestKey = double.NegativeInfinity;
@@ -664,6 +746,7 @@ namespace ST4PlanIdCiz
                 Geometry strip = VerticalCutStripPoly(gf, x, ymin, ymax, e, halfW);
                 double par = ParallelSpanAxisPenalty(strip, tanV, floor, isFoundationPlan: false);
                 double stair = StairPenaltyVertical(x, ymin, ymax, e, stairsAll);
+                stair -= BinaKesitMerdivenKolOdul(merdivenKollari, false, x, ymin, ymax, e);
                 double colLong = 0;
                 try { colLong = SlenderColumnLongAxisCutPenaltyVertical(x, ymin, ymax, e, floor, false); } catch { }
                 double axisClr = 0;
@@ -688,8 +771,9 @@ namespace ST4PlanIdCiz
             {
                 var floor = _model.Floors[fi];
                 var colExtra = GetColumnTableExtraData(floor);
+                // Kesilen merdiven kolu eğimli döşeme gibi, ara sahanlığı kendi kotunda çizilir (11.12.2026).
                 var sl = CollectAllSectionSlices(floor, cutA, cutB, alongOrig, dirUnit, isFoundationPlan: false, colExtra,
-                    omitStairAndAdjacentLandings: true, includeMushroomBeams: true);
+                    omitStairAndAdjacentLandings: false, includeMushroomBeams: true);
                 if (sl != null && sl.Count > 0)
                     slices.AddRange(sl);
             }

@@ -1,0 +1,3 @@
+(princ "STARTUP_WITHOUT_ST4_NETLOAD_OK")
+_.QUIT
+_Y

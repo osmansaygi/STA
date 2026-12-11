@@ -539,6 +539,49 @@ namespace ST4PlanIdCiz
             return false;
         }
 
+        /// <summary>GPR kiriş betonarme anahtar adayları (ör. KB-001, K1-01); kolonun S öneki yerine K.</summary>
+        public static List<string> GprKirisAnahtarlari(IReadOnlyList<FloorInfo> floors, int floorIndex, int beamNo)
+        {
+            var list = new List<string>();
+            if (floors == null || floorIndex < 0 || floorIndex >= floors.Count) return list;
+            var fmt = BuildGprFloorKeyFormats(floors);
+            if (floorIndex >= fmt.Length) return list;
+            var fk = fmt[floorIndex];
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var k in GprDataKeysForFloorColumn(fk.StoryPrefix, fk.HyphenBeforeColNo, beamNo))
+            {
+                if (string.IsNullOrEmpty(k) || char.ToUpperInvariant(k[0]) != 'S') continue;
+                string kk = "K" + k.Substring(1);
+                if (seen.Add(kk)) list.Add(kk);
+            }
+            return list;
+        }
+
+        /// <summary>Kat/kolon düşey donatısının okunduğu GPR anahtarı (ör. S1-03).</summary>
+        public static bool TryGetKolonBetonarmeDonatiKey(
+            Dictionary<string, (string ebat, string donati, string etriye)> data,
+            IReadOnlyList<FloorInfo> floors,
+            int floorIndex,
+            int colNo,
+            out string key,
+            out string donati)
+        {
+            key = null;
+            donati = null;
+            if (data == null || floors == null || floorIndex < 0 || floorIndex >= floors.Count) return false;
+            var fmt = BuildGprFloorKeyFormats(floors);
+            if (floorIndex >= fmt.Length) return false;
+            var fk = fmt[floorIndex];
+            foreach (var k in GprDataKeysForFloorColumn(fk.StoryPrefix, fk.HyphenBeforeColNo, colNo))
+            {
+                if (!data.TryGetValue(k, out var t) || string.IsNullOrWhiteSpace(t.donati)) continue;
+                key = k;
+                donati = t.donati;
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>
         /// GPR KOLON BETONARME satırında sol hücre "Hcr" ise o kat/eleman kritik perde yüksekliği içindedir
         /// (TBDY 2018 7.6.2.2 / 7.13.2.4).
@@ -789,7 +832,8 @@ namespace ST4PlanIdCiz
         private static void GprPromoteGenericSbKeysToIndexedBasement(
             Dictionary<string, (string ebat, string donati, string etriye)> result,
             int previousSectionIndex,
-            HashSet<string> hcrKeys = null)
+            HashSet<string> hcrKeys = null,
+            Dictionary<string, (int donLine, int asLine)> konum = null)
         {
             if (result == null || result.Count == 0 || previousSectionIndex < 1) return;
             string idx = previousSectionIndex.ToString(CultureInfo.InvariantCulture);
@@ -802,7 +846,20 @@ namespace ST4PlanIdCiz
                 result[nk] = kv.Value;
                 if (hcrKeys != null && hcrKeys.Contains(kv.Key))
                     hcrKeys.Add(nk);
+                if (konum != null && konum.TryGetValue(kv.Key, out var kn))
+                    konum[nk] = kn;
             }
+        }
+
+        /// <summary>
+        /// GPR kolon betonarme tablosu: anahtar → donatı hücresinin ve ΣAs/Ac hücresinin ham satır indeksi
+        /// (<see cref="ParseKolonBetonarmeFromFile(string, out string, out HashSet{string})"/> ile aynı anahtarlar).
+        /// </summary>
+        public static Dictionary<string, (string ebat, string donati, string etriye)> ParseKolonBetonarmeKonumlari(
+            string filePath, out Dictionary<string, (int donLine, int asLine)> konum, out string error)
+        {
+            konum = new Dictionary<string, (int donLine, int asLine)>(StringComparer.OrdinalIgnoreCase);
+            return ParseKolonBetonarmeFromFile(filePath, out error, out _, konum);
         }
 
         /// <summary>Kolon id (örn. SB-01) -> (ebat, donati, etriye). GPR: birden fazla bodrumda ardışık KOLON BETONARME blokları; her blok ayrı okunur (.prn ile aynı mantık).</summary>
@@ -812,6 +869,13 @@ namespace ST4PlanIdCiz
         }
 
         public static Dictionary<string, (string ebat, string donati, string etriye)> ParseKolonBetonarmeFromFile(string filePath, out string error, out HashSet<string> hcrKeys)
+        {
+            return ParseKolonBetonarmeFromFile(filePath, out error, out hcrKeys, null);
+        }
+
+        private static Dictionary<string, (string ebat, string donati, string etriye)> ParseKolonBetonarmeFromFile(
+            string filePath, out string error, out HashSet<string> hcrKeys,
+            Dictionary<string, (int donLine, int asLine)> konum)
         {
             error = null;
             hcrKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -862,7 +926,7 @@ namespace ST4PlanIdCiz
                     }
                     gprSectionCount++;
                     if (gprSectionCount >= 2)
-                        GprPromoteGenericSbKeysToIndexedBasement(result, gprSectionCount - 1);
+                        GprPromoteGenericSbKeysToIndexedBasement(result, gprSectionCount - 1, null, konum);
                     int iEnd = lines.Length;
                     bool foundEnd = false;
                     for (int j = iKolon + 1; j < lines.Length; j++)
@@ -907,14 +971,14 @@ namespace ST4PlanIdCiz
                     }
                     if (gprSectionCount == 1)
                         gprNodeNames = LoadGprKolonNodeNumbers(filePath);
-                    AppendKolonBetonarmeSection(lines, iKolon + 1, isGpr, result, hcrKeys, gprRawLines, iEnd, true, gprNodeNames);
+                    AppendKolonBetonarmeSection(lines, iKolon + 1, isGpr, result, hcrKeys, gprRawLines, iEnd, true, gprNodeNames, konum);
                     int nextFrom = iEnd;
                     if (nextFrom <= iKolon)
                         nextFrom = iKolon + 1;
                     gprSearchFrom = nextFrom;
                 }
                 if (gprSectionCount > 0)
-                    GprPromoteGenericSbKeysToIndexedBasement(result, gprSectionCount, hcrKeys);
+                    GprPromoteGenericSbKeysToIndexedBasement(result, gprSectionCount, hcrKeys, konum);
                 return result;
             }
 
@@ -1112,7 +1176,8 @@ namespace ST4PlanIdCiz
             byte[][] gprRawLines = null,
             int lineEndExclusive = int.MaxValue,
             bool gprKolonWindowOnly = false,
-            Dictionary<(int i, int j), string> nodeNames = null)
+            Dictionary<(int i, int j), string> nodeNames = null,
+            Dictionary<string, (int donLine, int asLine)> konum = null)
         {
             // Çoklu bodrum: SB2-01 önce yakalanmalı; aksi halde S[BZAC]\d{1,4} yalnızca SB2 (kolon 2 sanılır).
             // S2B-01: STA4CAD çoklu bodrum; S2-01 normal kat — S\d+B-\d+ önce olmalı
@@ -1130,6 +1195,7 @@ namespace ST4PlanIdCiz
             bool inBlock = false;
             bool currentHcr = false;
             int currentNodeI = 0, currentNodeJ = 0;
+            int currentDonLine = -1, currentAsLine = -1;
 
             void FlushCurrent()
             {
@@ -1149,8 +1215,12 @@ namespace ST4PlanIdCiz
                     result[currentId] = (NormalizeDiameterSymbol(ebat ?? ""), NormalizeDiameterSymbol(currentDonati ?? ""), NormalizeDiameterSymbol(currentEtriye ?? ""));
                     if (currentHcr && hcrKeys != null)
                         hcrKeys.Add(currentId);
+                    if (konum != null && currentDonLine >= 0)
+                        konum[currentId] = (currentDonLine, currentAsLine);
                 }
                 currentHcr = false;
+                currentDonLine = -1;
+                currentAsLine = -1;
                 currentNodeI = 0;
                 currentNodeJ = 0;
             }
@@ -1232,7 +1302,10 @@ namespace ST4PlanIdCiz
                     string donatiCell = GetGprDonatiCellForRow(content, isGpr, rawBytes);
                     SplitDonatiEtriye(donatiCell, out string don, out string et);
                     if (!string.IsNullOrEmpty(don) && !GprColumnIdInDonatiCell.IsMatch(don.Trim()))
+                    {
                         currentDonati = don;
+                        currentDonLine = i;
+                    }
                     if (!string.IsNullOrEmpty(et)) currentEtriye = et;
                 }
                 else if (inBlock && currentId != null)
@@ -1255,7 +1328,12 @@ namespace ST4PlanIdCiz
                     SplitDonatiEtriye(donatiCell, out string don, out string et);
                     if (!string.IsNullOrEmpty(et)) currentEtriye = et;
                     if (!string.IsNullOrEmpty(don) && !GprColumnIdInDonatiCell.IsMatch(don.Trim()) && currentDonati == null)
+                    {
                         currentDonati = don;
+                        currentDonLine = i;
+                    }
+                    if (currentAsLine < 0 && content.IndexOf("As/Ac", StringComparison.OrdinalIgnoreCase) >= 0)
+                        currentAsLine = i;
                 }
             }
             FlushCurrent();

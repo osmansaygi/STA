@@ -14,13 +14,15 @@ namespace ST4PlanIdCiz
         /// en uç köşeleri alçak/yüksek kenardır, kot aradaki doğrultuda doğrusal değişir (tg_01, KAY_09, ASLIM, e_ktk kiriş uç kotlarıyla doğrulandı).
         /// Eğimsiz döşemede false — çağıran eski düz kotu kullanır.
         /// </summary>
-        private bool TryGetEgimliDosemeKot(SlabInfo slab, out Func<Point2d, double> kotRelCm, out double cosAlpha)
+        private bool TryGetEgimliDosemeKot(SlabInfo slab, out Func<Point2d, double> kotRelCm, out double cosAlpha, bool merdivenDahil = false)
         {
             kotRelCm = null;
             cosAlpha = 1.0;
             if (slab == null || slab.SlopeCode <= 0) return false;
-            if (slab.StairKind == 1 || slab.StairKind == 3) return false;
-            if (_model.StairSlabIds.Contains(slab.SlabId)) return false;
+            // Merdiven kolu da aynı alanlarla gelir (p[14] yön, p[15] alçak, p[5] yüksek kot; SPN_04 ile doğrulandı).
+            // Yalnız kesitler merdivenDahil ile ister; görünüş ve diğer kullanımlar eski davranışta.
+            if (!merdivenDahil && (slab.StairKind == 1 || slab.StairKind == 3)) return false;
+            if (!merdivenDahil && _model.StairSlabIds.Contains(slab.SlabId)) return false;
             double lo = slab.OffsetFromFloorCm, hi = slab.SlopeHighKotCm;
             if (Math.Abs(hi - lo) <= 0.5) return false;
             Vector2d d;
@@ -203,7 +205,7 @@ namespace ST4PlanIdCiz
             const double minBoy = 60.0, birlesmeBosluk = 80.0;
             int lastSign = 0, lastPct = -1;
             double lastEnd = double.MinValue;
-            foreach (var s in System.Linq.Enumerable.OrderBy(System.Linq.Enumerable.Where(slices, x => x.Egimli && x.Layer == LayerDoseme), x => x.A0))
+            foreach (var s in System.Linq.Enumerable.OrderBy(System.Linq.Enumerable.Where(slices, x => x.Egimli && !x.Merdiven && x.Layer == LayerDoseme), x => x.A0))
             {
                 double run = s.A1 - s.A0;
                 if (run < minBoy) continue;
@@ -286,7 +288,7 @@ namespace ST4PlanIdCiz
             var res = new System.Collections.Generic.List<(double a, double z)>();
             if (slices == null) return res;
             var slabs = System.Linq.Enumerable.ToList(System.Linq.Enumerable.OrderBy(
-                System.Linq.Enumerable.Where(slices, x => x.Layer == LayerDoseme && x.UstA != null), x => x.A0));
+                System.Linq.Enumerable.Where(slices, x => x.Layer == LayerDoseme && !x.Merdiven && x.UstA != null), x => x.A0));
             for (int i = 0; i + 1 < slabs.Count; i++)
             {
                 var l = slabs[i]; var r = slabs[i + 1];
@@ -318,7 +320,7 @@ namespace ST4PlanIdCiz
         /// <summary>Eğimli dilimi [a0,a1] aralığına kırpar (köşe kotları doğrusal), zarf Z0/Z1 güncellenir.</summary>
         private static SectionSlice CloneEgimliSliceA(SectionSlice s, double a0, double a1)
         {
-            var c = new SectionSlice { A0 = a0, A1 = a1, Z0 = s.Z0, Z1 = s.Z1, Layer = s.Layer, Order = s.Order, Etiket = s.Etiket };
+            var c = new SectionSlice { A0 = a0, A1 = a1, Z0 = s.Z0, Z1 = s.Z1, Layer = s.Layer, Order = s.Order, Etiket = s.Etiket, Merdiven = s.Merdiven };
             if (!s.Egimli) return c;
             double span = s.A1 - s.A0;
             double L(double za, double zb, double a) => Math.Abs(span) < 1e-9 ? za : za + (zb - za) * (a - s.A0) / span;

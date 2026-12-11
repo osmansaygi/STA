@@ -271,6 +271,35 @@ namespace ST4Yardimci
             public double AralikCm;
             public string Label;
             public bool Yetmez;
+            /// <summary>MANTARDOSEME ilave kutusu (XData BEYKENT_MANTAR_ILAVE): sınır MANTAR ILAVE SINIR, alt/üst ve kalınlık kutudan.</summary>
+            public bool Mantar;
+            public bool MantarUst;
+            public double MantarKalinlikCm;
+            public double MantarPaspayCm;
+        }
+
+        /// <summary>MANTARDOSEME ilave kopyasındaki plak sınırı (dış + boşluklar); mantar kutularında TEMEL yerine kullanılır.</summary>
+        private const string LayerMantarIlaveSinir = "MANTAR ILAVE SINIR (BEYKENT)";
+        private const string MantarIlaveRegApp = "BEYKENT_MANTAR_ILAVE";
+        /// <summary>Çubuk kırpma/gönye sınırının okunacağı katman: radyede TEMEL, mantar kutusunda plak sınırı.</summary>
+        private static string _sinirKatman = LayerTemel;
+
+        private static void MantarXDataOku(Entity ent, ref ZarfJob z)
+        {
+            try
+            {
+                using (ResultBuffer rb = ent.GetXDataForApplication(MantarIlaveRegApp))
+                {
+                    if (rb == null) return;
+                    TypedValue[] v = rb.AsArray();
+                    if (v.Length < 3) return;
+                    z.Mantar = true;
+                    z.MantarUst = Convert.ToInt32(v[1].Value, CultureInfo.InvariantCulture) != 0;
+                    z.MantarKalinlikCm = Convert.ToDouble(v[2].Value, CultureInfo.InvariantCulture);
+                    z.MantarPaspayCm = v.Length > 3 ? Convert.ToDouble(v[3].Value, CultureInfo.InvariantCulture) : 3.0;
+                }
+            }
+            catch { z.Mantar = false; }
         }
 
         private struct HeatJob
@@ -298,6 +327,9 @@ namespace ST4Yardimci
             public ObjectId TextStyleId;
         }
 
+        /// <summary>Core Console testi: doluysa plan seçimi sorulmaz, form açılmaz.</summary>
+        internal static List<ObjectId> TestIds;
+
         public static void RunInteractive()
         {
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -316,7 +348,7 @@ namespace ST4Yardimci
                     "\nRADYEILAVECIZ: {0} | plan seç → KUTU X/Y zarfı içindeki ø/aralık zarf yönünde atılır",
                     RadyeTemelDonatiSettings.IlaveKatEtiketi);
 
-                List<ObjectId> ids = PickZarfObjects(ed);
+                List<ObjectId> ids = TestIds ?? PickZarfObjects(ed);
                 if (ids.Count == 0)
                 {
                     ed.WriteMessage("\nRADYEILAVECIZ: seçim yok / iptal.");
@@ -378,7 +410,31 @@ namespace ST4Yardimci
                     int before = pendingLabels.Count;
                     // 1. aşama: grubun çubukları; oku hattı tüm gruplardan sonra (diğer grupların
                     // donatı/ölçüleri bilinsin, birbirine girmesin).
-                    BandGroupState st = DrawBandBars(doc, db, ed, outer, bands, isY, caps, araliks, sharedObstacles, pendingLabels);
+                    BandGroupState st;
+                    if (grp[0].Mantar)
+                    {
+                        // Mantar kutusu: sınır plak sınırı katmanından; alt/üst, kalınlık (gönye) ve paspayı kutudan.
+                        double eskiH = RadyeTemelDonatiSettings.TemelYuksekligiCm, eskiPas = RadyeTemelDonatiSettings.PaspayiCm;
+                        bool eskiUst = RadyeTemelDonatiSettings.IlaveUst;
+                        try
+                        {
+                            _sinirKatman = LayerMantarIlaveSinir;
+                            RadyeTemelDonatiSettings.IlaveUst = grp[0].MantarUst;
+                            if (grp[0].MantarKalinlikCm > 1.0) RadyeTemelDonatiSettings.TemelYuksekligiCm = grp[0].MantarKalinlikCm;
+                            if (grp[0].MantarPaspayCm > 0.0) RadyeTemelDonatiSettings.PaspayiCm = grp[0].MantarPaspayCm;
+                            ed.WriteMessage("\n    Mantar kutusu: {0}, plak {1:0.#} cm.", RadyeTemelDonatiSettings.IlaveKatEtiketi, grp[0].MantarKalinlikCm);
+                            st = DrawBandBars(doc, db, ed, outer, bands, isY, caps, araliks, sharedObstacles, pendingLabels);
+                        }
+                        finally
+                        {
+                            _sinirKatman = LayerTemel;
+                            RadyeTemelDonatiSettings.TemelYuksekligiCm = eskiH;
+                            RadyeTemelDonatiSettings.PaspayiCm = eskiPas;
+                            RadyeTemelDonatiSettings.IlaveUst = eskiUst;
+                        }
+                    }
+                    else
+                        st = DrawBandBars(doc, db, ed, outer, bands, isY, caps, araliks, sharedObstacles, pendingLabels);
                     int n = pendingLabels.Count - before;
                     if (n < 1)
                     {
@@ -417,7 +473,7 @@ namespace ST4Yardimci
             }
             finally
             {
-                RadyeTemelDonatiForm.ShowAfterPick();
+                if (TestIds == null) RadyeTemelDonatiForm.ShowAfterPick();
             }
         }
 
@@ -477,7 +533,9 @@ namespace ST4Yardimci
                     if (!pl.Closed || pl.NumberOfVertices < 3) continue;
                     double x0 = e.MinPoint.X, x1 = e.MaxPoint.X, y0 = e.MinPoint.Y, y1 = e.MaxPoint.Y;
                     if (x1 - x0 < 8 || y1 - y0 < 8) continue;
-                    boxes.Add(new ZarfJob { Id = ids[i], LabelId = ObjectId.Null, X0 = x0, X1 = x1, Y0 = y0, Y1 = y1, IsY = isY });
+                    var zj = new ZarfJob { Id = ids[i], LabelId = ObjectId.Null, X0 = x0, X1 = x1, Y0 = y0, Y1 = y1, IsY = isY };
+                    MantarXDataOku(ent, ref zj);
+                    boxes.Add(zj);
                 }
                 else
                 {
@@ -552,6 +610,7 @@ namespace ST4Yardimci
                 {
                     ZarfJob a = jobs[i], b = jobs[j];
                     if (a.IsY != b.IsY) continue;
+                    if (a.Mantar != b.Mantar || a.MantarUst != b.MantarUst) continue;
                     // across: adet ekseni (X kutu → Y, Y kutu → X)
                     double cLo = a.IsY ? a.X0 : a.Y0, cHi = a.IsY ? a.X1 : a.Y1;
                     double dLo = a.IsY ? b.X0 : b.Y0, dHi = a.IsY ? b.X1 : b.Y1;
@@ -1013,7 +1072,7 @@ namespace ST4Yardimci
             {
                 var ent = tr.GetObject(id, OpenMode.ForRead) as Entity;
                 if (!(ent is Polyline pl) || pl.NumberOfVertices < 3) continue;
-                if (!LayerEquals(pl.Layer, LayerTemel)) continue;
+                if (!LayerEquals(pl.Layer, _sinirKatman)) continue;
                 List<Point2d> r = ExtractRing(pl);
                 EnsureClosed(r);
                 if (r.Count < 3) continue;

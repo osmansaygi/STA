@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- 10.0.19041: taranmış zemin etüdü sayfaları için Windows OCR (İstinat Duvarı ile aynı). -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>ProjePaneli</RootNamespace>
+    <AssemblyName>ProjePaneli</AssemblyName>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Version>1.0.0</Version>
+    <ApplicationIcon>Varliklar\proje.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Varliklar\proje.ico" LogicalName="ProjePaneli.Simge" />
+  </ItemGroup>
+
+  <!-- Proje kartı ortak kütüphanesi (bütün programlar aynı kaynakları bağlar). -->
+  <ItemGroup>
+    <Compile Include="..\Ortak\ProjeKarti\*.cs" Link="Ortak\ProjeKarti\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Okuyucular: kapak (GES ile ortak), zemin etüdü (İstinat Duvarı ile ortak). Salt bağlantı; kaynaklar kendi klasörlerinde. -->
+  <ItemGroup>
+    <Compile Include="..\GesRaporu\DwgBilgi.cs" Link="Ortak\DwgBilgi.cs" />
+    <Compile Include="..\GesRaporu\DwgKapak.cs" Link="Ortak\DwgKapak.cs" />
+    <Compile Include="..\GesRaporu\Tablolar.cs" Link="Ortak\Tablolar.cs" />
+    <Compile Include="..\IstinatDuvari\ZeminRaporu.cs" Link="Ortak\ZeminRaporu.cs" />
+    <Compile Include="..\IstinatDuvari\ZeminOcr.cs" Link="Ortak\ZeminOcr.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ACadSharp" Version="3.1.12" />
+    <PackageReference Include="PdfPig" Version="0.1.11" />
+  </ItemGroup>
+
+  <!-- Kısayol bin\Uygulama\ProjePaneli.exe'yi açar: her Release derlemesi oraya da kopyalanır. -->
+  <Target Name="UygulamaKlasorunuGuncelle" AfterTargets="Build"
+          Condition="'$(Configuration)' == 'Release' And '$([System.IO.Path]::GetFullPath($(OutDir)))' != '$([System.IO.Path]::GetFullPath($(MSBuildProjectDirectory)\bin\Uygulama\))'">
+    <ItemGroup>
+      <UygulamaDosyasi Include="$(OutDir)**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(UygulamaDosyasi)" DestinationFiles="@(UygulamaDosyasi->'$(MSBuildProjectDirectory)\bin\Uygulama\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" ContinueOnError="WarnAndContinue" Retries="0" />
+  </Target>
+
+</Project>

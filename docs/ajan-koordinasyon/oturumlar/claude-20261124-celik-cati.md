@@ -1,0 +1,42 @@
+# claude-20261124-celik-cati
+
+- Ajan: Claude (Code). Görev: GES raporu benzeri bağımsız "Çelik Çatı" programı — mimari DWG'den çatı planı/kapak okuma, kullanıcı girdileri (kaplama yükü, aşık aralığı, kolon maks. aralığı, kare/dikdörtgen profil seçimi), ÇYTHYE 2016 YDKT hesap, örnek "CELIK CATI.dwg" benzeri DWG çizimi (mahya kırılımı dahil) ve PDF rapor.
+- Durum: tamamlandı (25.11.2026 00:40) — rezervasyon yok.
+- Kontrol: protokol + son 2 gün kayıtları (hepsi tamamlandı, aktif yok). AutoCAD DLL/NETLOAD/GUNCEL_2027'ye dokunulmayacak (bağımsız exe).
+- Kapsam: yeni `CelikCati/**` (GesRaporu'nun DwgBilgi/DwgKapak/PdfYazici/Tablolar/Girdi dosyaları bağlantı ile derlenir, değiştirilmez), `docs/modul-durum/CelikCati.md`, `docs/modul-durum/INDEX.md` (1 satır), masaüstü "Çelik Çatı Raporu.lnk".
+- Ortak çıktı: yalnız `CelikCati/bin`, `CelikCati/obj`.
+- Yapılan: CelikCati/ projesi (hesap, çizim, rapor, form, kaplama kataloğu); Release → CelikCati/bin/Uygulama; masaüstü "Çelik Çatı Raporu.lnk". Commit yok, NETLOAD'a dokunulmadı.
+- Doğrulama: Release 0 hata 0 uyarı; --test 10x6, 12x9/12x14 beşik, Adem Taflı mimari (PDF+DWG üretildi); DWG ACadSharp ile geri okundu ve PNG'ye çizildi; rapor sayfaları görsel kontrol.
+- Sorun: kırma çatılı mimaride tek beşik üretiyor (yanlış). Sonraki adım: araştırma + kırma çatı geometri motoru.
+- 2.0: kırma çatı motoru (CatiYuzey, MimariCati, yeni Geometri/CizimUretici), mafsallı dikme modu, kırım tahkiki, kaplama kataloğu; montaj/parça paftası kaldırıldı. Release 0 hata 0 uyarı; Adem Taflı + Eskişehir mimarisiyle uçtan uca PDF+DWG; AutoCAD 2027 Core Console AUDIT 0 hata. Canlı AutoCAD denemesi ve kullanıcı onayı bekliyor. Commit yok, NETLOAD'a dokunulmadı.
+- 2.1 (25.11): Oruç Reis düzeltmesi — iç saçak hattı/gizli dere/ters eğimli parapet bandı, kesit MAHYA-SAÇAK-PARAPET kotları. Release güncel.
+- 2.2 (25.11): parapet bandına ayrı eğim/kot; kesitteki parapet kotuyla eşleşiyor. Release güncel.
+- 2.3 (25.11): kayıtlı projede çokgen mimariden yenilenir; perspektif gerçek kesitli. bin/Uygulama KİLİTLİ (program açık) — kullanıcı kapatınca yeniden derlenecek.
+- 25.11 00:40: kullanıcı programı kapattı; Release 0 hata 0 uyarı, bin/Uygulama DLL'i bin/Release ile bayt bayt aynı (2.3 dağıtıldı).
+- 2.4 (25.11): 11 maddelik çizim düzeltmesi (gizli çizgisiz perspektif, oluk, dikme 20 cm, aşık payı/dik/ölçü/gönye, BEYKENT katman-aks, örnek antet, kotlar). Release dağıtıldı, AUDIT 0.
+- 2.5 (25.11): aşık aralığı tam değer, uç kotları, gönyeli kesit/perspektif birleşimleri, planda alt çizgiler gizli. Release dağıtıldı.
+- 2.6 (25.11): DWG model sekmesinde açılır; pafta 4500 cm standart, görünüşler sütunlu; perspektif ölçekli. Release dağıtıldı.
+- 2.7 (25.11): sürekli aşık analizi, deprem kaldırıldı, formda kar yükü ve mimari altlık seçeneği, parapet aşığı kaydırma düzeltmesi. Release dağıtıldı.
+- 2.8 (25.11): farklı eğimli yüzeyler — formda plan önizlemesinden yüzey seçip eğim verme, ağırlıklı düz iskelet geometrisi, en elverişsiz eğimle hesap. Release dağıtıldı.
+- 2.9 (25.11): mahya kotu aşık üstü hattının mahyadaki kesişimine göre (MahyaKotu). Release dağıtıldı.
+- 2.10 (25.11): köşe aks simetrisi, bant yüzeyi eğimi, ağırlıklı geometri düzeltmeleri. Release dağıtıldı (program kapatıldıktan sonra).
+- 2.11 (25.11): Plan ID çizim standardı (ölçü nesneleri, DASHED aks, kot, başlık, etiket, IC ANTET). Release dağıtıldı (program kapatıldıktan sonra).
+- 2.12 (25.11): mm aks ölçüleri, Bahnschrift Light Condensed, MTEXT hizalama, dikme-aks hizası, perspektif ölçeksiz, kullanıcı çelik anteti. AutoCAD AUDIT 0. Release dağıtıldı.
+- 2.13 (25.11): ölçü bloğu Plan ID ile birebir (yazı yönü, tik, katman, stil), kesit notu yeri. AUDIT 0, Release dağıtıldı.
+- 2.14 (25.11): çapraz (seçim, tekli/X, hesap, kesit), kot/kesit sembolü, ilk aşık kotu, toplu eğim, mertek birleşimleri + detay, kenet kaplama. AUDIT 0. Release dağıtıldı.
+- 2.15 (25.11): bacalar / çatıyı kesen hacimler (mimariden okuma, 10 cm payla yırtma, çerçeve + dikme, hesap), büyük önizleme (ayraç, büyüt, yakınlaştırma). AUDIT 0, Release dağıtıldı.
+- 25.11: 2.16 tam ekran + sekmeli giriş + seçim modları (AnaForm.cs); Release dağıtıldı. K_BLG_CELIK_CATI_20261106.dwg (kullanıcının projesi) karşılaştırma için incelendi.
+- 25.11: 2.17 merdiven evi (çatı kenarını aşan hacim) algılama, <50 cm delik birleştirme, her dikmeden aks + 40 cm balon kademesi, RH çapraz listesi (Delikler.cs, Geometri.cs, CizimUretici.cs, AnaForm.cs). AUDIT 0. Release dağıtıldı.
+- 25.11: 2.18 delikler her okumada mimariden yenileniyor (elle eklenenler korunur), yeni projede önceki delik/çapraz taşınmıyor. Release dağıtıldı.
+- 25.11: 2.19 boş açılış, yeni projede temiz girdi, birleşik açıklıkta bacalar ayrı çizilir. Release dağıtıldı.
+- 25.11: 2.20 ölçü stilleri CELIK CATI OLCU … (BEYKENT) adlarına alındı; AUDIT 0.
+- 25.11: 2.21 rüzgar TS EN 1991-1-4 seçeneği (Ruzgar.cs, CatiHesap, CatiRapor, AnaForm, CatiGirdi) + hesap gözden geçirme bulguları. Release dağıtıldı.
+- 25.11: 2.22 sürekli mertek (SurekliKirisTekil), kritik mertek RKat, kırım/mahya gerçek yük alanı; rapor metinleri. Release dağıtıldı.
+- 25.11: 2.23 rakım — ortak GesRaporu/DwgBilgi.cs (MutlakBagilCifti), CelikCati AnaForm (kayıtlı projede de rakım), GES yeniden derlendi/dağıtıldı. GesRaporu.md not eklendi.
+- 25.11: 2.24 bant ilk aşık kotu + yüzey seçerek kot, form sadeleştirme, raporda pafta sayfası kaldırıldı. Release dağıtıldı.
+- 25.11: 2.25 dilatasyon (Geometri.DilatasyonUygula, çapraz parça bazında, form satırı + önizleme seçimi, çizim, rapor). AUDIT 0. Release dağıtıldı.
+- 25.11: 2.26 dilatasyon 20 cm içeri + mimari aks okuma (MimariAks.cs, DwgBilgi.Belge), 'aks 11-12' girdisi ve önizleme seçimi. Release dağıtıldı (GES de yeniden derlendi).
+- 25.11: 2.27 dilatasyon mm (sol=/ust=), kaydırma denetimleri, geri al/ileri al, .cati proje aç/kaydet. Release dağıtıldı. Test kaydı kullanıcı son-girdi + Oruç A kaydının üzerine yazdı (yedek scratchpad'de, geri yükleme onayı bekliyor).
+- 25.11: 2.28 dilatasyon uzatma + kesit, perspektif gönye, seç/düzenle penceresi, boya metrajı. AUDIT 0, Release dağıtıldı.
+- 25.11: 2.29 perspektif uç düzlemi, aşık T birleşimleri, kiriş altı dikme üstü, kesitte mahya/kırım kesiti, kesit balon/başlık çakışması. AUDIT 0, Release dağıtıldı.
+- 25.11: 2.30 çokgen birleşik açıklık (köprü dikdörtgenleri, çerçeve kırpma, birleşim sınırı çizimi). AUDIT 0, Release dağıtıldı.

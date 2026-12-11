@@ -137,6 +137,9 @@ namespace ST4PlanIdCiz
         private readonly Dictionary<(int, int), string> _kirisFilizSahibi = new Dictionary<(int, int), string>();
         /// <summary>Kiriş açılımı formu seçeneği: düz ve alt ilave donatıda ikinci gönye (c kolu) çizilmez.</summary>
         private bool _kirisAltIkinciGonyeKaldir;
+        /// <summary>Kiriş açılımı formu seçeneği: h ≥ 60 cm kirişlerde gövde çirozu (kesit + görünüşte adetli etiket).</summary>
+        private bool _kirisCirozEkle;
+        private double _kirisCirozDuseyMinCm = 40.0, _kirisCirozBoyunaCm = 40.0;
         /// <summary>Şu an çizilen çubukta ikinci gönye bastırılıyor mu (<see cref="IkinciGonyeKapsami"/>).</summary>
         private bool _ikinciGonyeBastir;
 
@@ -310,6 +313,9 @@ namespace ST4PlanIdCiz
             _kirisYatayNetBoslukCm = secenekler?.YatayNetBoslukCm ?? 4.0;
             _kirisDuseyNetBoslukCm = secenekler?.DuseyNetBoslukCm ?? 3.0;
             _kirisPaspayiCm = secenekler?.PaspayiCm ?? 4.0;
+            _kirisCirozEkle = !_surekliTemelAcilim && secenekler?.CirozEkle == true;
+            _kirisCirozDuseyMinCm = Math.Max(10.0, Math.Min(100.0, secenekler?.CirozDuseyMinCm ?? 40.0));
+            _kirisCirozBoyunaCm = Math.Max(10.0, Math.Min(100.0, secenekler?.CirozBoyunaAralikCm ?? 40.0));
             if (!_surekliTemelAcilim && new[] { _kirisYatayNetBoslukCm, _kirisDuseyNetBoslukCm, _kirisPaspayiCm }
                 .Any(v => double.IsNaN(v) || double.IsInfinity(v) || v < 0.5 || v > 15.0))
             { ed.WriteMessage("\nKIRISACILIMLARI: Net boşluk ve paspayı 0.5–15 cm arasında olmalı."); return false; }
@@ -399,7 +405,11 @@ namespace ST4PlanIdCiz
                     ? SurekliTemelReadDonati(st4Path)
                     : _kirisManuel != null ? new Dictionary<BeamInfo, KirisAcilimMontajBilgi>(_kirisManuel.Montaj)
                     : KirisAcilimReadMontaj(st4Path);
+                // GPR düzeltmesi için KMX değerleri, kesit kuralları uygulanmadan önce (struct kopyası).
+                var kirisGprOrj = !_surekliTemelAcilim && _kirisManuel == null
+                    ? new Dictionary<BeamInfo, KirisAcilimMontajBilgi>(montaj) : null;
                 KirisKesitMontajHazirla(montaj);
+                KirisGprBaslat(st4Path, kirisGprOrj, montaj);
                 EnsurePlanLayer(tr, db, LayerEtiketCizgisi, 64, LineWeight.LineWeight015, useDashed: false);
 
                 foreach (var floor in floors)
@@ -418,6 +428,7 @@ namespace ST4PlanIdCiz
                     KirisAcilimKesitBaslat(floor);
                     foreach (var chain in chains)
                     {
+                        KirisGprZincir(floor, chain);
                         DrawKirisAcilimChain(tr, ms, db, floor, chain, insert.X, ref cursorY, pad, ucTipi, montaj);
                         cursorY += KirisAcilimSeritAraCm;
                         chainCount++;
@@ -761,6 +772,9 @@ namespace ST4PlanIdCiz
                     if (gap > 1.0) x += gap;
                 }
                 double len = chain[i].World0.GetDistanceTo(chain[i].World1);
+                // Yatayda yaylı kiriş: açılım boyu yay boyudur (kord değil).
+                if (chain[i].Beam != null && chain[i].Beam.IsArc)
+                    len = BeamAxisLength(chain[i].Beam, chain[i].World0, chain[i].World1);
                 chain[i].X0 = x;
                 chain[i].X1 = x + len;
                 x += len;
@@ -1795,6 +1809,15 @@ namespace ST4PlanIdCiz
                     KirisAcilimBaslikYukseklikCm, 0.0, LayerKirisYazisi, bottomLeftAligned: true, useMiddleCenter: false);
                 KirisAcilimYaziKutusuUstune(tr, yLine + 3.0);
             }
+            // Yatayda yaylı kiriş: açılımda yay işareti (ok, kord, yarıçap).
+            for (int ia = i0; ia <= i1; ia++)
+            {
+                if (chain[ia].Beam == null || !chain[ia].Beam.IsArc) continue;
+                double xa = Math.Max(chain[ia].X0, net0), xb = Math.Min(chain[ia].X1, net1);
+                double xYay = xa + (xb - xa) * 0.46;
+                DrawArcIsareti(tr, ms, chain[ia].Beam, x0 + xYay, yShift + KirisAcilimKotAt(chain, i0, i1, xYay) + 14.0,
+                    LayerKirisYazisi, KirisAcilimDonatiYaziLayer);
+            }
             KirisAcilimUcNoktalari(tr, ms, db, chain, i0, i1, sup, ucTipi, x0, yShift, net0, net1);
             // Donatı, çizilen 1-2 ve 3-4 numaralarının hizasından başlar (kolon yüzü veya saplama kesitinin iç yüzü).
             KirisAcilimNumaraAraligi(chain, i0, i1, net0, net1, gorunus, out double don0, out double don1);
@@ -1956,6 +1979,9 @@ namespace ST4PlanIdCiz
                         KirisAcilimYaziKutusuKenar(tr, olcuAlt - 29.0, ustKenar: true);
                     }
                 }
+                if (_kirisCirozEkle)
+                    KirisAcilimCirozEtiketi(tr, ms, db, chain, i0, i1, x0, net0, net1, donati, etriyeCap,
+                        olcuAlt - (_kirisGuse.Count > 0 ? 41.0 : 34.0));
             }
             foreach (double x in xs)
             {
@@ -3542,6 +3568,7 @@ namespace ST4PlanIdCiz
                 int cSag = sagBas ? mSag.SolUstCap : mSag.SagUstCap;
                 KirisAcilimAsBirlestir(m.Adet, m.Cap, nSol, cSol, nSag, cSag, out int adetB, out int capB);
                 if (adetB > 0 && capB > 0) { m.Adet = adetB; m.Cap = capB; }
+                KirisGprKonsol(true, beam, m.Adet, m.Cap, beam, solBas, chain[i1].Beam, sagBas);
             }
             if (m.Adet <= 0 || m.Cap <= 0) return false;
 
@@ -4727,6 +4754,7 @@ namespace ST4PlanIdCiz
                 int cSag = sagBasB ? mSagB.SolUstCap : mSagB.SagUstCap;
                 KirisAcilimAsBirlestir(m.Adet, m.Cap, nSol, cSol, nSag, cSag, out int adetB, out int capB);
                 if (adetB > 0 && capB > 0) { m.Adet = adetB; m.Cap = capB; }
+                KirisGprKonsol(true, beam, m.Adet, m.Cap, beam, solBasB, chain[i1].Beam, sagBasB);
             }
             if (m.Adet <= 0 || m.Cap <= 0) return;
 
@@ -4784,6 +4812,7 @@ namespace ST4PlanIdCiz
                 int cSag = sagBasB ? mSagB.SolAltCap : mSagB.SagAltCap;
                 KirisAcilimAsBirlestir(m.DuzAdet, m.DuzCap, nSol, cSol, nSag, cSag, out int adetB, out int capB);
                 if (adetB > 0 && capB > 0) { m.DuzAdet = adetB; m.DuzCap = capB; }
+                KirisGprKonsol(false, beam, m.DuzAdet, m.DuzCap, beam, solBasB, chain[i1].Beam, sagBasB);
             }
             if (m.DuzAdet <= 0 || m.DuzCap <= 0) return;
 

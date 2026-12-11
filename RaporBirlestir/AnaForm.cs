@@ -21,7 +21,7 @@ namespace RaporBirlestir
 
         public AnaForm(string[] args)
         {
-            Text = "Rapor Birleştir — Statik / İskele / Kalıp İskele";
+            Text = "Rapor Birleştir — Statik / İskele / Kalıp İskele / Proje Kopyala";
             Font = new Font("Segoe UI", 9.5f);
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(1100, 900);
@@ -112,8 +112,22 @@ namespace RaporBirlestir
             alt.SetColumnSpan(_durum, 4);
             _klasor.TextChanged += (_, _) => { if (!_klasorAyarlaniyor) _klasorElle = _klasor.Text.Trim().Length > 0; AdlariGoster(); };
 
-            Controls.Add(govde);
-            Controls.Add(alt);
+            // İki sekme: Rapor Birleştir (mevcut düzen) ve Proje Kopyala (A blok → B blok).
+            var sekmeler = new TabControl { Dock = DockStyle.Fill, Font = new Font("Segoe UI Semibold", 10f), Padding = new Point(18, 5) };
+            var birlestirSekme = new TabPage("RAPOR BİRLEŞTİR") { BackColor = Fildisi, Font = Font };
+            birlestirSekme.Controls.Add(govde);
+            birlestirSekme.Controls.Add(alt);
+            var kopyalaSekme = new TabPage("PROJE KOPYALA") { BackColor = Fildisi, Font = Font };
+            var kopyalaPaneli = new ProjeKopyalaPaneli { Dock = DockStyle.Fill };
+            kopyalaSekme.Controls.Add(kopyalaPaneli);
+            sekmeler.TabPages.Add(birlestirSekme);
+            sekmeler.TabPages.Add(kopyalaSekme);
+            // "kop=<yol>" ile verilen dosyalar Proje Kopyala sekmesine eklenir ve sekme açılır.
+            var kopyaDosyalari = args.Where(a => a.StartsWith("kop=", StringComparison.OrdinalIgnoreCase)).Select(a => a[4..]).Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
+            if (kopyaDosyalari.Count > 0 || args.Contains("--kopyala-sekme")) sekmeler.SelectedIndex = 1;
+            if (kopyaDosyalari.Count > 0) kopyalaPaneli.Ekle(kopyaDosyalari, false);
+
+            Controls.Add(sekmeler);
             Controls.Add(serit);
             Controls.Add(ust);
 
@@ -197,6 +211,12 @@ namespace RaporBirlestir
             foreach (var b in _bolumler)
             {
                 var ad = b.Parcalar.Count > 0 ? CiktiAdi(b) : null;
+                if (ad != null && b.KapaksizAtlanir)
+                {
+                    b.CiktiGoster(null);
+                    parcalar.Add(Path.GetFileNameWithoutExtension(ad) + " (kapak yok — birleştirilmez)");
+                    continue;
+                }
                 b.CiktiGoster(ad);
                 if (ad != null) parcalar.Add(ad);
             }
@@ -271,10 +291,14 @@ namespace RaporBirlestir
         private void Birlestir()
         {
             foreach (var b in _bolumler) b.DuzenlemeyiBitir();
-            var dolu = _bolumler.Where(b => b.Parcalar.Count > 0).ToList();
+            // İskele bölümünde kapak yoksa o bölüm birleştirmeye katılmaz (liste kalıcı yüklü olduğundan her seferinde dolu gelir).
+            var atlanan = _bolumler.Where(b => b.KapaksizAtlanir).ToList();
+            var dolu = _bolumler.Where(b => b.Parcalar.Count > 0 && !b.KapaksizAtlanir).ToList();
             if (dolu.Count == 0)
             {
-                MessageBox.Show("Hiçbir bölümde PDF yok.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(atlanan.Count > 0
+                        ? $"Birleştirilecek bölüm yok: \"{atlanan[0].Ad}\" bölümünde kapak olmadığı için birleştirilmez."
+                        : "Hiçbir bölümde PDF yok.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             if (!AdParcalari(out _, out _, out _))
@@ -333,6 +357,7 @@ namespace RaporBirlestir
             SonKlasor = klasor;
             Durum($"Tamamlandı {DateTime.Now:HH:mm} → {klasor}");
 
+            foreach (var b in atlanan) sonuc.Add($"{b.Ad}: kapak yok — birleştirilmedi.");
             if (notlar.Count > 0) sonuc.AddRange(new[] { "", "Kolon paspayı kontrolü:" }.Concat(notlar));
             MessageBox.Show(klasor + "\n\n" + string.Join("\n", sonuc), "Birleştirme tamamlandı", MessageBoxButtons.OK,
                 notlar.Any(x => x.StartsWith("UYARI")) ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
@@ -479,6 +504,9 @@ namespace RaporBirlestir
 
         public bool SayfaHatasiVar => Parcalar.Any(p => Alinan(p) == "HATA");
 
+        /// <summary>İskele bölümü: listede "Kapak" türünde dosya yoksa bölüm birleştirilmez (çıktı yazılmaz).</summary>
+        public bool KapaksizAtlanir => Ek == "_ISK_RPR" && Parcalar.Count > 0 && !Parcalar.Any(p => p.Tur == "Kapak");
+
         /// <summary>Birleştirme öncesi: paspay kontrolü yalnız Statik bölümünün "Rapor" türündeki dosyalarına uygulanır.</summary>
         public IList<Parca> Hazirla()
         {
@@ -610,8 +638,18 @@ namespace RaporBirlestir
             Yenile();
             _kaliciDosya = dosya;
             if (eksik.Count > 0)
-                BeginInvoke(() => MessageBox.Show($"{Ad}: kayıtlı listedeki şu dosyalar bulunamadı, listeye alınmadı:\n\n" + string.Join("\n", eksik),
-                    Ad, MessageBoxButtons.OK, MessageBoxIcon.Warning));
+            {
+                // Yapıcıda çağrılır: pencere tutamacı henüz yokken BeginInvoke çöker; uyarıyı tutamaç oluşunca göster.
+                Action uyar = () => MessageBox.Show($"{Ad}: kayıtlı listedeki şu dosyalar bulunamadı, listeye alınmadı:\n\n" + string.Join("\n", eksik),
+                    Ad, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (IsHandleCreated) BeginInvoke(uyar);
+                else
+                {
+                    EventHandler h = null;
+                    h = (_, _) => { HandleCreated -= h; BeginInvoke(uyar); };
+                    HandleCreated += h;
+                }
+            }
         }
 
         private void KaliciKaydet()
@@ -641,7 +679,8 @@ namespace RaporBirlestir
             _ozet.Text = Parcalar.Count == 0
                 ? "(boş — PDF'leri buraya sürükleyin)"
                 : $"({Parcalar.Count} dosya, {toplam} sayfa{(hata ? ", HATALI SAYFA ARALIĞI" : "")}" +
-                  (Parcalar.Any(p => p.EskiKapakAtlaniyor) ? " — eski kapak çıkarılıp yeni kapak konacak" : "") + ")";
+                  (Parcalar.Any(p => p.EskiKapakAtlaniyor) ? " — eski kapak çıkarılıp yeni kapak konacak" : "") + ")" +
+                  (KapaksizAtlanir ? "   KAPAK YOK — bu bölüm birleştirilmez" : "");
         }
 
         /// <summary>Boş "Alınacak sayfalar" hücresinde eski kapak atlanıyorsa soluk yazıyla gösterir (değer değişmez).</summary>

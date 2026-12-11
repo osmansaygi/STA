@@ -105,8 +105,17 @@ namespace ST4Yardimci
             string projeAnahtari = ProjeAnahtari(doc);
             bool hatirlandi = ProjeOku(projeAnahtari, veri, out string projeDwg);
             if (hatirlandi) sonDwg = projeDwg;
+            // Proje kartı (PROJE.json): boş alanlar karttan dolar; mimari proje seçilmemişse karttaki gelir
+            string kartBilgi = null;
+            // Çizimin klasöründe kart yoksa bu çizim için hatırlanan mimari projenin kartı denenir.
+            if (KapakKart.Ac(doc.IsNamedDrawing ? doc.Database.Filename : null) || (hatirlandi && KapakKart.KartAc(sonDwg)))
+            {
+                int nk = KapakKart.BoslariDoldur(veri);
+                if (!hatirlandi) { string km = KapakKart.MimariDwg(); if (km.Length > 0) sonDwg = km; }   // son kullanılan mimari başka projeden olabilir
+                kartBilgi = nk > 0 ? nk + " alan proje kartından alındı." : "Proje kartı bulundu.";
+            }
             string pdfKlasoru = null;
-            using (var form = new KapakForm(veri, sonDwg, cizimKlasoru, BaIni.Get(BaIni.Read(IniDosya), "PdfKlasor", ""), hatirlandi))
+            using (var form = new KapakForm(veri, sonDwg, cizimKlasoru, BaIni.Get(BaIni.Read(IniDosya), "PdfKlasor", ""), hatirlandi, kartBilgi))
             {
                 DialogResult sonuc = AcApp.ShowModalDialog(form);
                 form.Topla(); // vazgeçilse de değiştirilen alanlar bu çizim için saklanır
@@ -114,6 +123,8 @@ namespace ST4Yardimci
                 ProjeKaydet(projeAnahtari, veri, form.MimariDwg);
                 if (sonuc != DialogResult.OK && sonuc != DialogResult.Yes) return;
                 Kaydet(veri, form.MimariDwg, sonuc == DialogResult.Yes ? form.PdfKlasoru : null);
+                int ky = KapakKart.KartaYaz(veri, form.MimariDwg);
+                if (ky > 0) doc.Editor.WriteMessage("\nKAPAK: {0} yeni bilgi proje kartına yazıldı ({1}).", ky, KapakKart.KartYolu);
                 if (sonuc == DialogResult.Yes) pdfKlasoru = form.PdfKlasoru;
             }
             if (pdfKlasoru != null) RaporPdfleri(doc, veri, pdfKlasoru);
@@ -319,6 +330,7 @@ namespace ST4Yardimci
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             Editor ed = doc.Editor;
+            bool kartVar = KapakKart.Ac(doc.IsNamedDrawing ? doc.Database.Filename : null);
             KapakVeri veri = SonVeri(out string sonDwg);
 
             var ps = new PromptStringOptions("\nKAPAK: Mimari proje DWG yolu (boş = okumadan çiz): ") { AllowSpaces = true };
@@ -351,6 +363,14 @@ namespace ST4Yardimci
                     sec = ri.Value;
                 }
                 if (kapaklar.Count > 0 && Uygula(veri, kapaklar[sec - 1], yol)) ed.WriteMessage("\nKAPAK: Proje sahibi dosya adından alındı: {0}", veri.Sahip);
+                if (!kartVar) kartVar = KapakKart.KartAc(yol);   // çizimin klasöründe kart yoksa mimari projenin kartı
+                if (kartVar) KapakKart.BlokSec(KapakKart.BlokEsle(veri.Blok) ?? KapakKart.Blok);
+            }
+            if (kartVar)
+            {
+                int nk = KapakKart.BoslariDoldur(veri);
+                ed.WriteMessage("\nKAPAK: Proje kartı {0}{1} — {2} alan karttan alındı.", KapakKart.KartYolu,
+                    KapakKart.Blok != null ? " [" + KapakKart.Blok + "]" : "", nk);
             }
             var pb = new PromptKeywordOptions("\nKAPAK: Başlık") { AllowNone = true };
             foreach (string k in BaslikAnahtar) pb.Keywords.Add(k);

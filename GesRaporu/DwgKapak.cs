@@ -136,7 +136,13 @@ namespace GesRaporu
                             && !BosMu(c.Metin) && BoyUygun(lab, c))
                 .ToList();
             if (lab.Grup != 0 && adaylar.Any(c => c.Grup == lab.Grup)) adaylar = adaylar.Where(c => c.Grup == lab.Grup).ToList();
-            return adaylar.OrderBy(c => c.X0).FirstOrDefault();
+            var en = adaylar.OrderBy(c => c.X0).FirstOrDefault();
+            if (en != null) return en;
+            // Geniş tablo (değer sütunu sağ kenarda): 60 h'ye kadar, arada ':' dışında yazı (ör. "--") yoksa
+            var ilk = b.Bant(lab.Yc - 1.6 * h, lab.Yc + 1.6 * h)
+                .Where(c => !ReferenceEquals(c, lab) && AyniSatir(lab, c) && c.X0 > lab.X0 + 0.5 * gw && c.X0 - lab.X1 < 60 * h)
+                .OrderBy(c => c.X0).FirstOrDefault(c => !Regex.IsMatch(c.Metin, @"^\s*[:;]?\s*$"));
+            return ilk != null && !BosMu(ilk.Metin) && BoyUygun(lab, ilk) && (lab.Grup == 0 || ilk.Grup == lab.Grup) ? ilk : null;
         }
 
         /// <summary>Aynı satırdaki diğer etiketler (sütun başlıkları).</summary>
@@ -225,7 +231,10 @@ namespace GesRaporu
         private void KapakOku(Bolge b, Yazi capa, Dictionary<string, string> kapak)
         {
             var ham = new Dictionary<string, string>();
-            var etiketler = b.Liste.Concat(b.Dikey).Select(y => (y, Alan: AlanOf(y))).Where(x => x.Alan != null)
+            // Kapak çapasından uzak yazılar (plandaki "NİTELİĞİ : MESKEN" bağımsız bölüm etiketleri vb.) kapak değildir
+            double rKapak = capa == null ? double.MaxValue : 250 * capa.H;
+            bool Yakin(Yazi y) => capa == null || (Math.Abs(y.Cx - capa.Cx) <= rKapak && Math.Abs(y.Yc - capa.Yc) <= rKapak);
+            var etiketler = b.Liste.Concat(b.Dikey).Where(Yakin).Select(y => (y, Alan: AlanOf(y))).Where(x => x.Alan != null)
                 .OrderBy(x => capa == null ? 0 : Math.Abs(x.y.Cx - capa.Cx) + Math.Abs(x.y.Yc - capa.Yc)).ToList();
 
             foreach (var (lab, alan) in etiketler)
@@ -252,7 +261,8 @@ namespace GesRaporu
                 if (kisi)
                 {
                     // Sahip kutusu: önce altta, yoksa üstte (kutunun alt kenarına yazılmış etiket)
-                    bulunan = SutunYazisi(lab, b, -1, 10, true) ?? SutunYazisi(lab, b, +1, 12, true);
+                    bulunan = SutunYazisi(lab, b, -1, 10, true) ?? SutunYazisi(lab, b, +1, 12, true)
+                              ?? (alan == Sahip ? SutunYazisi(lab, b, -1, 22, true) : null);
                     if (bulunan != null)
                     {
                         var deger = bulunan.Metin.Trim();
@@ -275,7 +285,7 @@ namespace GesRaporu
             }
 
             // Tek yazıda "ETİKET: değer"
-            foreach (var y in b.Liste)
+            foreach (var y in b.Liste.Where(Yakin))
             {
                 int i = y.Metin.IndexOf(':');
                 if (i <= 0 || i >= y.Metin.Length - 1) continue;
